@@ -7,7 +7,8 @@ namespace Nexus
     public sealed partial class OrbitGuise
     {
         public override bool Flies => true;
-        public override float Pace => Now == null ? Guarding ? .5f : 1 : Now == Def.Far ? .85f : Now.Id == "capture" ? .35f : Now == Def.Ultimate ? .25f : .55f;
+        protected override float Hunter => .4f;
+        public override float Pace => Now == null ? Guarding ? .5f : Chase : Now == Def.Far ? .85f : Now.Id == "capture" ? .35f : Now == Def.Ultimate ? .25f : .55f;
 
         /// <summary>A world away from its orbit.</summary>
         struct Off { public bool On, Back; public Vector3 V; public ITarget Aim, Last; public float T, Out; public int Hits, Most; public BeingAct Act; }

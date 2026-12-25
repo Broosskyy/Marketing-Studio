@@ -11,7 +11,7 @@ namespace Nexus
         bool ramming; readonly List<ITarget> run = new List<ITarget>(); static readonly List<ITarget> near = new List<ITarget>(); float circle; int beat; Vector3 heart; Vector3 aim;
         public override float Pace => Now == null ? Guarding ? .5f : Chase : Now.Id == "ram" || Now.Id == "verdict" ? 0 : Now == Def.Ultimate ? 0 : Now.Heavy ? .22f : .38f;
 
-        protected override float Hunter => .45f;
+        public override float Leap => 2.4f; protected override float Hunter => .45f;
         /// <summary>A clip runs as fast as its blow has to land.</summary>
         void Swing(string clip, float hit, string mark = "hit") => rig.Do(clip, Mathf.Clamp(Telegraph.Moment(clip, mark)/Mathf.Max(.05f, hit), .45f, 2.2f));
         void Close_In(float reach, float push) { float gap = Turn(reach+4); if (gap > reach-1.5f) H.Velocity += Ahead*Mathf.Min((gap-reach+1.9f)*4, push); else if (gap < 0) H.Velocity += Ahead*2.5f; }

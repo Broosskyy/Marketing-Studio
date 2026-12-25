@@ -88,16 +88,16 @@ namespace Nexus
                 Hint = "Something rattles behind the walls of Eichfurt.", Moves = "Winds itself up walls and posts, rolls as a wheel when it is fast.",
                 Chain = new[]
                 {
-                    new BeingAct { Id = "crack_r", Name = "Crack", Damage = 50, Stagger = 34, Push = 5, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
-                    new BeingAct { Id = "crack_l", Name = "Crack", Damage = 50, Stagger = 34, Push = 5, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
-                    new BeingAct { Id = "crack_down", Name = "Crack", Damage = 108, Stagger = 75, Push = 10, Reach = 5, Angle = 46, Length = .78f, Hit = .40f, Heavy = true },
+                    new BeingAct { Id = "crack_r", Name = "Crack", Damage = 57, Stagger = 34, Push = 3, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
+                    new BeingAct { Id = "crack_l", Name = "Crack", Damage = 57, Stagger = 34, Push = 3, Reach = 4.6f, Angle = 150, Length = .50f, Hit = .25f },
+                    new BeingAct { Id = "crack_down", Name = "Crack", Damage = 122, Stagger = 75, Push = 5, Reach = 5, Angle = 46, Length = .78f, Hit = .40f, Heavy = true },
                 },
                 Far = new BeingAct { Id = "cast_bead", Name = "Cast a bead", Damage = 46, Stagger = 34, Push = 6, Reach = 34, Angle = 10, Length = .42f, Hit = .12f },
                 Skills = new[]
                 {
                     new BeingAct { Id = "sort", Name = "Sort", Icon = "swap", Text = "The next bead moves to the front. Amber jumps on, glass freezes, iron breaks guards, moss heals.", Damage = 0, Length = .25f, Hit = .1f, Wait = .5f },
-                    new BeingAct { Id = "scatter", Name = "Scatter", Icon = "missile", Text = "Five beads leave the cord, look for enemies and come back.", Damage = 56, Beats = 2, Stagger = 40, Push = 8, Reach = 26, Angle = 360, Length = .55f, Hit = .2f, Cost = 24, Wait = 7 },
-                    new BeingAct { Id = "coil", Name = "Coil", Icon = "trail", Text = "Winds itself around an enemy, holds it and draws tight.", Damage = 18, Beats = 5, Every = .22f, Last = 80, Stagger = 30, Push = 0, Reach = 9, Angle = 90, Length = 1.7f, Hit = .3f, Cost = 22, Wait = 9, Heavy = true },
+                    new BeingAct { Id = "scatter", Name = "Scatter", Icon = "missile", Text = "Five beads leave the cord, look for enemies and come back.", Damage = 76, Beats = 2, Stagger = 40, Push = 8, Reach = 26, Angle = 360, Length = .55f, Hit = .2f, Cost = 24, Wait = 7 },
+                    new BeingAct { Id = "coil", Name = "Coil", Icon = "trail", Text = "Winds itself around an enemy, holds it and draws tight.", Damage = 25, Beats = 5, Every = .22f, Last = 120, Stagger = 30, Push = 0, Reach = 9, Angle = 90, Length = 1.7f, Hit = .3f, Cost = 22, Wait = 9, Heavy = true },
                 },
                 Ultimate = new BeingAct { Id = "unstrung", Name = "Unstrung", Icon = "rift", Text = "The cord tears. Thirteen beads fly on their own until the cord has found them all again.", Damage = 30, Beats = 12, Every = .24f, Last = 130, Stagger = 45, Push = 6, Reach = 12, Angle = 360, Length = 3.9f, Hit = .5f, Heavy = true },
             });

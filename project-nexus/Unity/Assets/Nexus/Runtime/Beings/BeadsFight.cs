@@ -7,7 +7,8 @@ namespace Nexus
     public sealed partial class BeadsGuise
     {
         public override bool Climbs => true; public override float ClimbSpeed => 5.6f;
-        public override float Pace => Now == null ? Guarding ? .45f : 1 : Now == Def.Ultimate ? .85f : Now == Def.Far || Now.Id == "scatter" || Now.Id == "sort" ? .8f : binding != null ? 0 : .32f;
+        protected override float Hunter => .35f;
+        public override float Pace => Now == null ? Guarding ? .45f : Chase : Now == Def.Ultimate ? .85f : Now == Def.Far || Now.Id == "scatter" || Now.Id == "sort" ? .8f : binding != null ? 0 : .32f;
         string said; int saidLead = -1; public override string Line { get { if (saidLead != lead) { saidLead = lead; said = Loc.T(Def.Name)+"  ·  "+Loc.T(names[lead]); } return said; } }
 
         /// <summary>A bead away from the cord.</summary>
