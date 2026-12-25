@@ -1,4 +1,4 @@
-// Runs the portal on this PC only: node dev.mjs
+// Runs the portal on this PC only: node dev.mjs. For the phone at home: heimnetz.mjs, it starts this file with NEXUS_PORTAL_HEIM.
 // NEXUS_PORTAL_DATA: folder for tables and files (default: ./.daten, not in Git). NEXUS_SYNC_KEY: at least 24 characters.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -6,11 +6,15 @@ import { randomBytes } from 'node:crypto';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { inNetwork } from './heimnetz.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT ?? 4317);
 process.env.NEXUS_PORTAL_DATA ??= join(root, '.daten');
-process.env.NEXUS_PORTAL_LIVE_ASSETS = '1';
+const [address, netmask] = (process.env.NEXUS_PORTAL_HEIM ?? '').split('/');
+const home = address ? { address, netmask } : null;
+if (home) process.env.NEXUS_PORTAL_ORIGIN = `http://${address}:${port}`;
+else process.env.NEXUS_PORTAL_LIVE_ASSETS = '1';
 if (!process.env.NEXUS_SYNC_KEY) {
   process.env.NEXUS_SYNC_KEY = randomBytes(24).toString('base64url');
   console.log(`NEXUS_SYNC_KEY für diesen Lauf: ${process.env.NEXUS_SYNC_KEY}`);
@@ -29,12 +33,29 @@ async function staticFile(path) {
   return body && { body, type: TYPES[extname(file)] };
 }
 
-const server = createServer(async (req, res) => {
+// Only these names count: a foreign page that points its own name at this PC gets nothing.
+const HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`, home && `${address}:${port}`]);
+
+async function answer(req, res) {
   try {
-    const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    if (!HOSTS.has(req.headers.host) || (home && !inNetwork(req.socket.remoteAddress, home))) {
+      res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+      return res.end('Nur im Heimnetz.');
+    }
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    if (home && url.pathname.startsWith('/heim/') && /127\.0\.0\.1$/.test(req.socket.remoteAddress)) {
+      if (url.pathname === '/heim/stand') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ adresse: process.env.NEXUS_PORTAL_ORIGIN, speicher_mb: Math.round(process.memoryUsage().rss / 1e6) }));
+      }
+      if (url.pathname === '/heim/ende' && req.method === 'POST' && req.headers.authorization === `Bearer ${process.env.NEXUS_SYNC_KEY}`) {
+        res.end('ok', () => setTimeout(() => process.exit(0), 200));
+        return;
+      }
+    }
     const found = req.method === 'GET' && await staticFile(url.pathname);
     if (found) {
-      res.writeHead(200, { 'content-type': found.type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+      res.writeHead(200, { 'content-type': found.type, 'cache-control': home ? 'max-age=3600' : 'no-cache', 'x-content-type-options': 'nosniff' });
       return res.end(found.body);
     }
     const headers = new Headers();
@@ -55,5 +76,6 @@ const server = createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(500);
     res.end();
   }
-});
-server.listen(port, '127.0.0.1', () => console.log(`Portal: http://127.0.0.1:${port}  Daten: ${process.env.NEXUS_PORTAL_DATA}`));
+}
+if (home) createServer(answer).listen(port, address, () => console.log(`Heimnetz: http://${address}:${port}`));
+createServer(answer).listen(port, '127.0.0.1', () => console.log(`Portal: http://127.0.0.1:${port}  Daten: ${process.env.NEXUS_PORTAL_DATA}`));

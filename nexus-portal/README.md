@@ -12,6 +12,20 @@ node dev.mjs
 
 Node 24, sonst nichts. Das Portal läuft dann unter `http://127.0.0.1:4317` und speichert in `.daten/` (nicht in Git). Der Schlüssel für die Synchronisierung steht beim Start im Fenster, oder du gibst ihn mit `NEXUS_SYNC_KEY` vor. Einen Zugang bekommst du über `POST /api/sync/pair`, das Werkzeug in `sync/` erledigt das.
 
+## Am Handy im Heimnetz
+
+| Doppelklick auf | Was geschieht |
+|---|---|
+| `portal-start.cmd` | startet das Portal unsichtbar im Hintergrund und nennt die Adresse fürs Handy |
+| `portal-link.cmd` | startet es, wenn nötig, und zeigt einen einmaligen Anmeldelink mit QR-Code |
+| `portal-stopp.cmd` | beendet es |
+
+Dasselbe geht mit `node heimnetz.mjs start`, `stopp` und `stand`. Der Dienst lauscht nur auf der Adresse dieses PCs im Heimnetz und auf dem PC selbst, und er antwortet nur Geräten aus demselben Netz. Es gibt keine Portfreigabe. Inhalte liegen in `project-nexus/.pipeline/portal/daten`, nicht in Git.
+
+**Was ohne https anders ist:** Zu Hause läuft alles über http. Wer im selben Netz mitlesen kann, sieht den Verkehr. Das Teilen-Menü des Handys nimmt über http keine Dateien an, das Portal bietet dann das Speichern an. Review-Links gehen nur in diesem Netz auf, ChatGPT kann sie also nicht öffnen.
+
+Bekommt der PC vom Router eine andere Adresse, reicht ein neuer Start. Das Handy muss sich dann einmal neu anmelden.
+
 ## Prüfen
 
 ```

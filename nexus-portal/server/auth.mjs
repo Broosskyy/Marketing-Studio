@@ -6,7 +6,8 @@ import { HttpError, readCookies } from './http.mjs';
 const scrypt = promisify(scryptCallback);
 const COST = { N: 32768, r: 8, p: 1, maxmem: 96 * 1024 * 1024 };
 
-export const COOKIE = '__Host-nexus';
+const COOKIE = '__Host-nexus';
+export const cookieName = (ctx) => (ctx.config.home ? 'nexus-heim' : COOKIE);
 const DAYS = 180;
 const SEEN_EVERY = 10 * 60_000;
 
@@ -22,12 +23,12 @@ export function sameText(a, b) {
   return timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest());
 }
 
-const cookie = (value, seconds) =>
-  `${COOKIE}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
-export const dropCookie = () => cookie('', 0);
+const cookie = (ctx, value, seconds) =>
+  `${cookieName(ctx)}=${value}; Path=/; Max-Age=${seconds}; HttpOnly;${ctx.config.home ? '' : ' Secure;'} SameSite=Lax`;
+export const dropCookie = (ctx) => cookie(ctx, '', 0);
 
 export async function findDevice(ctx) {
-  const token = readCookies(ctx.request)[COOKIE];
+  const token = readCookies(ctx.request)[cookieName(ctx)];
   if (!token || token.length > 200) return null;
   const [device] = await ctx.store.select('np_devices', { where: { token_sha: sha(token), revoked_at: null } });
   if (!device) return null;
@@ -55,7 +56,7 @@ export async function addDevice(ctx, via) {
     created_at: at, last_seen: at, revoked_at: null,
   };
   await ctx.store.insert('np_devices', [device]);
-  return { device, header: cookie(token, DAYS * 86_400) };
+  return { device, header: cookie(ctx, token, DAYS * 86_400) };
 }
 
 // Coupling: looking at the link changes nothing, only the button uses it up.

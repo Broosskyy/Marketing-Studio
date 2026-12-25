@@ -1,7 +1,7 @@
 // What a review link shows to anybody: exactly the chosen revisions and nothing else, readable without a script.
 import { h } from '../html.mjs';
 import { HttpError, html, json, plain, readCookies, securityHeaders } from '../http.mjs';
-import { COOKIE, findDevice } from '../auth.mjs';
+import { cookieName, findDevice } from '../auth.mjs';
 import { count, date, meters, number, time } from '../format.mjs';
 import { altText, icon, image, labels, openPage, pictureOf } from '../layout.mjs';
 import { jsonText } from '../html.mjs';
@@ -41,7 +41,7 @@ async function load(ctx) {
     return revision && { ...itemAt({ id: p.item }, revision), body: revision.content?.body ?? null, for: p.for ?? null };
   }).filter(Boolean);
   // The owner looking at the own pack is not a reader.
-  const own = readCookies(ctx.request)[COOKIE] ? await findDevice(ctx) : null;
+  const own = readCookies(ctx.request)[cookieName(ctx)] ? await findDevice(ctx) : null;
   if (!own && ctx.request.method === 'GET') {
     await ctx.store.update('np_packs', { token: pack.token }, { opened: (pack.opened ?? 0) + 1, last_opened: new Date(ctx.now).toISOString() });
   }

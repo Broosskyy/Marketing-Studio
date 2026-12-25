@@ -47,7 +47,7 @@ export async function login(ctx) {
 
 export async function logout(ctx) {
   await ctx.store.update('np_devices', { id: ctx.device.id }, { revoked_at: new Date(ctx.now).toISOString() });
-  return redirect('/anmelden', { headers: { 'set-cookie': dropCookie(), 'clear-site-data': '"cache", "storage"' } });
+  return redirect('/anmelden', { headers: { 'set-cookie': dropCookie(ctx), 'clear-site-data': '"cache", "storage"' } });
 }
 
 const PAIR_TEXT = {

@@ -80,6 +80,8 @@
       area.value = text;
       sheet('Zum Kopieren', area);
       area.select();
+      // Without https there is no clipboard for pages, but the old way still works.
+      if (document.execCommand('copy')) say('Kopiert.');
     }
   }
 

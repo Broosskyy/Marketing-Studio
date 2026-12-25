@@ -63,7 +63,7 @@ export async function password(ctx) {
 export async function revokeDevice(ctx) {
   const form = await readForm(ctx.request, 8 * 1024);
   await ctx.store.update('np_devices', { id: String(form.id ?? ''), revoked_at: null }, { revoked_at: new Date(ctx.now).toISOString() });
-  if (form.id === ctx.device.id) return redirect('/anmelden', { headers: { 'set-cookie': dropCookie() } });
+  if (form.id === ctx.device.id) return redirect('/anmelden', { headers: { 'set-cookie': dropCookie(ctx) } });
   return redirect('/einstellungen#geraete');
 }
 

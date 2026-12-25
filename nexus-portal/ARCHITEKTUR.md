@@ -22,7 +22,7 @@ Verbindlicher Vertrag zwischen Webseite, Datenzugang und Synchronisierung. Wer e
 | `sync/` | lokales Werkzeug: erkennen, einordnen, umwandeln, hochladen, Rückmeldungen holen |
 | `tests/` | Prüfungen, laufen ohne Netz gegen den lokalen Datenzugang |
 
-`server/app.mjs` exportiert `handle(request: Request): Promise<Response>`. Dieselbe Funktion läuft auf Vercel und lokal (`node dev.mjs`, nur 127.0.0.1).
+`server/app.mjs` exportiert `handle(request: Request): Promise<Response>`. Dieselbe Funktion läuft auf Vercel und lokal (`node dev.mjs` nur auf 127.0.0.1, `node heimnetz.mjs start` auch für das Heimnetz).
 
 ## Datenzugang (`server/store/`)
 
