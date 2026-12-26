@@ -105,7 +105,8 @@ var wreck: Array = []
 var later: Array = []
 var dice := RandomNumberGenerator.new()
 var calm := false
-var lite := false
+# Without a graphics chip there is no room for the extra shadow pass, and no time for it either.
+var lite := RenderingServer.get_video_adapter_name().contains("SwiftShader")
 var side := Vector3.RIGHT
 var up := Vector3.UP
 var focus := Vector3.ZERO
@@ -135,7 +136,7 @@ func _init() -> void:
 	positional_shadow_atlas_size = 0
 	dice.seed = 77
 
-# Some graphics drivers refuse 3D and leave the picture empty. Looked at once, right after the start.
+# Some graphics drivers refuse 3D and leave the picture empty. Looked at right after the start.
 signal picture_empty
 var looked := false
 
@@ -143,10 +144,10 @@ func look_once() -> void:
 	if looked:
 		return
 	looked = true
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	if is_inside_tree() and flat_picture(get_texture().get_image()):
-		picture_empty.emit()
+	for attempt in 6:
+		for i in 3: await RenderingServer.frame_post_draw
+		if not is_inside_tree() or not flat_picture(get_texture().get_image()): return
+	picture_empty.emit()
 
 static func flat_picture(image: Image) -> bool:
 	if image==null or image.is_empty():

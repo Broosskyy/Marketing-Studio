@@ -393,6 +393,7 @@ for line in trouble[:4]: print("   " + line)
 crash = [l for l in log.splitlines() if re.search(r" F DEBUG |linker|page size|16 ?[Kk]B", l)]
 if trouble:
     for line in crash[:70]: print("CRASH " + line[31:230])
+print("REFUSED: " + " | ".join(sorted(set(re.findall(r"godot *: (?:ERROR: )?(\w+: (?:Fragment|Vertex|Program)[^\n]{0,60})", log)))))
 for line in [l for l in log.splitlines() if re.search(r" (Godot|godot|GodotActivity) *:|Device event|BackNavigation|OnBackInvoked|EGL|Surface.*destroyeverything", l) and "ShaderGLES3" not in l][-110:]: print("LOG " + line[:200])
 print("Android ended the game by itself: %d times%s" % (len(ended), " (" + ", ".join(ended) + ")" if ended else ""))
 print("Android device check: %d failures (%d passed)" % (bad, good))
