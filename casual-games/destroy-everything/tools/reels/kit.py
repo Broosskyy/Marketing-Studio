@@ -8,6 +8,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 cv2.setNumThreads(1)
 R = Path(os.environ.get("REEL_WORK", "/tmp/destroy-reels"))  # recordings, art layers and finished videos
 SRC = R / "src"
+LANG = os.environ.get("REEL_LANG", "de")
+OUT = R / "out" if LANG == "de" else R / "out" / LANG
+def L(de, en): return de if LANG == "de" else en
+def raw(name, kind): return R / f"raw/{name if LANG == 'de' else name + '_' + LANG}.{kind}"  # recordings show words of the game
 W, H, FPS, SR = 1080, 1920, 30, 48000
 sys.path.insert(0, str(SRC / "tools"))
 import music_gen as mg
@@ -127,12 +131,12 @@ class Clip:
     """Reads a recording picture by picture."""
     def __init__(self, name, start, speed=1):
         self.speed = speed; self.want = 0.0; self.read = 0
-        self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(R / f"raw/{name}.mp4"), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
+        self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(raw(name, "mp4")), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
         self.last = None
     def next(self):
         while self.read <= int(self.want):
-            raw = self.p.stdout.read(W * H * 3); self.read += 1
-            if len(raw) == W * H * 3: self.last = np.frombuffer(raw, np.uint8).reshape(H, W, 3)
+            data = self.p.stdout.read(W * H * 3); self.read += 1
+            if len(data) == W * H * 3: self.last = np.frombuffer(data, np.uint8).reshape(H, W, 3)
         self.want += self.speed
         return self.last.copy()
     def close(self):
@@ -155,7 +159,7 @@ class StillCard:
 
 class EndCard:
     """Logo, mech and call to action. All movement follows the beat."""
-    def __init__(self, beat, cta="JETZT KOSTENLOS SPIELEN", line="Im Browser. Ohne Installation.", line2="LINK IN BIO"):
+    def __init__(self, beat, cta=L("JETZT KOSTENLOS SPIELEN", "PLAY FREE NOW"), line=L("Im Browser. Ohne Installation.", "In your browser. No install."), line2="LINK IN BIO"):
         self.beat = beat
         self.bg = cv2.imread(str(R / "art/bg.png"))
         self.cta = button(cta, size=66)
@@ -188,8 +192,8 @@ class EndCard:
 
 # ---------------------------------------------------------------- sound
 def load(path):
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], stdout=subprocess.PIPE, check=True).stdout
-    return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+    data = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], stdout=subprocess.PIPE, check=True).stdout
+    return np.frombuffer(data, np.float32).reshape(-1, 2).copy()
 
 def music(track, sections, seed=None, tail=2.5):
     """A piece of its own for each reel, from the game's music generator, with an end instead of a loop."""
@@ -230,7 +234,7 @@ class Reel:
     def sound(self, name, frame, gain=1.0): self.sounds.append((name, frame, gain))
 
     def picture(self, only=None):
-        out = R / f"out/{self.name}.video.mp4"
+        out = OUT / f"{self.name}.video.mp4"
         enc = None if only is not None else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
             "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "medium", "-threads", "2", "-crf", "18", "-maxrate", "16M", "-bufsize", "24M", "-profile:v", "high", "-pix_fmt", "yuv420p", "-g", "60",
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", str(out)], stdin=subprocess.PIPE)
@@ -277,11 +281,11 @@ class Reel:
         cache = {}
         for c in self.cuts:
             if not c["clip"] or not c["gain"]: continue
-            if c["clip"] not in cache: cache[c["clip"]] = load(R / f"raw/{c['clip']}.wav")
+            if c["clip"] not in cache: cache[c["clip"]] = load(raw(c["clip"], "wav"))
             a = int(c["a"] / FPS * SR); n = int((c["b"] - c["a"]) / FPS * SR); s = int(c["start"] * SR)
             if c["speed"] != 1:
-                raw = cache[c["clip"]][s:s + int(n * c["speed"])]
-                got = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"atempo={min(2, c['speed'])},atempo={max(1, c['speed'] / 2)}", "-f", "f32le", "-"], input=raw.tobytes(), stdout=subprocess.PIPE, check=True).stdout
+                fast = cache[c["clip"]][s:s + int(n * c["speed"])]
+                got = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"atempo={min(2, c['speed'])},atempo={max(1, c['speed'] / 2)}", "-f", "f32le", "-"], input=fast.tobytes(), stdout=subprocess.PIPE, check=True).stdout
                 part = np.frombuffer(got, np.float32).reshape(-1, 2)[:n].copy() * c["gain"]
             else: part = cache[c["clip"]][s:s + n].copy() * c["gain"]
             if len(part) < 64: continue
@@ -298,20 +302,20 @@ class Reel:
         m *= np.interp(np.arange(len(m)), np.arange(len(duck)) * win, duck)[:, None]
         mix[:len(m)] += m; mix = mix[:total]
         f = min(total, int(.35 * SR)); mix[-f:] *= np.linspace(1, 0, f)[:, None]
-        raw = R / f"out/{self.name}.f32"; (np.tanh(mix * .8)).astype(np.float32).tofile(raw)
-        probe = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(raw), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], stderr=subprocess.PIPE, text=True).stderr
+        sound = OUT / f"{self.name}.f32"; (np.tanh(mix * .8)).astype(np.float32).tofile(sound)
+        probe = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(sound), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], stderr=subprocess.PIPE, text=True).stderr
         j = json.loads(probe[probe.rindex("{"):])
-        return raw, "loudnorm=I=-14:TP=-1.2:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:offset={target_offset}:linear=true".format(**j) + ",alimiter=limit=0.78:level=false,aresample=48000"
+        return sound, "loudnorm=I=-14:TP=-1.2:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:offset={target_offset}:linear=true".format(**j) + ",alimiter=limit=0.78:level=false,aresample=48000"
 
     def render(self, sound_only=False):
         """Sound only: keeps the pictures of the finished file."""
-        v = R / f"out/{self.name}.video.mp4"
-        if sound_only: (R / f"out/{self.name}.mp4").rename(v)
+        v = OUT / f"{self.name}.video.mp4"
+        if sound_only: (OUT / f"{self.name}.mp4").rename(v)
         else: self.picture()
-        raw, norm = self.audio(); out = R / f"out/{self.name}.mp4"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(raw), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", norm, "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart",
+        sound, norm = self.audio(); out = OUT / f"{self.name}.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(sound), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", norm, "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart",
             "-metadata", "title=Destroy Everything", str(out)], check=True)
-        v.unlink(); raw.unlink()
+        v.unlink(); sound.unlink()
         print(self.name, f"{self.n / FPS:.1f}s", f"{out.stat().st_size / 1e6:.1f} MB", flush=True)
 
 # A little more contrast and light than the game itself, as phones show reels rather dark.

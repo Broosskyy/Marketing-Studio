@@ -7,14 +7,16 @@
 #   reels.sh still EDIT 10,200 OUT.png   single pictures of an edit
 #   reels.sh render EDIT ...             finished reels in $REEL_WORK/out (grow boss trailer run skins bosses defense)
 #   reels.sh covers                      cover pictures (the profile picture comes with setup)
+#   REEL_LANG=en reels.sh ...            the same in English (recordings NAME_en, reels and covers in $REEL_WORK/out/en)
 #   reels.sh check FILE...               format, loudness, black or frozen pictures, contact sheets
 set -e
 export REEL_WORK="${REEL_WORK:-/tmp/destroy-reels}"; export GODOT="${GODOT:-godot}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; PROJECT="$(cd "$HERE/../.." && pwd)"; export HERE; R="$REEL_WORK"
-mkdir -p "$R/raw" "$R/out/check" "$R/art"; cmd="$1"; shift || true
+export REEL_LANG="${REEL_LANG:-de}"
+mkdir -p "$R/raw" "$R/out/check" "$R/out/en" "$R/art"; cmd="$1"; shift || true
 
 scene() { # NAME key=value... -> raw/NAME.mp4 and raw/NAME.wav, cut to the first real picture
-	local name="$1"; shift; local home; home="$(mktemp -d)"; local R="$REEL_WORK"
+	local name="$1"; shift; [ "$REEL_LANG" = de ] || { name="${name}_$REEL_LANG"; set -- "$@" "lang=$REEL_LANG"; }; local home; home="$(mktemp -d)"; local R="$REEL_WORK"
 	(cd "$R/src" && XDG_DATA_HOME="$home" XDG_CONFIG_HOME="$home" xvfb-run -a -s "-screen 0 1200x2000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 \
 		--write-movie "$R/raw/$name.avi" --script res://tools/reels/record.gd -- "$@") > "$R/raw/$name.log" 2>&1
 	local first; first="$(grep -oP 'REEL first picture \K\d+' "$R/raw/$name.log")"; rm -rf "$home"
@@ -44,5 +46,5 @@ still) cd "$HERE" && python3 still.py "$@";;
 render) cd "$HERE" && printf '%s\n' "$@" | nice xargs -P2 -I{} python3 -c "import edits; edits.{}().render()";;
 covers) cd "$HERE" && python3 covers.py;;
 check) printf '%s\0' "$@" | xargs -0 -P2 -I{} bash -c 'check "$1"' _ {};;
-*) sed -n 2,11p "$0";;
+*) sed -n 2,12p "$0";;
 esac
