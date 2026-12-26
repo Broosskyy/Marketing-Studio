@@ -72,6 +72,7 @@ Neue Grafiken: Blatt nach `art/incoming/`, dann `python3 tools/asset_pipeline.py
 | **S Musik** | Menü/Kampf/Boss | – | ❌ (lizenzfrei oder Auftrag) | V1.20 |
 | **T SFX** | Soundeffekte | im Code erzeugt (`AudioStreamWAV`) | 🔧 | V1.20 |
 | **U Schriften** | Lilita One, Nunito | `ui/fonts/*.ttf` (OFL) | ✅ | – |
+| **3D-Modelle** | Mech, Gegner, Bosse, Objekte, Gebäude | im Code gebaut (`ui/models_3d.gd`), eigene Arbeit | ✅ | – |
 | **V Veraltet** | SVG-Kits/-Gegner/-Bosse | `kits_v076`, `expansion_v070`, `arena_v06x` Figuren | 🗑 nach Ersatz | – |
 | V | `ui_frames.webp`, `world_eater/README.md` | ungenutzt bzw. alte Notiz | 🗑 | – |
 

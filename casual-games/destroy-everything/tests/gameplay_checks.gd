@@ -2353,6 +2353,7 @@ func _run() -> void:
 	check(not game.Unlocks.mode_unlocked(game.Store.defaults(),15) and game.Unlocks.mode_requirement(15)==1, "Duel opens after the first win")
 	dv.region_picker.select(0)
 	dv._preview_region(0)
+	_check_3d(game)
 	# Automatic effect level: slow frames switch the glow layers off, smooth frames back on.
 	var fxv = game.eater_view
 	fxv.fx_lite = false
@@ -5318,3 +5319,71 @@ func _wardrobe_checks(game) -> void:
 	check(same,"shop: server and game list the same products and prices")
 	game.data = kept
 	game._apply_looks()
+
+# World Eater in 3D: another picture of the same game.
+func _check_3d(game) -> void:
+	var v = game.eater_view
+	var kept_3d: bool = game.data.view_3d
+	var kept_run = v.run
+	check(game.Store.defaults().view_3d==false and v.arena_3d==null,"3D view: off until the player switches it on")
+	var Arena = load("res://ui/arena_3d.gd")
+	var broken: Array[String] = []
+	var all: Array = Arena.Models.names()
+	for skin in Arena.Models.SKINS:
+		for form in range(4): all.append("mech:%s:%d" % [skin,form])
+	for id in all:
+		var parts: Array = Arena.Models.get_model(id)
+		var corners := 0
+		for part in parts: corners += part[1].surface_get_array_len(0)
+		if parts.is_empty() or corners<30: broken.append(id)
+	check(broken.is_empty(),"3D view: all %d models are complete %s" % [all.size(),broken])
+	var bare: Array[String] = []
+	for id in game.Cosmetics.ITEMS:
+		var item: Dictionary = game.Cosmetics.ITEMS[id]
+		if item.kind=="mech" and item.art!="" and not Arena.Models.SKINS.has(item.art): bare.append(id)
+	check(bare.is_empty(),"3D view: every mech look has its colours %s" % [bare])
+	v.view_3d_button.pressed.emit()
+	check(game.data.view_3d and v.arena_3d!=null and game.view_3d_toggle.button_pressed,"3D view: the button switches it on and the settings show it")
+	# The same seed and the same steps with and without the 3D picture must end in the same state.
+	var ends: Array = []
+	var missing := 0
+	for with_picture in [false,true]:
+		var trace: Array = []
+		for place in range(6):
+			var r = game.eater_view.Rules.new()
+			r.start(4711,place)
+			v.run = r
+			for i in range(500):
+				if r.choosing: r.choose(0)
+				if r.revive_offer: r.revive()
+				if i==200:
+					r._spawn_enemy(true)
+					r.boss_spawned = true
+				if i%60==0: r.dash()
+				r.pulse()
+				r.tick(0.05,Vector2.from_angle(float(i)*0.03))
+				if with_picture and i%4==0:
+					for e in r.events: v.arena_3d.event(e,Color.ORANGE)
+					v.arena_3d.show_run(v,0.05)
+				r.events.clear()
+			trace.append([r.pos,r.hp,r.score,r.destroyed,r.actors.size(),r.rng.state])
+			if with_picture:
+				v.arena_3d.show_run(v,0.05)
+				var shown: Array = v.arena_3d.actors
+				if shown.size()!=r.actors.size(): missing += 1
+				for i in range(mini(shown.size(),r.actors.size())):
+					if not is_same(shown[i].data,r.actors[i]): missing += 1
+		ends.append(trace)
+	check(ends[0]==ends[1],"3D view: six arenas end exactly as without it")
+	check(missing==0,"3D view: every object of the rules has exactly one model")
+	v.run = kept_run
+	var stored: Dictionary = game.Store.defaults()
+	stored.view_3d = true
+	var file := FileAccess.open("user://view3d.json",FileAccess.WRITE)
+	file.store_string(JSON.stringify(stored))
+	file.close()
+	check(game.Store._read("user://view3d.json").view_3d==true,"3D view: the choice is kept in the save")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://view3d.json"))
+	v.view_3d_button.pressed.emit()
+	check(not game.data.view_3d and v.arena_3d==null and not game.view_3d_toggle.button_pressed,"3D view: the same button switches back")
+	game._toggle_view_3d(kept_3d)

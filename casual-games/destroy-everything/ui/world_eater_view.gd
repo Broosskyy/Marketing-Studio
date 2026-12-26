@@ -175,6 +175,12 @@ var wins := 0
 var result_sent := false
 var zoom := 1.0
 var camera := Vector2.ZERO
+# The same run drawn in 3D (ui/arena_3d.gd). Only the picture changes, never the rules.
+const Arena3D = preload("res://ui/arena_3d.gd")
+signal view_3d_changed(on: bool)
+var view_3d := false
+var arena_3d: Arena3D
+var arena_3d_delta := 0.0
 var german := false
 var region_picker: OptionButton
 var mode_sheet: PanelContainer
@@ -502,6 +508,7 @@ func _ready() -> void:
 	field.mouse_filter = Control.MOUSE_FILTER_STOP
 	col.add_child(field)
 	field.draw.connect(_draw_field)
+	_build_view_3d_button()
 	field.gui_input.connect(_field_input)
 	field.resized.connect(field.queue_redraw)
 	field.resized.connect(func() -> void: _fit_result_card.call_deferred())
@@ -1571,6 +1578,7 @@ func _field_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_track_frame(delta)
+	arena_3d_delta += delta
 	var direction := stick
 	if pointer == -1 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_reset_input()
@@ -1664,6 +1672,8 @@ func _process(delta: float) -> void:
 		if not reduced and int(e.kind) in [2,3,6,9]:
 			shake = maxf(shake,7.0 if int(e.kind)!=3 else 10.0)
 		_add_combat_visual(e)
+		if arena_3d!=null and _in_view(e.p,float(e.r)*2.0):
+			arena_3d.event(e,_blast_color())
 		if int(e.kind)==1 and not reduced and _in_view(e.p,float(e.r)*2.0):
 			_spawn_debris(e.p,float(e.r))
 	run.events.clear()
@@ -3235,6 +3245,15 @@ func _world_caption(at: Vector2, text: String, color: Color) -> void:
 	field.draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,6,Color("#12202a"))
 	field.draw_string(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size,color)
 
+func _station_caption(i: int) -> String:
+	return say("USED","BENUTZT") if bool(run.stations[i].used) else say("OFFLINE","OFFLINE") if run.elapsed<6.0 else say("CONTESTED","UMKÄMPFT") if run.station_focus==i and run.station_contested else _station_name()
+
+func _pad_caption(i: int) -> String:
+	var pad: Dictionary = run.defense_pads[i]
+	var level := int(pad.level)
+	var kind_name := say("TESLA","TESLA") if int(pad.get("type",0))==Rules.DEFENSE_TESLA else say("CANNON","KANONE")
+	return kind_name+" "+(say("MAX","MAX") if level>=Rules.DEFENSE_COSTS.size() else ("%s %d" % [say("BUILD","BAUEN") if level==0 else "Lv%d»%d" % [level,level+1],run.defense_pad_cost(i)]))
+
 func _draw_stations() -> void:
 	var color := _station_color()
 	var art: Texture2D = NEON_RELAY_ART if run.region==5 else MAGMA_RELAY_ART if run.region==4 else FROST_RELAY_ART if run.region==3 else AtlasSkin.art("crusher" if run.region==0 else "console" if run.region==1 else "shipping_crate")
@@ -3255,7 +3274,7 @@ func _draw_stations() -> void:
 		if focus:
 			field.draw_arc(at,Rules.STATION_RADIUS+7,-PI*0.5,-PI*0.5+TAU*float(station.progress)/Rules.STATION_HOLD,40,Color("#ff856d") if run.station_contested else color,6,true)
 		_sprite(art,at,58,Color(0.65,0.72,0.76) if used else Color.WHITE)
-		var caption := say("USED","BENUTZT") if used else say("OFFLINE","OFFLINE") if not ready else say("CONTESTED","UMKÄMPFT") if focus and run.station_contested else _station_name()
+		var caption := _station_caption(i)
 		_world_caption(at+Vector2(0,Rules.STATION_RADIUS+4.0+17.0/maxf(zoom,0.3)),caption,active_color)
 
 func _draw_defense() -> void:
@@ -3283,9 +3302,7 @@ func _draw_defense() -> void:
 			_sprite(AtlasSkin.art("beam_emitter",reactor_art),at,44.0+8.0*float(level))
 			for star in range(level):
 				field.draw_circle(at+Vector2(-14.0+14.0*float(star),-Rules.DEFENSE_PAD_RADIUS+10.0),5.0,Color("#ffd24d"))
-		var tesla := int(pad.get("type",0))==Rules.DEFENSE_TESLA
-		var kind_name := say("TESLA","TESLA") if tesla else say("CANNON","KANONE")
-		var caption := kind_name+" "+(say("MAX","MAX") if level>=Rules.DEFENSE_COSTS.size() else ("%s %d" % [say("BUILD","BAUEN") if level==0 else "Lv%d»%d" % [level,level+1],cost]))
+		var caption := _pad_caption(i)
 		_world_caption(at+Vector2(0,Rules.DEFENSE_PAD_RADIUS+4.0+17.0/maxf(zoom,0.3)),caption,color)
 
 func _elite_name(subtype: int) -> String:
@@ -3313,11 +3330,96 @@ func _draw_elite_warning(unit: Dictionary) -> void:
 			field.draw_arc(at,120.0,0,TAU,40,Color("#ffb16b"),4,true)
 			field.draw_arc(at,120.0*(1.0-float(unit.warning)/0.85),0,TAU,40,Color("#ffe3a2"),3,true)
 
+# Button in the corner of the preview: shows what a tap switches to.
+var view_3d_button: Button
+func _build_view_3d_button() -> void:
+	view_3d_button = _button("",Color("#34506e"))
+	view_3d_button.custom_minimum_size = Vector2(76,52)
+	field.add_child(view_3d_button)
+	view_3d_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT,Control.PRESET_MODE_MINSIZE,8)
+	view_3d_button.pressed.connect(func() -> void: view_3d_changed.emit(not view_3d))
+
+func set_view_3d(on: bool) -> void:
+	view_3d = on
+	if on and arena_3d==null:
+		arena_3d = Arena3D.new()
+		add_child(arena_3d)
+	elif not on and arena_3d!=null:
+		arena_3d.queue_free()
+		arena_3d = null
+		field.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	if field!=null:
+		field.queue_redraw()
+
+# Colour of explosions in 3D: the look you wear.
+func _blast_color() -> Color:
+	var tones: Variant = Arena3D.Models.SKINS.get(look_blast.trim_prefix("blast_"))
+	return Color(tones[5]) if tones!=null and look_blast!="blast_original" else Color("#ff9a3a")
+
+func _draw_field_3d() -> void:
+	# Sharp on phones with many pixels, but never more than is needed there.
+	var sharp := get_viewport_transform().get_scale().x
+	var wanted := field.size*sharp*(0.62 if arena_3d.lite else 1.0)
+	wanted *= minf(1.0,1500.0/maxf(1.0,maxf(wanted.x,wanted.y)))
+	var pixels := Vector2i(wanted.max(Vector2(2,2)))
+	if arena_3d.size!=pixels:
+		arena_3d.size = pixels
+	arena_3d.show_run(self,arena_3d_delta)
+	arena_3d_delta = 0.0
+	arena_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
+	visible_world = arena_3d.seen()
+	field.draw_texture_rect(arena_3d.get_texture(),Rect2(Vector2.ZERO,field.size),false)
+	# Bars, names and numbers stay flat so that they can always be read.
+	for a in run.actors:
+		var kind := int(a.kind)
+		var r: float = _boss_view_radius(float(a.r)) if kind==2 else float(a.r)
+		if kind==5 or not _in_view(a.p,r):
+			continue
+		if kind in [1,2,3,4,6] or float(a.hp)<float(a.max_hp):
+			var top := arena_3d.spot(a.p,r*(2.9 if kind in [1,2] else 2.5),field.size)
+			var wide := clampf(r*zoom,14.0,70.0)
+			field.draw_rect(Rect2(top+Vector2(-wide-1,-1),Vector2(wide*2+2,6)),Color(0.06,0.05,0.09,0.85))
+			field.draw_rect(Rect2(top+Vector2(-wide,0),Vector2(wide*2*clampf(float(a.hp)/float(a.max_hp),0,1),4)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
+		if bool(a.get("elite",false)):
+			_caption_3d(a.p,r*3.3,_elite_name(int(a.art)),Color("#acffd4") if float(a.get("recovery",0.0))>0.0 else Color("#ffe083"))
+		elif kind==1 and int(a.art)==3:
+			_caption_3d(a.p,r*3.3,say("REPAIR","REPARATUR"),Color("#a8ffce"))
+	for i in range(run.stations.size()):
+		var station: Dictionary = run.stations[i]
+		if _in_view(station.p,60.0):
+			_caption_3d(station.p+Vector2(0,Rules.STATION_RADIUS+26.0),0.0,_station_caption(i),_station_color() if run.elapsed>=6.0 and not bool(station.used) else Color("#9fb0b6"))
+	if run.defense:
+		for i in range(run.defense_pads.size()):
+			var pad: Dictionary = run.defense_pads[i]
+			if _in_view(pad.p,60.0):
+				_caption_3d(pad.p+Vector2(0,Rules.DEFENSE_PAD_RADIUS+26.0),0.0,_pad_caption(i),Color("#ffd24d") if int(pad.level)<Rules.DEFENSE_COSTS.size() and run.defense_parts>=run.defense_pad_cost(i) else Color("#c4d2e6"))
+	for e in visuals:
+		if int(e.kind)==7:
+			field.draw_set_transform(arena_3d.spot(e.p,26.0,field.size)-Vector2(e.p)*zoom,0,Vector2.ONE*zoom)
+			_draw_damage_number(e.p,float(e.r),float(e.life),e.get("fx","")=="crit")
+	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+
+func _caption_3d(at: Vector2, height: float, text: String, color: Color) -> void:
+	field.draw_set_transform(arena_3d.spot(at,height,field.size)-at*zoom,0,Vector2.ONE*zoom)
+	_world_caption(at,text,color)
+	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+
+# Where a point of the arena is on the field, in 2D and in 3D.
+func _on_field(at: Vector2) -> Vector2:
+	return arena_3d.spot(at,20.0,field.size) if arena_3d!=null else at*zoom+camera
+
 func _draw_field() -> void:
 	zoom = clampf(minf(field.size.x,field.size.y)/640.0,0.42,1.3)
 	# Pull the camera back as the mech outgrows the screen.
 	if run.radius>60.0:
 		zoom *= clampf(sqrt(60.0/run.radius),0.45,1.0)
+	view_3d_button.visible = start_button.visible and not run.running and not paused_run and not result_card.visible
+	view_3d_button.text = "2D" if view_3d else "3D"
+	view_3d_button.tooltip_text = say("Flat picture","Flache Ansicht") if view_3d else say("Arena in 3D","Arena in 3D")
+	if arena_3d!=null:
+		_draw_field_3d()
+		_draw_overlay()
+		return
 	camera = field.size*0.5-run.pos*zoom
 	# Keep the camera inside the arena so map edges never show empty space.
 	var world_px: Vector2 = run.map_size*zoom
@@ -3787,6 +3889,10 @@ func _draw_field() -> void:
 	_draw_boss_burst()
 	_draw_evo_wave()
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	_draw_overlay()
+
+# Everything that belongs to the screen and not to the arena; the same in 2D and 3D.
+func _draw_overlay() -> void:
 	_draw_boss_alarm()
 	_draw_callout()
 	if not reduced and run.overdrive_left>0.0:
@@ -3795,7 +3901,7 @@ func _draw_field() -> void:
 		for strip in [Rect2(0,0,field.size.x,10),Rect2(0,field.size.y-10,field.size.x,10),Rect2(0,0,10,field.size.y),Rect2(field.size.x-10,0,10,field.size.y)]:
 			field.draw_rect(strip,Color(0.45,0.9,1.0,edge))
 	if not reduced and vignette_texture!=null:
-		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false)
+		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false,Color(1,1,1,0.45 if arena_3d!=null else 1.0))
 	if not reduced and damage_flash>0:
 		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
 	if run.running and run.hp<LOW_HP:
@@ -3942,7 +4048,7 @@ func _draw_objective_arrow() -> void:
 				color = _station_color()
 	if not found:
 		return
-	var screen := target*zoom+camera
+	var screen := _on_field(target)
 	var bounds := Rect2(Vector2(24,24),field.size-Vector2(48,48))
 	if bounds.has_point(screen):
 		return

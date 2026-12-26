@@ -308,6 +308,13 @@ func _ready() -> void:
 	effects.button_pressed = data.effects
 	effects.toggled.connect(_toggle_effects)
 	options.add_child(effects)
+	view_3d_toggle = CheckButton.new()
+	view_3d_toggle.custom_minimum_size.y = 68
+	view_3d_toggle.add_theme_font_size_override("font_size",22)
+	view_3d_toggle.text = "World Eater in 3D"
+	view_3d_toggle.button_pressed = data.view_3d
+	view_3d_toggle.toggled.connect(_toggle_view_3d)
+	options.add_child(view_3d_toggle)
 	var sound := CheckButton.new()
 	sound.custom_minimum_size.y = 68
 	sound.add_theme_font_size_override("font_size",22)
@@ -1207,7 +1214,7 @@ func checked_save(raw: Dictionary) -> Dictionary:
 	return loaded
 
 # How the game looks and sounds belongs to the device, not to the progress.
-const DEVICE_SETTINGS := ["language","ui_size","effects","sound","music","music_volume","sound_volume","vibration"]
+const DEVICE_SETTINGS := ["language","ui_size","effects","view_3d","sound","music","music_volume","sound_volume","vibration"]
 var transfer_dialog: AcceptDialog
 var transfer_scroll: ScrollContainer
 var transfer_page: SaveTransfer

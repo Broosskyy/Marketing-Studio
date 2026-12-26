@@ -1300,6 +1300,15 @@ func _upgrade_auto() -> void:
 	_refresh()
 
 
+# World Eater in 3D or flat: the switch in the settings and the button above the arena are the same thing.
+var view_3d_toggle: CheckButton
+
+func _toggle_view_3d(on: bool) -> void:
+	data.view_3d = on
+	view_3d_toggle.set_pressed_no_signal(on)
+	eater_view.set_view_3d(on)
+	dirty = true
+
 func _toggle_effects(on: bool) -> void:
 	data.effects = on
 	fx.enabled = on

@@ -1176,3 +1176,17 @@ Anlass: „Teaser, Trailer und Gameplayvideos etc. bitte auf Englisch erstellen.
 - **Neu aufgenommen, nicht überklebt:** Auch Menüs, Upgrades, Bossnamen und Schilder auf dem Spielfeld sind englisch.
 - **Geprüft:** 24 Szenen laufen wie in der deutschen Fassung ab, alle Videos 1080x1920 mit 30 Bildern pro Sekunde, rund -14 LUFS, keine schwarzen Bilder. Jedes Video in Einzelbildern angesehen.
 - **Wiederholbar:** `REEL_LANG=en` in `tools/reels/`.
+
+## Paket 112 · World Eater in 3D (26.12.2026)
+
+Anlass: „Eine 3D version bauen." Version bleibt 1.0.0-beta.4. Nicht veröffentlicht.
+
+- **Ein Knopf „3D"/„2D"** oben links über der Vorschau, dazu ein Schalter in den Einstellungen. Ab Werk ist 2D eingestellt, 2D ist unverändert.
+- **Dieselben Regeln:** `ui/arena_3d.gd` liest nur den laufenden Kampf (`core/world_eater.gd`). Der Spieltest vergleicht sechs Arenen mit und ohne 3D-Bild: gleicher Endstand.
+- **Eigene Modelle, im Code gebaut** (`ui/models_3d.gd`, `ui/mesh_kit.gd`): Mech in vier Stufen und 22 Farbstilen, zehn Gegner, sieben Bosse, alle Objekte und Gebäude der sechs Gebiete. Keine fremden Dateien, keine zusätzliche Lizenz.
+- **Bewegung:** Beine laufen, der Oberkörper zielt, Besiegte zerfallen in ihre echten Teile. Schatten, Feuer, Rauch, Funken, Laser, Blitze, Raketen, Meteore.
+- **Lesbarkeit:** Warnflächen liegen am Boden, Namen, Balken und Zahlen bleiben flach, Häuser vor dem Mech werden durchscheinend.
+- **Alle Modi von World Eater** nutzen dieselbe Ansicht. Tower Defense, Destroyer Rush, das klassische Spiel und die Live-Arena bleiben 2D.
+- **Langsame Geräte:** weniger Auflösung, keine Schatten. „Partikel und Trefferanimationen" aus gilt auch hier.
+- **Vereinfacht gegenüber 2D:** Kits zeigen nur ihren Farbring, Auren sind Ring und Lichter in der Farbe der Aura, Shiny ist ein Leuchten. Explosions-Looks unterscheiden sich in der Farbe, nicht in der Form.
+- **Spielstände:** ein neues Feld `view_3d` (Gerätesache, wandert nicht mit).

@@ -24,6 +24,7 @@ func _build_eater() -> void:
 	eater_view.workshop_requested.connect(_open_workshop)
 	eater_view.double_requested.connect(_grant_eater_double)
 	eater_view.tips_changed.connect(_store_tips)
+	eater_view.view_3d_changed.connect(_toggle_view_3d)
 	eater_view.classic_td_requested.connect(_open_tower_defense_from_eater)
 	eater_view.hide()
 
@@ -217,6 +218,7 @@ func _open_eater() -> void:
 	eater_view.set_career(data.eater_career)
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	_apply_looks()
+	eater_view.set_view_3d(bool(data.get("view_3d",false)))
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 
