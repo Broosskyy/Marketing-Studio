@@ -2,7 +2,7 @@
 
 Erzeugt die sieben Reels, die Titelbilder und das Profilbild. Alles entsteht aus dem Spiel selbst: Ein Bot spielt nach
 den normalen Regeln, Godot zeichnet Bild für Bild auf (nie in Echtzeit, daher immer ruckelfrei), Musik und Geräusche
-kommen aus dem Spiel. Fertige Texte stehen in `docs/social/INSTAGRAM.md`.
+kommen aus dem Spiel. Fertige Texte stehen in `docs/social/INSTAGRAM.md` (Deutsch) und `docs/social/INSTAGRAM_EN.md` (Englisch).
 
 ```bash
 export GODOT=/pfad/zu/godot REEL_WORK=/tmp/destroy-reels
@@ -12,6 +12,10 @@ tools/reels/reels.sh covers                     # Titelbilder
 tools/reels/reels.sh render grow boss trailer run skins bosses defense
 tools/reels/reels.sh check /tmp/destroy-reels/out/*.mp4
 ```
+
+**Englische Fassung:** `REEL_LANG=en` vor `record`, `covers` und `render` setzen. Auch die Szenen ohne Anzeigen müssen neu
+aufgenommen werden, weil auf dem Spielfeld kleine Wörter stehen (WARNUNG, KÜHLRELAIS). Gleicher Lauf, gleicher Schnitt; die Dateien
+liegen in `out/en`. Neue Wörter im Schnitt immer als `L("deutsch", "englisch")` eintragen.
 
 - `jobs.txt`: eine Zeile je Szene. Gleiche Werte ergeben immer denselben Lauf, deshalb lässt sich derselbe Moment mit
   verschiedenen Skins aufnehmen. `reels.sh try region=0 stage=4 seed=6 …` spielt eine Szene ohne Bild und sagt, wie der

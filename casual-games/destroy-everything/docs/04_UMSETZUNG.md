@@ -1167,3 +1167,12 @@ Anlass: „Bessere Pakete, Battle Pass, etc., Event-Pakete, Aktionspakete, Werbu
 - **Geprüft:** Spieltest 1616 Punkte, Online-Durchlauf 73, Kaufablauf 15, Dashboard 22, Server-Tests auf SQLite und Postgres, Layout in Deutsch und Englisch auf vier Bildschirmgrößen, Windows-, Android- und Browser-Bau, sechs Android-Emulatoren.
 - **Nicht geprüft:** Aktionspreise bei Google selbst. Das braucht dein Play-Konto.
 - **Spielstände:** kein neues Feld. Die Premium-Stufen haben sich verschoben, verkauft war davon noch nichts.
+
+## Paket 111 · Videos auf Englisch (26.12.2026)
+
+Anlass: „Teaser, Trailer und Gameplayvideos etc. bitte auf Englisch erstellen."
+
+- **Alle sieben Reels, Titelbilder und Beitragstexte auf Englisch** (`docs/social/INSTAGRAM_EN.md`). Die deutschen Fassungen bleiben.
+- **Neu aufgenommen, nicht überklebt:** Auch Menüs, Upgrades, Bossnamen und Schilder auf dem Spielfeld sind englisch.
+- **Geprüft:** 24 Szenen laufen wie in der deutschen Fassung ab, alle Videos 1080x1920 mit 30 Bildern pro Sekunde, rund -14 LUFS, keine schwarzen Bilder. Jedes Video in Einzelbildern angesehen.
+- **Wiederholbar:** `REEL_LANG=en` in `tools/reels/`.
