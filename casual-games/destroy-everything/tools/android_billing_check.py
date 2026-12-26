@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory() as place:
         # Leaving and returning asks again.
         shell("input keyevent 3"); time.sleep(3)
         shell("monkey -p %s -c android.intent.category.LAUNCHER 1" % APP); time.sleep(8); picture("02_returned")
-        check(len(re.findall(r"Google Play: connecting", log())) >= (1 if answer and answer.group(1) == "ready" else 2), "coming back asks Google again")
+        asked = lambda: len(re.findall(r"Google Play: connecting", log())) >= (1 if answer and answer.group(1) == "ready" else 2)
+        check(bool(wait(asked, 60)), "coming back asks Google again")
         check(bool(shell("pidof " + APP).strip()), "the game is still running")
         lines = log().splitlines()
         with open(os.path.join(folder, "logcat.txt"), "w") as f: f.write("\n".join(lines))

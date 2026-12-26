@@ -105,8 +105,7 @@ var wreck: Array = []
 var later: Array = []
 var dice := RandomNumberGenerator.new()
 var calm := false
-# Without a graphics chip there is no room for the extra shadow pass, and no time for it either.
-var lite := RenderingServer.get_video_adapter_name().contains("SwiftShader")
+var lite := false
 var side := Vector3.RIGHT
 var up := Vector3.UP
 var focus := Vector3.ZERO

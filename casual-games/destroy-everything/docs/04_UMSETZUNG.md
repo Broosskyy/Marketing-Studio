@@ -1190,3 +1190,5 @@ Anlass: „Eine 3D version bauen." Version bleibt 1.0.0-beta.4. Nicht veröffent
 - **Langsame Geräte:** weniger Auflösung, keine Schatten. „Partikel und Trefferanimationen" aus gilt auch hier.
 - **Vereinfacht gegenüber 2D:** Kits zeigen nur ihren Farbring, Auren sind Ring und Lichter in der Farbe der Aura, Shiny ist ein Leuchten. Explosions-Looks unterscheiden sich in der Farbe, nicht in der Form.
 - **Spielstände:** ein neues Feld `view_3d` (Gerätesache, wandert nicht mit).
+- **Android-Emulator, Befund:** die alte Grafiksoftware des Emulators (SwiftShader 4.0) zeichnet gar kein 3D der Engine, auch keinen einfarbigen Würfel. Der erste Test meldete trotzdem „bestanden", weil er das Upgrade-Fenster mitzählte. Jetzt schaut er nur auf die Arena, dazu gibt es ein Testgerät mit moderner Grafiksoftware (ANGLE), das 3D zeigen muss.
+- **Rückfall:** bleibt das 3D-Bild leer, schaltet das Spiel selbst auf 2D und sagt es. Für 3D sind nur noch zwei Lichter reserviert statt 32 (weniger Last für den Grafiktreiber).

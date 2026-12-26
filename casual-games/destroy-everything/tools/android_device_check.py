@@ -380,9 +380,14 @@ colors = len(field.getcolors(3600) or range(3600))
 tap(0.5, 0.958, 3.0); picture("14_3d_run")
 drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); picture("15_3d_run_later")
 shell("input keyevent 3"); time.sleep(3)
-check(wanted is True and colors > 400 and save().get("view_3d") is True, "World Eater in 3D is drawn (%d colours) and stays switched on" % colors)
-new_refusals = refused() - known_refusals
-check(new_refusals == 0, "3D: every shader is accepted by the graphics driver (%d refused)" % new_refusals)
+stays = save().get("view_3d")
+if os.environ.get("MODERN_GRAPHICS") == "true":
+    check(wanted is True and colors > 400 and stays is True, "World Eater in 3D is drawn (%d colours) and stays switched on" % colors)
+    new_refusals = refused() - known_refusals
+    check(new_refusals == 0, "3D: every shader is accepted by the graphics driver (%d refused)" % new_refusals)
+else:
+    # The old graphics software of the emulator cannot draw any 3D of the engine, not even a plain cube.
+    check(wanted is True and colors > 400 and stays is False, "without 3D graphics the game goes back to a drawn 2D arena (%d colours)" % colors)
 shell("input keyevent 3"); time.sleep(3)
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)

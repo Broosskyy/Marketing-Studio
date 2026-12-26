@@ -38,9 +38,13 @@ jobs:
           # It also needs far more memory for the same apps. With 3 GB Android ran out of it and ended the game
           # (run 51685829160, reason LOW_MEMORY; most likely also 51682987776 and 51684383722).
           - { api: 36, image: "system-images;android-36;google_apis_ps16k;x86_64", note: " with 16 KB pages", pad: true, ram: 6144 }
+          # Modern graphics software (ANGLE): the only one here that can draw the 3D arena.
+          - { api: 34, image: "system-images;android-34;google_apis;x86_64", note: " with modern graphics", gpu: swangle_indirect }
           # The online edition with Google's purchase library, on a phone without and with the Play Store (nobody signed in).
           - { api: 30, image: "system-images;android-30;google_apis;x86_64", note: " online with purchases", billing: true }
           - { api: 34, image: "system-images;android-34;google_apis_playstore;x86_64", note: " online with purchases and Play Store", billing: true }
+    env:
+      MODERN_GRAPHICS: ${{ matrix.device.gpu && 'true' || 'false' }}
     name: Android API ${{ matrix.device.api }}${{ matrix.device.note }} round ${{ matrix.round }}
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +84,7 @@ jobs:
           config="$ANDROID_AVD_HOME/phone.avd/config.ini"
           sed -i -E '/^(hw.lcd|hw.ramSize|hw.keyboard|hw.mainKeys|disk.dataPartition.size|skin)/d' "$config"
           printf 'hw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=440\nhw.ramSize=${{ matrix.device.ram || 3072 }}\nhw.keyboard=yes\nhw.mainKeys=no\ndisk.dataPartition.size=4G\n' >> "$config"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > /tmp/emulator.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.device.gpu || 'swiftshader_indirect' }} -accel on > /tmp/emulator.log 2>&1 &
           engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
           project="$GITHUB_WORKSPACE/casual-games/destroy-everything"
           # The emulator has a PC processor, so only here the game is built for x86_64.
