@@ -3344,12 +3344,17 @@ func set_view_3d(on: bool) -> void:
 	if on and arena_3d==null:
 		arena_3d = Arena3D.new()
 		add_child(arena_3d)
+		arena_3d.picture_empty.connect(_no_3d)
 	elif not on and arena_3d!=null:
 		arena_3d.queue_free()
 		arena_3d = null
 		field.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
 	if field!=null:
 		field.queue_redraw()
+
+func _no_3d() -> void:
+	view_3d_changed.emit(false)
+	feedback.text = say("This device cannot draw the arena in 3D. Back to 2D.","Dieses Gerät kann die Arena nicht in 3D zeichnen. Zurück zu 2D.")
 
 # Colour of explosions in 3D: the look you wear.
 func _blast_color() -> Color:
@@ -3367,6 +3372,7 @@ func _draw_field_3d() -> void:
 	arena_3d.show_run(self,arena_3d_delta)
 	arena_3d_delta = 0.0
 	arena_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
+	arena_3d.look_once()
 	visible_world = arena_3d.seen()
 	field.draw_texture_rect(arena_3d.get_texture(),Rect2(Vector2.ZERO,field.size),false)
 	# Bars, names and numbers stay flat so that they can always be read.

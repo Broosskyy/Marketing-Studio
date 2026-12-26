@@ -5375,6 +5375,14 @@ func _check_3d(game) -> void:
 					if not is_same(shown[i].data,r.actors[i]): missing += 1
 		ends.append(trace)
 	check(ends[0]==ends[1],"3D view: six arenas end exactly as without it")
+	var blank := Image.create(64,64,false,Image.FORMAT_RGB8)
+	blank.fill(Color("#101d2c"))
+	var drawn: Image = blank.duplicate()
+	drawn.fill_rect(Rect2i(20,20,20,20),Color.ORANGE)
+	check(Arena.flat_picture(blank) and not Arena.flat_picture(drawn) and not Arena.flat_picture(null),"3D view: an empty picture is recognised")
+	v.arena_3d.picture_empty.emit()
+	check(v.arena_3d==null and not game.data.view_3d and v.feedback.text!="","3D view: a device that cannot draw it goes back to 2D and says so")
+	game._toggle_view_3d(true)
 	check(missing==0,"3D view: every object of the rules has exactly one model")
 	v.run = kept_run
 	var stored: Dictionary = game.Store.defaults()

@@ -135,6 +135,29 @@ func _init() -> void:
 	positional_shadow_atlas_size = 0
 	dice.seed = 77
 
+# Some graphics drivers refuse 3D and leave the picture empty. Looked at once, right after the start.
+signal picture_empty
+var looked := false
+
+func look_once() -> void:
+	if looked:
+		return
+	looked = true
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if is_inside_tree() and flat_picture(get_texture().get_image()):
+		picture_empty.emit()
+
+static func flat_picture(image: Image) -> bool:
+	if image==null or image.is_empty():
+		return false
+	var first := image.get_pixel(image.get_width()/2,image.get_height()/2)
+	for x in range(1,16):
+		for y in range(1,16):
+			var tone := image.get_pixel(image.get_width()*x/16,image.get_height()*y/16)
+			if absf(tone.r-first.r)+absf(tone.g-first.g)+absf(tone.b-first.b)>0.04: return false
+	return true
+
 func _ready() -> void:
 	var air := WorldEnvironment.new()
 	sky.background_mode = Environment.BG_COLOR
