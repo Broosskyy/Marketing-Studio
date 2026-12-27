@@ -415,7 +415,9 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 			if event.button_index==MOUSE_BUTTON_LEFT:
-				if event.pressed: _down(-1,_local(event.position))
+				# A browser gives the mouse only right after a click.
+				if event.pressed and not touch and _local(event.position).distance_to(buttons().pause[0])>40.0: _grab_mouse()
+				elif event.pressed: _down(-1,_local(event.position))
 				else: _up(-1)
 			return
 		if event.button_index==MOUSE_BUTTON_LEFT: keys["fire"] = event.pressed

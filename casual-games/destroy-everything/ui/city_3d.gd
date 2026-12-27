@@ -434,6 +434,8 @@ func update_picture(delta: float, build_piece: int) -> void:
 		if cars[i].wreck and dice.randf()<delta*7.0 and _near(car.pos,60.0): puff(SMOKE,car.pos+Vector3(dice.randf_range(-0.5,0.5),1.2,0),Vector3(0.3,1.6,0),0.5,1.2,Color(0.09,0.09,0.09,0.7),2.2)
 	# Right behind you is a wall: the camera is close, and you see through yourself.
 	var close := clampf((2.3-smooth_eye.distance_to(fight.eyes(me)))/1.3,0.0,0.8)
+	# In a corner there is no room beside you, and your own head would hide the cross hair.
+	if me.car<0: close = maxf(close,clampf((0.40-(smooth_eye-fight.eyes(me)).dot(side))*4.0,0.0,0.65))
 	for part in men[0].parts.values():
 		if part is MeshInstance3D: part.set_instance_shader_parameter("fade",close)
 	_hand(first,me)

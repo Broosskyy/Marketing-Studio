@@ -12,7 +12,7 @@ const TILE_COUNT := 28
 const TOP := [0,0,1,2,3,4,5,6,8,11,11,11,11,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,16,15]
 const SIDE := [0,8,8,8,8,8,5,7,8,9,10,11,12,13,14,15,16,17,18,19,11,21,22,23,24,25,26,27,16,15]
 const LEAF_CUT := """	if (dot(tone,vec3(0.3,0.6,0.1))<0.030) discard;
-	tone *= 1.35;
+	tone *= vec3(1.22,1.02,1.15);
 """
 const SOLID := """shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
