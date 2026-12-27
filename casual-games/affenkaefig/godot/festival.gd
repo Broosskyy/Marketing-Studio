@@ -16,10 +16,17 @@ static func rahmen(id: String) -> Transform3D:
 static func block(t: Transform3D, x0: float, x1: float, z0: float, z1: float, h: float) -> void: # festes Rechteck
 	var P := []; for q: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]: var p := t * Vector3(q.x, 0, q.y); P.append(Vector2(p.x, p.z))
 	var m := t * Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2); Geo.koerper(Vector2(m.x, m.z), h, t.origin.y, P)
-func _licht(s: Dictionary, p: Vector3, c: Color, vorn: bool, lang := 1.0) -> void: var m := Bau.strahl(c); m.position = p; m.scale = Vector3(0.8, lang, 0.8); s.g.add_child(m); (s.vorn if vorn else s.hinten).append(m)
+func _licht(s: Dictionary, p: Vector3, c: Color, vorn: bool, lang := 1.0) -> void: (s.vorn if vorn else s.hinten).append([p, Vector3(0.8, lang, 0.8), Bau.lin(c)])
 func _laser(s: Dictionary, p: Vector3, n: int, c: Color, breit: float, tief: float, ab: int) -> void:
-	var lm := BoxMesh.new(); lm.size = Vector3(0.045, 0.045, 70); var g := Node3D.new(); g.position = p; g.set_meta("q", [n, breit, tief, ab]); s.g.add_child(g); s.laser.append(g)
-	for i in n: var a := Node3D.new(); g.add_child(a); var m := Bau.effekt(lm, "laser", c); m.position.z = 35; a.add_child(m)
+	s.laser.append([p, n, breit, tief, ab, Bau.lin(c)])
+func _buendel(s: Dictionary) -> void: # alle Strahler und alle Laser einer Buehne in je einem Zeichenaufruf
+	var nl := 0; for l: Array in s.laser: nl += l[1]
+	Bau.strahl(Color.WHITE); var lm := BoxMesh.new(); lm.size = Vector3(0.045, 0.045, 70)
+	for e: Array in [["strahlen", Bau.kegel, "strahl", s.hinten.size() + s.vorn.size()], ["laserbund", lm, "laser_", nl]]:
+		if e[3] == 0: continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = e[1]; mm.instance_count = e[3]; mm.custom_aabb = AABB(Vector3(-85, -30, -85), Vector3(170, 120, 170)); var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not Bau.stoffe.has(e[0]): var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % e[0]); Bau.stoffe[e[0]] = m
+		o.material_override = Bau.stoffe[e[0]]; s.g.add_child(o); s[e[2]] = mm
 func _wand(s: Dictionary, p: Vector3, gr: Vector2, art: float, dreh := 0.0) -> void:
 	var f := QuadMesh.new(); f.size = gr; var m := MeshInstance3D.new(); m.mesh = f; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/leinwand.gdshader"); ma.set_shader_parameter("s", art); ma.set_shader_parameter("r", gr); m.material_override = ma; m.position = p; m.rotation.y = dreh; s.g.add_child(m)
 func _flamme(s: Dictionary, p: Vector3, gr := 1.0) -> void: var f := QuadMesh.new(); f.size = Vector2(4, 8) * gr; var m := Bau.effekt(f, "flamme"); m.position = p + Vector3(0, 4 * gr, 0); m.set_instance_shader_parameter("o", s.feuer.size() * 7.3); s.g.add_child(m); s.feuer.append(m)
@@ -139,7 +146,7 @@ func _szene(id: String) -> void:
 	if id != "hangar":
 		var schild := Bau.schild(SZENEN[id][2], {"kaefig": 20.0, "zirkus": 12.0, "container": 11.0, "jubel": 17.0, "rhein": 14.0, "bunker": 8.0}[id], {"container": Color("#14141c"), "rhein": Color("#0c2a48"), "bunker": Color("#17171b")}.get(id, Color("#8a1218")), false)
 		schild.position = {"kaefig": Vector3(0, 17.3, 6.6), "zirkus": Vector3(0, 10.2, -6.4), "container": Vector3(0, 9.2, -1.6), "jubel": Vector3(0, 21.6, 5.2), "rhein": Vector3(0, 12.6, 5.6), "bunker": Vector3(0, 9.6, 16.2)}[id]; g.add_child(schild)
-	g.add_child(qq.bau(1100))
+	g.add_child(qq.bau(1100)); _buendel(s); Quader.sammle(g)
 # Menschenmenge: leichte Affen, die im Shader tanzen
 static func fan_netz(form: String, st: String) -> Array: # Netz und Material je Figur und Stufe
 	if fan.has(form + st): return fan[form + st]
@@ -158,6 +165,7 @@ static func fan_netz(form: String, st: String) -> Array: # Netz und Material je 
 	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); var gl := Affe.gelenke(form); menge_mat.set_shader_parameter("schulter", Vector2(gl[Affe.ARMR].x, gl[Affe.ARMR].y)); menge_mat.set_shader_parameter("haupt", gl[Affe.HEAD].y); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
 func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
 	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
+	var fern_ := {}
 	for i in nx:
 		for j in nz:
 			var l := []; var bx := (x1 - x0) / nx; var bz := (z1 - z0) / nz; var d := ziel * lerpf(1.35, 0.55, j / maxf(1, nz - 1))
@@ -168,14 +176,17 @@ func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: fl
 				var ar: String = arten.pick_random()
 				if not gr.has(ar): gr[ar] = []
 				gr[ar].append(p)
-			for ar: String in gr: _gruppe(s, ar, gr[ar])
-func _gruppe(s: Dictionary, form: String, l: Array) -> void:
-	var wo: Array[Transform3D] = []; var was: Array[Color] = []; var nah: float = [18.0, 30.0, 70.0][stufe]; var anz: int = fan_netz(form, "n2")[2]
+			for ar: String in gr: _gruppe(s, ar, gr[ar], fern_, "%s %d %d" % [ar, i / 3, j / 3])
+	for k: String in fern_: _traube(s, k.get_slice(" ", 0), fern_[k][0], fern_[k][1], true)
+func _gruppe(s: Dictionary, form: String, l: Array, sammel: Dictionary, key: String) -> void: # nah je Feld ein feines Netz, fern neun Felder zusammen ein leichtes
+	var wo: Array[Transform3D] = []; var was: Array[Color] = []; var anz: int = fan_netz(form, "n2")[2]
 	for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * (randf_range(0.7, 0.88) if form == "affe" else randf_range(0.76, 0.86))), l[k])); was.append(Color(randi() % anz, randf(), float(randf() < 0.62), float(randf() < 0.12)))
-	for e in 2: # nah das feinere, fern das leichte Netz
-		var f := fan_netz(form, "n3" if e else "n2"); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = l.size()
-		for k in l.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
-		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_begin = nah if e else 0.0; o.visibility_range_end = [130.0, 240.0, 420.0][stufe] if e else nah; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and e == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
+	_traube(s, form, wo, was, false); if not sammel.has(key): sammel[key] = [[], []]
+	sammel[key][0].append_array(wo); sammel[key][1].append_array(was)
+func _traube(s: Dictionary, form: String, wo: Array, was: Array, e: bool) -> void:
+	var nah: float = [18.0, 30.0, 70.0][stufe]; var f := fan_netz(form, "n3" if e else "n2"); f[1].set_shader_parameter("grenze", Vector2(nah, 1e5) if e else Vector2(-1, nah)); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = wo.size()
+	for k in wo.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_end = [150.0, 260.0, 440.0][stufe] if e else nah + 16; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and not e else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o); if e: o.set_meta("fern", true)
 func _riesenrad() -> void:
 	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-62, 0, 66); r.scale = Vector3.ONE * 1.35; r.rotation.y = 0.9; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
 	for i in 84: var w := i / 84.0 * TAU; l.append([Vector3(cos(w) * 14, sin(w) * 14, 0.95), Bau.ROT if i % 3 else Bau.WEISS, i / 6.0])
@@ -270,11 +281,13 @@ func tick(b: float, nacht: float, nah: bool) -> void:
 		var hell := (0.3 + 0.7 * minf(1, nacht)) if id != "hangar" else 0.9; for j in s.dj.size(): s.dj[j].dance(b, 0 if floori(b / 16) % 2 else 1); s.dj[j].position.y = s.dj[j].position.y
 		for l: OmniLight3D in s.licht: l.light_energy = (0.6 + k * 3.4) * (1.0 if id != "hangar" else 2.2)
 		if s.has("statue"): s.statue.r(Affe.HEAD, k * 0.12, sin(b * PI / 8) * 0.35); s.statue.arms(0, -1.7 - k * 0.12, 0, -1.7 - k * 0.12)
-		for i in s.hinten.size(): s.hinten[i].rotation = Vector3(0.12 + 0.25 * sin(b * 0.2 + i), 0, sin(b * 0.39 + i * 0.7) * 0.75); s.hinten[i].set_instance_shader_parameter("a", (0.14 + k * 0.45) * hell)
-		for i in s.vorn.size(): s.vorn[i].rotation = Vector3(2.1 + sin(b * 0.4 + i) * 0.25, 0, sin(b * 0.5 + i * 1.3) * 0.5); s.vorn[i].set_instance_shader_parameter("a", (0.12 if (floori(b) + i) % 3 else 0.45) * hell)
+		var mm: MultiMesh = s.get("strahl"); var nh: int = s.hinten.size()
+		for i in nh: var e: Array = s.hinten[i]; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0.12 + 0.25 * sin(b * 0.2 + i), 0, sin(b * 0.39 + i * 0.7) * 0.75)) * Basis.from_scale(e[1]), e[0])); mm.set_instance_custom_data(i, Color(e[2], (0.14 + k * 0.45) * hell))
+		for i in s.vorn.size(): var e: Array = s.vorn[i]; mm.set_instance_transform(nh + i, Transform3D(Basis.from_euler(Vector3(2.1 + sin(b * 0.4 + i) * 0.25, 0, sin(b * 0.5 + i * 1.3) * 0.5)) * Basis.from_scale(e[1]), e[0])); mm.set_instance_custom_data(nh + i, Color(e[2], (0.12 if (floori(b) + i) % 3 else 0.45) * hell))
+		mm = s.get("laser_"); var o := 0
 		for j in s.laser.size():
-			var g: Node3D = s.laser[j]; var q: Array = g.get_meta("q"); g.visible = ph >= q[3]; var B: float = b + j * 2; var sw := 0.35 + 0.65 * absf(sin(B * PI / 8)); var n: int = q[0]
-			for i in n: var p := g.get_child(i) as Node3D; p.rotation = Vector3(q[2] + sin(B * 0.7 + (i % 2) * 1.5) * 0.1, ((i + 0.5) / n - 0.5) * q[1] * sw + sin(B * 0.4) * 0.25, 0); p.get_child(0).set_instance_shader_parameter("a", (0.22 + k * 0.7) * hell)
+			var q: Array = s.laser[j]; var B: float = b + j * 2; var sw := 0.35 + 0.65 * absf(sin(B * PI / 8)); var n: int = q[1]; var a: float = (0.22 + k * 0.7) * hell if ph >= q[4] else 0.0
+			for i in n: var D := Basis.from_euler(Vector3(q[3] + sin(B * 0.7 + (i % 2) * 1.5) * 0.1, ((i + 0.5) / n - 0.5) * q[2] * sw + sin(B * 0.4) * 0.25, 0)); mm.set_instance_transform(o, Transform3D(D if a > 0 else Basis.from_scale(Vector3.ZERO), q[0] + D.z * 35)); mm.set_instance_custom_data(o, Color(q[5], a)); o += 1
 		for i in s.feuer.size(): var q: float = b - knall - (i % 2) * 0.5; var p: float = pow(sin(q / 2 * PI), 0.6) if q > 0 and q < 2 else 0.0; s.feuer[i].visible = p > 0.02; s.feuer[i].set_instance_shader_parameter("p", p)
 	if not nah: return
 	rad.rotation.z = b * 0.03; for c in kabinen: c.rotation.z = -rad.rotation.z

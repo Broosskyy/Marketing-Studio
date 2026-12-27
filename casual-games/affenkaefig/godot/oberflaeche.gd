@@ -56,9 +56,9 @@ func eingabe() -> Vector2:
 	if menu or gross: return Vector2.ZERO
 	var v := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	if knueppel.an: v += _knueppel()
-	if Input.get_connected_joypads().size():
+	if pad and Input.get_connected_joypads().size(): # erst nach einem Knopfdruck, manche Geraete melden ein Gamepad mit schiefer Mittelstellung
 		var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-		if j.length() > 0.18: v += j
+		if j.length() > 0.2: v += j.normalized() * (minf(j.length(), 1) - 0.2) / 0.8
 	return v.limit_length(1)
 func _knueppel() -> Vector2: # Tote Zone in der Mitte, danach sanft ansteigend
 	var d: Vector2 = (knueppel.jetzt - knueppel.start) / HUB; var l := minf(1, d.length())
@@ -79,6 +79,13 @@ func loslassen() -> void: # Menue, Karte oder Fensterwechsel: kein Finger darf h
 	queue_redraw()
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_FOCUS_OUT or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT: loslassen()
+	if w == NOTIFICATION_WM_GO_BACK_REQUEST: # Zurueck-Taste am Handy: Karte zu, Menue auf, im Menue beenden
+		if gross: karte_zu()
+		elif menu: _ende()
+		elif spiel.bereit: menue()
+	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_CLOSE_REQUEST: if spiel and spiel.bereit: spiel.sichern()
+func _ende() -> void: spiel.sichern(); get_tree().quit()
+func _vollbild() -> void: var w := get_window(); w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 func modus(finger: bool) -> void: # Touch oder Maus/Tastatur, je nachdem was gerade benutzt wird
 	if finger == touch: return
 	touch = finger; _masse(); if texte.has("hilfe"): texte.hilfe.visible = not touch; texte.recht.visible = not touch
@@ -93,7 +100,12 @@ func _druck(k: String) -> void:
 		"feuer": if not spiel.auto: spiel.feuer(); spiel.kampf.druck(true)
 		"nutzen": spiel.benutzen()
 		"pause": get_viewport().set_input_as_handled(); menue()
+var finger_t := -9999; var maus_mittel := 0.0; var maus_still := 0; var pad := false
 func _input(e: InputEvent) -> void:
+	if e is InputEventJoypadButton and e.pressed: _pad(e.button_index); return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F11 and not OS.has_feature("web"): _vollbild(); return
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: finger_t = Time.get_ticks_msec()
+	elif e is InputEventMouse and Time.get_ticks_msec() - finger_t < 900: return # Browser schicken nach jeder Beruehrung noch ein Maus-Ereignis hinterher
 	if e is InputEventScreenTouch and e.pressed: modus(true)
 	elif (e is InputEventMouseButton and e.pressed and e.device != InputEvent.DEVICE_ID_EMULATION) or (e is InputEventKey and e.pressed and e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN]): modus(false)
 	if e is InputEventScreenTouch and not e.pressed:
@@ -114,8 +126,11 @@ func _input(e: InputEvent) -> void:
 		elif blick_an and e.index == blickId or e.index == knopf.feuer.finger and not spiel.auto: spiel.drehen(e.relative * (0.55 if spiel.kampf.schiesst() else 0.8))
 	elif e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION: _maus(e)
 	elif e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.drehen(e.screen_relative * 0.45)
-		elif maus_zieht: maus_weg += e.screen_relative.length(); spiel.drehen(e.screen_relative * 0.9)
+		var d: Vector2 = e.screen_relative; var l := d.length(); var t := Time.get_ticks_msec(); var frisch: bool = t - maus_still > 400; maus_still = t
+		if l > 90 and (frisch or l > maus_mittel * 6): maus_mittel += 6; return # Ausreisser: Browser melden bei gesperrter Maus manchmal riesige Spruenge
+		maus_mittel = lerpf(maus_mittel, l, 0.2); d = d.limit_length(160)
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.drehen(d * 0.45)
+		elif maus_zieht: maus_weg += l; spiel.drehen(d * 0.9)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: spiel.benutzen()
@@ -127,7 +142,28 @@ func _input(e: InputEvent) -> void:
 			KEY_0: spiel.kampf.nimm("bauen")
 			KEY_Q: spiel.kampf.nimm("bauen")
 			KEY_ESCAPE: menue()
+func _pad(b: int) -> void: # Gamepad: A springen, X nutzen, B Aktion, Y naechste Waffe, Start Menue, Ansicht Karte
+	pad = true
+	if menu or not spiel.spielt:
+		if b in [JOY_BUTTON_START, JOY_BUTTON_A]: los()
+	elif b == JOY_BUTTON_START: menue()
+	elif b == JOY_BUTTON_BACK:
+		if gross: karte_zu()
+		else: karte_auf()
+	elif gross: karte_zu()
+	else:
+		match b:
+			JOY_BUTTON_A: spiel.springen()
+			JOY_BUTTON_X: spiel.benutzen()
+			JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER: spiel.feuer(); spiel.kampf.druck(false)
+			JOY_BUTTON_Y: anzeige.weiter(1)
+			JOY_BUTTON_LEFT_SHOULDER: spiel.kampf.nachladen(); spiel.kaefig.taste("tritt")
+func pad_blick(dt: float) -> void:
+	if not pad or menu or gross: return
+	var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); var l := r.length()
+	if l > 0.2: spiel.drehen(r.normalized() * pow((minf(l, 1) - 0.2) / 0.8, 1.6) * dt * 430)
 func _finger_da(id: int, p: Vector2) -> void:
+	_finger_weg(id) # dieselbe Nummer kann nach einem verlorenen Loslassen wiederkommen
 	var best := ""; var bd := 1.25
 	for k: String in knopf:
 		var d: float = knopf[k].mitte.distance_to(p) / knopf[k].r
@@ -176,6 +212,9 @@ func menue() -> void:
 	v.add_child(text("Deine Figur", 22)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 10); f.add_theme_constant_override("v_separation", 10); v.add_child(f); for id: String in Bau.D.looks: var i: Dictionary = Bau.D.looks[id].info; f.add_child(taste(i.name, func() -> void: spiel.neuer_look(id); los(), 17, Color("#ffb80a") if id == spiel.look else Color("#2b2229")))
 	var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 12); v.add_child(z); var to := taste("Ton: an" if spiel.ton.an else "Ton: aus", func() -> void: pass, 20, Color("#2b2229")); to.pressed.connect(func() -> void: spiel.ton.stumm(spiel.ton.an); to.text = "Ton: an" if spiel.ton.an else "Ton: aus"); z.add_child(to)
 	var gr := taste("Grafik: " + ["sparsam", "mittel", "hoch"][spiel.stufe], func() -> void: spiel.stufe = (spiel.stufe + 1) % 3; spiel.sichern(); get_tree().reload_current_scene(), 20, Color("#2b2229")); z.add_child(gr)
+	if not OS.has_feature("web"):
+		if not OS.has_feature("mobile"): z.add_child(taste("Vollbild", _vollbild, 20, Color("#2b2229")))
+		z.add_child(taste("Beenden", _ende, 20, Color("#2b2229")))
 	var q := text("Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet). Kartendaten © OpenStreetMap-Mitwirkende, ODbL. Oberflächen und Himmel zum Teil von Poly Haven, CC0. Godot Engine, MIT-Lizenz. Festival, RheinAudio, EVT Media und TEA Mendig: Schriftzüge im Spiel sind eigene Entwürfe, keine offiziellen Logos.", 15, Color(1, 1, 1, 0.75)); q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q.custom_minimum_size.x = br; q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(q)
 func karte_auf() -> void:
 	loslassen()

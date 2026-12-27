@@ -5,7 +5,7 @@ const BAHNSTEIG := [Vector2(-1469, -726), Vector2(-1365, -700)]
 var gruppen: Array = [] # Knoten, Ort, Sichtweite
 var affen: Array = []; var feuer: Array[Vector2] = []; var fahne: Node3D
 var hart: Array = [] # Hindernisse: x, z, Radius
-func _init() -> void: _bahnhof(); _camping(); _flugplatz()
+func _init() -> void: _bahnhof(); _camping(); _flugplatz(); for g: Array in gruppen: Quader.sammle(g[0], [fahne])
 func _gruppe(p: Vector2, weit: float) -> Node3D: var g := Node3D.new(); g.position = Vector3(p.x, 0, p.y); add_child(g); gruppen.append([g, p, weit]); return g
 static func _y(o: Vector2, x: float, z: float) -> float: return Geo.ground(o.x + x, o.y + z)
 func _bahnhof() -> void:

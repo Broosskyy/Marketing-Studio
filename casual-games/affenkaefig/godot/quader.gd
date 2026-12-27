@@ -55,3 +55,14 @@ func bau(weit := 0.0, schatten := true) -> MeshInstance3D:
 	if not mat: mat = ShaderMaterial.new(); mat.shader = load("res://shaders/quader.gdshader"); mat.set_shader_parameter("farbe", Bau.farbe); mat.set_shader_parameter("relief", Bau.relief)
 	var o := MeshInstance3D.new(); o.mesh = netz(); o.material_override = mat; o.visibility_range_end = weit; if not schatten: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return o
+
+static func sammle(ziel: Node3D, ausser: Array = []) -> void: # feste Einzelkaesten von Karosse._kiste zu einem Netz verschmelzen
+	var q := Quader.new(); var weg: Array[Node] = []; _suche(ziel, Transform3D(), q, weg, ausser)
+	for n in weg: n.get_parent().remove_child(n); n.free()
+	if q.V.size(): ziel.add_child(q.bau())
+static func _suche(n: Node3D, T0: Transform3D, q: Quader, weg: Array[Node], ausser: Array) -> void:
+	for k in n.get_children():
+		if not k is Node3D or k.get_script() or k in ausser: continue
+		var t: Transform3D = T0 * k.transform
+		if k is MeshInstance3D and k.mesh is BoxMesh and k.material_override is StandardMaterial3D and k.get_child_count() == 0: var m: StandardMaterial3D = k.material_override; q.flaeche_kiste(k.mesh.size, t, m.albedo_color, m.roughness, m.emission_energy_multiplier if m.emission_enabled else 0.0, 0); weg.append(k)
+		else: _suche(k, t, q, weg, ausser)

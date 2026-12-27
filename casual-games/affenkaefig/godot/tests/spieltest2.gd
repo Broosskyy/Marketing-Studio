@@ -22,7 +22,7 @@ func _ready() -> void:
 		k.hat[w] = true; k.raeume(); k.leben = 100; s.hin(-150, 60, 0); var nah: bool = w in ["hammer", "klinge"]; var g := k.neuer(-150, 62.4 if nah else 74.0, "block", 5000.0); g.art = "block"; k.nimm(w); await warte(0.6); g.t = 99.0
 		g.x = -150.0; g.z = s.me.z + (2.4 if nah else 14.0); g.wach = false; await warte(0.1); s.blick = Vector2(0, 0.24); await warte(0.6)
 		if not nah: var r := k.ziel(); var t: float = 16.0 / Vector2(r[1].x, r[1].z).length(); var p: Vector3 = r[0] + r[1] * t; g.x = p.x; g.z = p.z; g.y = p.y - 1.1 - Geo.ground(p.x, p.z) # genau ins Fadenkreuz
-		k.druck(true); await warte(1.0 if w in ["kraft", "fern"] else 0.3); k.druck(false); await warte(1.2); ok("Waffe " + w, g.hp < 5000, "%.0f Schaden" % (5000 - g.hp))
+		seed(11); k.kreuz = 0.0; k.druck(true); await warte(1.0 if w in ["kraft", "fern"] else 0.3); k.druck(false); await warte(1.2); ok("Waffe " + w, g.hp < 5000, "%.0f Schaden" % (5000 - g.hp))
 	k.raeume(); k.nimm("faust"); k.leben = 100
 	# Einsatz Letzter Affe behaelt die Waffen
 	k.hat.klinge = true; s.einsatz.starte("royale"); await warte(0.3); s.einsatz.ende(false); ok("Waffen bleiben nach dem Einsatz", k.hat.has("klinge") and k.hat.has("blaster")); s.me.y = 0.0

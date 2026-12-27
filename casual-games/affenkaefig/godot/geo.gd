@@ -155,6 +155,15 @@ static func solid(x: float, z: float, y: float) -> bool:
 		if y + ground(x, z) <= B[o + 3] + B[o + 2] and inside(o, x, z): return true
 	return false
 
+static func versperrt(x: float, z: float, y: float) -> bool: # nimmt der Kamera etwas die Sicht? Pfosten, Zaeune und Banden zaehlen nicht; y ist eine absolute Hoehe
+	if tief: var t := y - Keller.TIEFE; return t > tief.decke() - 0.25 or tief.fest(x, z, t)
+	for id in cells.get(Vector2i(floori(x / CS), floori(z / CS)), PackedInt32Array()):
+		var q: int = id * 4
+		if x < bb[q] or x > bb[q + 1] or z < bb[q + 2] or z > bb[q + 3] or maxf(bb[q + 1] - bb[q], bb[q + 3] - bb[q + 2]) < 1.8: continue
+		var o: int = bo[id]
+		if B[o + 2] > 2.8 and y <= B[o + 3] + B[o + 2] and inside(o, x, z): return true
+	return false
+
 static func near(x: float, z: float, drive := false) -> int: return (fahr if drive else weg).get_closest_point(Vector2(x, z))
 static func route(a: Vector2, b: Vector2) -> PackedVector2Array: return weg.get_point_path(near(a.x, a.y), near(b.x, b.y))
 static func dir_of(q: int) -> float: var d := P[E[q][0]] - P[q]; return atan2(d.x, d.y)

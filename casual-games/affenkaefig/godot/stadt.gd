@@ -49,11 +49,19 @@ func _baeume() -> void:
 		var im := Image.new(); im.load_png_from_buffer(Geo.file(q[2])); im.generate_mipmaps(); q[0].shader = load("res://shaders/%s.gdshader" % q[1]); q[0].set_shader_parameter("dat", t[0]); q[0].set_shader_parameter("dat2", t[1]); q[0].set_shader_parameter("bild", ImageTexture.create_from_image(im))
 	nah_netz = _krone([35, 63, 91][stufe]); var x := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
 	for d: Vector2 in [Vector2(1, 0), Vector2(0, 1)]: for c: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1)]: P.append(Vector3(d.x * c.x * 0.5, c.y, d.y * c.x * 0.5)); U.append(Vector2((c.x + 1) / 2, c.y)); N.append(Vector3.UP)
-	a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_NORMAL] = N; x.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var st := 1 if stufe else 2; fern_mat.set_shader_parameter("schritt", st)
+	a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_NORMAL] = N; x.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	for i in 29:
-		for j in range(0, 32, 4):
-			var u := start[i * 32 + j]; var n := (start[i * 32 + j + 4] - u) / st
-			if n: _wald(self, x, fern_mat, u, n, AABB(Vector3(Geo.X0 + i * 256, -80, Geo.Z0 + j * 256), Vector3(256, 480, 1024)), false)
+		for j in range(0, 32, 8):
+			var u := start[i * 32 + j]; var n := start[i * 32 + j + 8] - u; var bx := AABB(Vector3(Geo.X0 + i * 256, -80, Geo.Z0 + j * 256), Vector3(256, 480, 2048))
+			if n: ferne.append([_wald(self, x, fern_mat, u, n, bx, false), Rect2(bx.position.x, bx.position.z, 256, 2048), n, 0])
+var ferne: Array[Array] = [] # Waldstreifen: Netz, Flaeche, Anzahl, Schritt
+func _lichten(p: Vector3) -> void: # weit weg genuegt jeder zweite oder vierte Baum, dafuer breiter
+	var q := Vector2(p.x, p.z); var hoch := p.y > 60
+	for f in ferne:
+		var r: Rect2 = f[1]; var d := q.distance_to(q.clamp(r.position, r.end)); var g: Array = [[250.0, 1300.0], [900.0, 2400.0], [1800.0, 4000.0]][stufe]; var st := 1 if d < g[0] else 2 if d < g[1] or hoch and stufe == 2 else 4
+		if stufe == 0 and st == 1: st = 2
+		if st != f[3]: f[3] = st; f[0].set_instance_shader_parameter("schritt", st); f[0].multimesh.visible_instance_count = f[2] / st
+var lichte := 0
 var dat: PackedByteArray
 func _baum(u: int) -> Vector2: return Vector2(Geo.X0 + dat[wo2 + u * 4] * 256 + dat[wo + u * 4] + 0.5, Geo.Z0 + dat[wo2 + u * 4 + 1] * 256 + dat[wo + u * 4 + 1] + 0.5)
 var wo := 0; var wo2 := 0
@@ -101,29 +109,45 @@ func baue(k: Vector2i) -> void:
 	var g := Node3D.new(); add_child(g); var e: Dictionary = meta.get(name_of(k), {l = [], s = []}); var t := {g = g, tex = null, wald = null, nacht = []}; teile[k] = t; var c := Vector3(k.x * 256, 0, k.y * 256)
 	if k.x * 256 < Geo.X0 or k.y * 256 < Geo.Z0 or k.x * 256 >= Geo.X0 + Geo.W or k.y * 256 >= Geo.Z0 + Geo.H: return
 	var da := luft or Geo.kachel(k, "").contains("/t/"); t.fehlt = not da
-	if da and e.has("h"): haus_da(k)
+	if da and e.has("h"): arbeit.append([k, func() -> void: haus_da(k)])
 	var b := MeshInstance3D.new(); b.mesh = platte; b.position = c + Vector3(128, 0, 128); b.custom_aabb = AABB(Vector3(-128, -80, -128), Vector3(256, 480, 256)); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(b); t.boden = b
-	if da and e.has("r"): var r := MeshInstance3D.new(); r.mesh = load(Geo.kachel(k, "weg")); r.position = c; r.custom_aabb = AABB(Vector3(-20, -80, -20), Vector3(296, 480, 296)); r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(r); t.weg = r
-	if e.l.size():
-		t.nacht.append(_lampen(g, e.l))
-	bild(k); gebaut.emit(k, e.s)
+	if da and e.has("r"): arbeit.append([k, func() -> void: _wege(k, c)])
+	if e.l.size(): arbeit.append([k, func() -> void: t.nacht.append(_lampen(g, e.l))])
+	b.material_override = mat(boden, k, null, -1); bild(k); arbeit.append([k, func() -> void: gebaut.emit(k, e.s)])
+var ruhig := 0
+var arbeit: Array[Array] = [] # Bauschritte, je Bild einer, damit nichts ruckelt
+func _schritt() -> bool:
+	while arbeit.size():
+		var a: Array = arbeit.pop_front()
+		if teile.has(a[0]): a[1].call(); return true
+	return false
+func _wege(k: Vector2i, c: Vector3) -> void:
+	var t: Dictionary = teile[k]; var g: Node3D = t.g; var r := MeshInstance3D.new(); r.mesh = load(Geo.kachel(k, "weg")); r.position = c; r.custom_aabb = AABB(Vector3(-20, -80, -20), Vector3(296, 480, 296)); r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(r); t.weg = r; _weg_mat(k)
+func _weg_mat(k: Vector2i) -> void:
+	var t: Dictionary = teile[k]; if t.has("weg"): for i: int in t.weg.mesh.get_surface_count(): t.weg.set_surface_override_material(i, mat(weg, k, t.tex, 0 if t.weg.mesh.surface_get_name(i) == "geh" else 1))
 func _lampen(g: Node3D, L: Array) -> Node3D: # Eintrag: Lichtpunkt; der Mast steht 1,1 m daneben zum Strassenrand
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = lampe; mm.instance_count = L.size(); var li := []; var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.mesh = schein; sm.instance_count = L.size()
 	for i in L.size():
 		var x: float = L[i][0]; var z: float = L[i][1]; var a: float = L[i][2] if L[i].size() > 2 else 0.0; var d := Vector3(cos(a), 0, -sin(a)); var m := Vector3(x, 0, z) - d * 1.1; m.y = Geo.ground(m.x, m.z); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), m)); li.append([m + d * 1.1 + Vector3(0, 5.48, 0), Color(1, 0.64, 0.33), 0.0]); sm.set_instance_transform(i, Transform3D(Basis(), Vector3(x + d.x * 0.7, m.y, z + d.z * 0.7)))
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = lampen_mat; g.add_child(o); var n := Node3D.new(); g.add_child(n); var s := MultiMeshInstance3D.new(); s.multimesh = sm; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.extra_cull_margin = 40; n.add_child(s); n.add_child(Bau.birnen(li, 1.1)); n.visible = nacht > 0.05; return n
 func bild(k: Vector2i) -> void: # Luftbild der Kachel, sobald es da ist
-	var t: Dictionary = teile[k]; var f := "res://data/a/%s.bin" % name_of(k); var tx: Texture2D = null
-	if luft and FileAccess.file_exists(f):
-		var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes(f)); if stufe < 2 and im.get_width() > 512: im.shrink_x2()
-		im.convert(Image.FORMAT_RGB8); im.generate_mipmaps(); tx = ImageTexture.create_from_image(im)
-	t.tex = tx; t.boden.material_override = mat(boden, k, tx, -1); if t.has("weg"): for i: int in t.weg.mesh.get_surface_count(): t.weg.set_surface_override_material(i, mat(weg, k, tx, 0 if t.weg.mesh.surface_get_name(i) == "geh" else 1))
-	if tx and haeuser.has(k): haeuser[k].material_override = mat(haus, k, tx)
+	var f := "res://data/%s/%s.bin" % ["a" if fein and stufe == 2 else "b", name_of(k)]; if not luft or not FileAccess.file_exists(f): return
+	var im := Image.new()
+	arbeit.append([k, func() -> void: im.load_webp_from_buffer(FileAccess.get_file_as_bytes(f))])
+	arbeit.append([k, func() -> void: im.convert(Image.FORMAT_RGB8); im.generate_mipmaps()])
+	arbeit.append([k, func() -> void: _bild_da(k, ImageTexture.create_from_image(im))])
+func _bild_da(k: Vector2i, tx: Texture2D) -> void:
+	var t: Dictionary = teile[k]; t.tex = tx; t.boden.material_override = mat(boden, k, tx, -1); _weg_mat(k)
+	if haeuser.has(k): haeuser[k].material_override = mat(haus, k, tx)
 
+var fein := false
+func feiner() -> void: # drittes Paket: Luftbilder in voller Aufloesung
+	fein = true; for k: Vector2i in teile: bild(k)
 func nachgeladen() -> void: # zweites Paket ist da: Luecken neu bauen
 	luft = true
 	for k: Vector2i in teile.keys(): if teile[k].get("fehlt", false): teile[k].g.queue_free(); teile.erase(k); weg_damit.emit(k)
 func update(p: Vector3, max := 1) -> int:
+	lichte -= 1; if lichte < 0: lichte = 40; _lichten(p)
 	var rad: int = [1, 2, 3][stufe]; var c := Vector2i(floori(p.x / 256), floori(p.z / 256)); var want := []; RenderingServer.global_shader_parameter_set("g_pl", Vector4(p.x, 0, p.z, (rad + 0.1) * 256))
 	for i in range(-rad - 1, rad + 2):
 		for j in range(-rad - 1, rad + 2):
@@ -131,11 +155,13 @@ func update(p: Vector3, max := 1) -> int:
 	for k: Vector2i in teile.keys(): if Vector2((k.x + 0.5) * 256 - p.x, (k.y + 0.5) * 256 - p.z).length() > (rad + 1.3) * 256: teile[k].g.queue_free(); teile.erase(k); weg_damit.emit(k); if haeuser.has(k): haeuser[k].material_override = plain
 	want.sort_custom(func(a, b): return a[0] < b[0]); var did := 0
 	for w: Array in want:
-		if did >= max:
-			break
-		else: baue(w[1]); did += 1
+		if did >= max or max == 1 and arbeit.size(): break
+		baue(w[1]); did += 1
+	if max > 1: while _schritt(): pass
+	elif did == 0 and _schritt(): did = 1
 	if did == 0 and luft: for k: Vector2i in teile: if teile[k].tex == null and teile[k].has("boden") and not teile[k].has("leer"): teile[k].leer = true; bild(k); did += 1; if did >= max: break
-	if did == 0 and luft and rest.size(): # ferne Haeuser nach und nach, naechste zuerst
+	ruhig += 1
+	if did == 0 and luft and rest.size() and ruhig % 4 == 0: # ferne Haeuser nach und nach, naechste zuerst
 		var b := rest[0]; for k in rest: if (k - c).length_squared() < (b - c).length_squared(): b = k
 		haus_da(b)
 	var nt := 1 if stufe else 0; RenderingServer.global_shader_parameter_set("g_pt", Vector4((c.x + 0.5) * 256, (nt + 0.5) * 256, (c.y + 0.5) * 256, 0))

@@ -44,5 +44,5 @@ func _ready() -> void:
 	s.himmel.uhr = 640; await warte(12); ok("Drohnenshow bei Nacht", s.marken.drohnen.visible); s.fest.grosse_show(); await warte(2); r = 0
 	for k in s.fest.raketen: r += int(k.t >= 0)
 	ok("Grosse Show", r >= 2, r); ok("Sieben Buehnen mit Publikum", s.fest.szenen.size() == 7 and s.fest.szenen.values().all(func(z: Dictionary) -> bool: return z.menge.size() > 0), s.fest.szenen.size()); var m := 0
-	for z: Dictionary in s.fest.szenen.values(): for g: MultiMeshInstance3D in z.menge: if g.visibility_range_begin == 0: m += g.multimesh.instance_count
+	for z: Dictionary in s.fest.szenen.values(): for g: MultiMeshInstance3D in z.menge: if not g.has_meta("fern"): m += g.multimesh.instance_count
 	ok("Viele Leute", m > 1500, m); print("Teil 5 fertig: ", n, " Pruefungen, Fehler: ", schlecht); get_tree().quit()
