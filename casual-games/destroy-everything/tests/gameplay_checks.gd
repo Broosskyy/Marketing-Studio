@@ -2354,7 +2354,7 @@ func _run() -> void:
 	dv.region_picker.select(0)
 	dv._preview_region(0)
 	_check_3d(game)
-	_check_tower_3d(game)
+	_check_tower_tap(game)
 	# Automatic effect level: slow frames switch the glow layers off, smooth frames back on.
 	var fxv = game.eater_view
 	fxv.fx_lite = false
@@ -5324,9 +5324,11 @@ func _wardrobe_checks(game) -> void:
 # World Eater in 3D: another picture of the same game.
 func _check_3d(game) -> void:
 	var v = game.eater_view
-	var kept_3d: bool = game.data.view_3d
 	var kept_run = v.run
-	check(game.Store.defaults().view_3d==false and v.arena_3d==null,"3D view: off until the player switches it on")
+	game._open_eater()
+	check(v.arena_3d==null and v.layout_title.text=="WORLD EATER" and v.dash_button.get_parent()==v.skill_row,"3D arena: World Eater stays flat")
+	v._pick_mode(2)
+	v._leave()
 	var Arena = load("res://ui/arena_3d.gd")
 	var broken: Array[String] = []
 	var all: Array = Arena.Models.names()
@@ -5343,8 +5345,15 @@ func _check_3d(game) -> void:
 		var item: Dictionary = game.Cosmetics.ITEMS[id]
 		if item.kind=="mech" and item.art!="" and not Arena.Models.SKINS.has(item.art): bare.append(id)
 	check(bare.is_empty(),"3D view: every mech look has its colours %s" % [bare])
-	v.view_3d_button.pressed.emit()
-	check(game.data.view_3d and v.arena_3d!=null and game.view_3d_toggle.button_pressed,"3D view: the button switches it on and the settings show it")
+	game.arena_3d_button.pressed.emit()
+	check(v.visible and v.arena_3d!=null and v.region_picker.selected==0 and v.layout_title.text in ["3D ARENA","3D-ARENA"] and v.dash_button.get_parent()==v.skill_corner and v.skill_corner.visible and not v.skill_row.visible,"3D arena: opens from the menu as a mode of its own")
+	v._open_mode_sheet()
+	var offered: Array = v.mode_cards.keys().filter(func(id): return v.mode_cards[id][0].visible)
+	offered.sort()
+	var expected: Array = v.MODES_3D.duplicate()
+	expected.sort()
+	check(offered==expected,"3D arena: offers six arenas, Boss Hunt and Endless %s" % [offered])
+	v._close_mode_sheet()
 	# The same seed and the same steps with and without the 3D picture must end in the same state.
 	var ends: Array = []
 	var missing := 0
@@ -5407,152 +5416,146 @@ func _check_3d(game) -> void:
 	var drawn: Image = blank.duplicate()
 	drawn.fill_rect(Rect2i(20,20,20,20),Color.ORANGE)
 	check(Arena.flat_picture(blank) and not Arena.flat_picture(drawn) and not Arena.flat_picture(null),"3D view: an empty picture is recognised")
-	v.arena_3d.picture_empty.emit()
-	check(v.arena_3d==null and not game.data.view_3d and v.feedback.text!="","3D view: a device that cannot draw it goes back to 2D and says so")
-	game._toggle_view_3d(true)
 	check(missing==0,"3D view: every object of the rules has exactly one model")
 	v.run = kept_run
+	_check_behind(game)
+	_check_thumbs(game)
+	v._pick_mode(4)
+	v._leave()
+	check(v.arena_3d==null and v.region_picker.selected==2 and not v.wide_picture.visible and v.dash_button.get_parent()==v.skill_row and v.skill_row.visible and game.menu_layer.visible,"3D arena: World Eater is as it was afterwards")
+	game.arena_3d_button.pressed.emit()
+	check(v.region_picker.selected==4,"3D arena: remembers its own arena")
+	v.arena_3d.picture_empty.emit()
+	check(v.arena_3d==null and not v.visible and game.menu_layer.visible and game.no_3d_dialog.visible,"3D arena: a device that cannot draw it goes back to the menu and says so")
+	game.no_3d_dialog.hide()
+	v._open_mode_sheet()
+	check(v.mode_cards[3][0].visible and v.mode_cards[12][0].visible,"3D arena: World Eater still offers every mode")
+	v._close_mode_sheet()
 	var stored: Dictionary = game.Store.defaults()
+	stored.look_speed = 2
 	stored.view_3d = true
+	stored.view_chase = false
 	var file := FileAccess.open("user://view3d.json",FileAccess.WRITE)
 	file.store_string(JSON.stringify(stored))
 	file.close()
-	check(game.Store._read("user://view3d.json").view_3d==true,"3D view: the choice is kept in the save")
+	var read_back: Dictionary = game.Store._read("user://view3d.json")
+	check(read_back.look_speed==2 and not read_back.has("view_3d") and not read_back.has("view_chase"),"3D arena: the turning speed is kept, the old switches are gone and harm nothing")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://view3d.json"))
-	_check_behind(game)
-	_check_showroom(game)
-	_check_live_3d(game)
-	game._toggle_view_chase(true)
-	v.view_3d_button.pressed.emit()
-	check(game.data.view_3d and not game.data.view_chase and not v.behind_mech() and not game.view_chase_toggle.button_pressed,"3D view: the second press shows the arena from above")
-	v.view_3d_button.pressed.emit()
-	check(not game.data.view_3d and v.arena_3d==null and not game.view_3d_toggle.button_pressed,"3D view: the third press switches back")
-	game._toggle_view_chase(true)
-	game._toggle_view_3d(kept_3d)
 
-# Tower Defense in 3D: another picture of the same round, and a finger hits what it points at.
-func _check_tower_3d(game) -> void:
+func _touch_3d(v, finger: int, at: Vector2, down: bool) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.index = finger
+	touch.position = at
+	touch.pressed = down
+	v._field_input(touch)
+	if finger==0:
+		# The first finger also arrives as an imitated mouse.
+		var mouse := InputEventMouseButton.new()
+		mouse.device = InputEvent.DEVICE_ID_EMULATION
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.position = at
+		mouse.pressed = down
+		v._field_input(mouse)
+
+func _slide_3d(v, finger: int, to: Vector2, by: Vector2) -> void:
+	var slide := InputEventScreenDrag.new()
+	slide.index = finger
+	slide.position = to
+	slide.relative = by
+	v._field_input(slide)
+
+# Left thumb walks, right thumb turns, both at once and in any order. Nothing else ever moves the view.
+func _check_thumbs(game) -> void:
+	var v = game.eater_view
+	var kept = v.run
+	v.run = v.Rules.new()
+	v.run.start(99,0)
+	v._reset_input()
+	v.look_angle = 0.0
+	v.look_tilt = 0.0
+	var wide: float = v.field.size.x
+	for first in [0,1]:
+		var walker: int = first
+		var looker: int = 1-first
+		v._reset_input()
+		v.look_angle = 0.0
+		for finger in [0,1]:
+			_touch_3d(v,finger,Vector2(wide*(0.2 if finger==walker else 0.8),200),true)
+		_slide_3d(v,walker,Vector2(wide*0.2,130),Vector2(0,-70))
+		check(v.stick.distance_to(Vector2.UP)<0.01 and v.look_angle==0.0,"3D steering: the left thumb walks and does not turn (finger %d)" % walker)
+		_slide_3d(v,looker,Vector2(wide*0.8+60,200),Vector2(60,0))
+		check(v.look_angle>0.3 and v.stick.distance_to(Vector2.UP)<0.01,"3D steering: the right thumb turns while the left one walks (finger %d)" % looker)
+		check(v._turned(v.stick).distance_to(Vector2.UP.rotated(v.look_angle))<0.01,"3D steering: up on the stick is always straight ahead")
+		_touch_3d(v,looker,Vector2(wide*0.8+60,200),false)
+		check(v.pointer==walker and v.look_pointer==-2 and v.stick.length()>0.9,"3D steering: lifting the right thumb does not stop the mech")
+		# A thumb stays what it was, even when it slides to the other half.
+		_slide_3d(v,walker,Vector2(wide*0.7,200),Vector2(wide*0.5,0))
+		check(v.pointer==walker and v.stick.x>0.9,"3D steering: the walking thumb may slide across the middle")
+		_slide_3d(v,walker,Vector2(wide*0.7-150,200),Vector2(-150,0))
+		check(v.stick.x<-0.3,"3D steering: turning round is a short way for the thumb")
+		_touch_3d(v,walker,Vector2(wide*0.7,200),false)
+		check(v.pointer==-2 and v.stick==Vector2.ZERO,"3D steering: letting go stops")
+	_touch_3d(v,0,Vector2(wide*0.2,200),true)
+	_slide_3d(v,0,Vector2(wide*0.2+5,200),Vector2(5,0))
+	check(v.stick==Vector2.ZERO,"3D steering: a thumb that only trembles does not walk")
+	_touch_3d(v,0,Vector2(wide*0.2,200),false)
+	_touch_3d(v,1,Vector2(wide*0.8,200),true)
+	for i in range(40): _slide_3d(v,1,Vector2(wide*0.8,200),Vector2(0,60))
+	var highest: float = v.look_tilt
+	for i in range(80): _slide_3d(v,1,Vector2(wide*0.8,200),Vector2(0,-60))
+	var Arena = v.Arena3D
+	check(is_equal_approx(highest,Arena.TILT_HIGH) and is_equal_approx(v.look_tilt,Arena.TILT_LOW),"3D steering: up and down has limits")
+	_touch_3d(v,1,Vector2(wide*0.8,200),false)
+	# A whole fight with a boss, dashes, hits and walking in circles: the view never turns or tilts by itself.
+	v.look_angle = 0.7
+	v.look_tilt = 0.1
+	v.arena_3d.size = Vector2i(400,860)
+	v.arena_3d.focus_set = false
+	v.arena_3d.show_run(v,0.05)
+	var sees: Basis = v.arena_3d.eye.global_basis
+	var turned: Array = []
+	v.run.pos = v.run.map_size*0.5
+	for i in range(400):
+		if v.run.choosing: v.run.choose(0)
+		if v.run.revive_offer: v.run.revive()
+		if i==100:
+			v.run._spawn_enemy(true)
+			v.run.boss_spawned = true
+			v.boss_burst = 1.0
+		if i%50==0: v.run.dash()
+		v.run.tick(0.05,v._turned(Vector2.from_angle(float(i)*0.05)))
+		v.run.events.clear()
+		v.shake = 9.0
+		v.arena_3d.show_run(v,0.05)
+		if v.look_angle!=0.7 or v.look_tilt!=0.1 or v.arena_3d.eye.fov!=62.0: turned.append(i)
+		if absf(wrapf(atan2(v.arena_3d.eye.global_basis.z.x,v.arena_3d.eye.global_basis.z.z)-atan2(sees.z.x,sees.z.z),-PI,PI))>0.001: turned.append([i,"yaw"])
+	check(turned.is_empty(),"3D camera: only the player turns it, no swing, no shaking, no zoom %s" % [turned.slice(0,4)])
+	v.shake = 0.0
+	v.boss_burst = 0.0
+	var steps: Array = []
+	for step in [0,1,2]:
+		v.set_look_speed(step)
+		v.look_angle = 0.0
+		v._look(Vector2(50,0))
+		steps.append(v.look_angle)
+	check(steps[0]<steps[1] and steps[1]<steps[2],"3D steering: three turning speeds")
+	v.pause_look.pressed.emit()
+	check(v.look_step==0 and game.data.look_speed==0,"3D steering: the speed is chosen in the pause and kept")
+	v.set_look_speed(1)
+	game.data.look_speed = 1
+	v._reset_input()
+	v.look_angle = 0.0
+	v.look_tilt = 0.0
+	v.run = kept
+
+# A finger arrives as a touch and as an imitated mouse: one tap must select a spot once and keep it.
+func _check_tower_tap(game) -> void:
 	var v = game.td_view
 	var kept: Dictionary = game.data.duplicate(true)
-	game.data.tower_defense = {"stars":[3,3,3,3,3,3],"open":6,"endless":[0,0,0,0,0,0]}
-	game.data.view_3d = false
 	game._open_tower_defense()
-	check(v.tower_3d==null and v.view_3d_button.text=="3D","3D towers: off until the player switches it on")
-	v.view_3d_button.pressed.emit()
-	check(v.tower_3d!=null and game.data.view_3d and game.view_3d_toggle.button_pressed and v.view_3d_button.text in ["ABOVE","OBEN"],"3D towers: the button, the settings and World Eater share one switch")
-	check(v.chase_view and game.data.view_chase,"3D towers: starts low over the board")
-	game._toggle_view_chase(false)
-	# The same steps with and without the picture must end in the same state.
-	var ends: Array = []
-	var wrong := 0
-	var missed: Array = []
-	for with_picture in [false,true]:
-		var trace: Array = []
-		for map in range(6):
-			v.map_pick = map
-			v._begin(false)
-			v.set_process(false)
-			var r = v.run
-			r.money = 9000
-			for i in range(700):
-				if i%3==0 and r.can_call_wave(): r.call_wave()
-				if i%25==0: r.build((i/25)%r.towers.size(),(i/25)%4)
-				if i%40==0: r.upgrade((i/40)%r.towers.size())
-				if i==300: r.sell(1)
-				if i==400 and not r.enemies.is_empty(): r.strike(r.enemies[0].p)
-				r.step(0.05)
-				if with_picture and i%5==0:
-					v._consume_events()
-					v.tower_3d.show_run(v,0.05)
-				elif not with_picture:
-					r.take_events()
-			trace.append([r.lives,r.money,r.wave,r.enemies.size(),r.shells.size(),r.towers.map(func(t): return [t.type,t.level,t.cd,t.aim])])
-			if with_picture:
-				v.tower_3d.show_run(v,0.05)
-				if v.tower_3d.foes.size()!=r.enemies.size(): wrong += 1
-				for i in range(r.towers.size()):
-					if (v.tower_3d.board[i].head!=null)!=(int(r.towers[i].type)>=0): wrong += 1
-				# Every spot and the whole board lie on the picture, tall and wide (once the ground stops shaking).
-				v.shake = 0.0
-				for shape in [Vector2i(360,560),Vector2i(840,280)]:
-					v.tower_3d.size = shape
-					v.tower_3d.show_run(v,0.05)
-					for i in range(r.towers.size()):
-						var finger: Vector2 = v.tower_3d.spot(r.towers[i].p,22.0,Vector2(shape))
-						var there: Vector2 = v.tower_3d.ground(finger,Vector2(shape),22.0)
-						if there.distance_to(r.towers[i].p)>2.0 or not Rect2(Vector2.ZERO,shape).has_point(finger): missed.append([map,i])
-						v.selected = -1
-						r.running = true
-						v.tap_world(there)
-						if v.selected!=i: missed.append([map,i,"tap"])
-					for corner in [Vector2.ZERO,Vector2(720,0),Vector2(0,1200),Vector2(720,1200)]:
-						if not Rect2(Vector2.ZERO,shape).grow(1).has_point(v.tower_3d.spot(corner,0.0,Vector2(shape))): missed.append([map,corner])
-			v.selected = -1
-		ends.append(trace)
-	check(ends[0]==ends[1],"3D towers: six maps end exactly as without it")
-	check(wrong==0,"3D towers: every tower and enemy of the rules has exactly one model")
-	check(missed.is_empty(),"3D towers: the whole board is visible and a finger hits every spot %s" % [missed.slice(0,4)])
-	# Low camera: a drag moves the view, a short tap means the place under the finger, a finger counts once.
-	game._toggle_view_chase(true)
 	v.map_pick = 0
 	v._begin(false)
 	v.set_process(false)
-	v.field.size = Vector2(400,700)
-	var view_size: Vector2 = v.field.size
-	v.tower_3d.size = Vector2i(view_size.max(Vector2(64,64)))
-	v.tower_3d.show_run(v,0.0)
-	var low: Array = []
-	var visible_spots := 0
-	for i in range(v.run.towers.size()):
-		var finger: Vector2 = v.tower_3d.spot(v.run.towers[i].p,22.0,view_size)
-		if not Rect2(Vector2.ZERO,view_size).has_point(finger): continue
-		visible_spots += 1
-		v.selected = -1
-		for down in [true,false]:
-			var mouse := InputEventMouseButton.new()
-			mouse.device = InputEvent.DEVICE_ID_EMULATION
-			mouse.button_index = MOUSE_BUTTON_LEFT
-			mouse.pressed = down
-			mouse.position = finger
-			v._field_input(mouse)
-			var touch := InputEventScreenTouch.new()
-			touch.pressed = down
-			touch.position = finger
-			v._field_input(touch)
-		if v.selected!=i: low.append(i)
-	check(visible_spots>=4 and low.is_empty(),"3D towers: low camera, a tap hits all %d visible spots %s" % [visible_spots,low])
-	v.selected = -1
-	var before_drag: Vector2 = v.tower_3d.stand
-	var press := InputEventScreenTouch.new()
-	press.pressed = true
-	press.position = view_size*0.5
-	v._field_input(press)
-	for i in range(4):
-		var pull := InputEventScreenDrag.new()
-		pull.relative = Vector2(0,20)
-		pull.position = view_size*0.5+Vector2(0,20*(i+1))
-		v._field_input(pull)
-	var lift := InputEventScreenTouch.new()
-	lift.position = view_size*0.5+Vector2(0,80)
-	v._field_input(lift)
-	check(v.tower_3d.stand.y<before_drag.y-20.0 and v.selected==-1,"3D towers: a drag moves the view and builds nothing")
-	# The picture behind the whole screen: a finger still means the same place.
-	v.tower_3d.frame = Rect2(-8,-70,416,900)
-	v.tower_3d.size = Vector2i(416,900)
-	v.tower_3d.push(Vector2.ZERO)
-	v.tower_3d.show_run(v,0.0)
-	var off: Array = []
-	for i in range(v.run.towers.size()):
-		var finger: Vector2 = v.tower_3d.spot(v.run.towers[i].p,22.0,view_size)
-		if v.tower_3d.ground(finger,view_size,22.0).distance_to(v.run.towers[i].p)>2.0: off.append(i)
-	check(off.is_empty(),"3D towers: on the whole screen a finger hits the same place %s" % [off])
-	v._set_wide(true)
-	check(v.fills_screen() and v.wide_picture.visible and v.wide_picture.texture!=null and v.hud_label.has_theme_constant_override("outline_size"),"3D towers: the board fills the screen during a round")
-	v._set_wide(false)
-	check(not v.wide_picture.visible and v.wide_picture.texture==null and not v.hud_label.has_theme_constant_override("outline_size"),"3D towers: everything is back after it")
-	v.tower_3d.frame = Rect2()
-	game._toggle_view_3d(false)
-	v.tap_world(Vector2(-900,-900))
 	v.view_scale = 1.0
 	v.view_origin = Vector2.ZERO
 	for down in [true,false]:
@@ -5567,140 +5570,27 @@ func _check_tower_3d(game) -> void:
 		touch.position = v.run.towers[2].p
 		v._field_input(touch)
 	check(v.selected==2,"tower defense: one tap with a finger selects a spot and keeps it")
-	game._toggle_view_3d(true)
-	var bare: Array = []
-	for type in range(v.Rules.TOWERS.size()):
-		for level in range(1,v.Rules.MAX_LEVEL+1):
-			for part in ["base","head"]:
-				if v.tower_3d.Models.get_model("tower_%s_%d_%d" % [part,type,level]).is_empty(): bare.append([part,type,level])
-	check(bare.is_empty(),"3D towers: every tower has a model on every level %s" % [bare])
-	v.tower_3d.picture_empty.emit()
-	check(v.tower_3d==null and not game.data.view_3d and v.banner!="","3D towers: a device that cannot draw it goes back to 2D and says so")
 	v.run.running = false
 	v.fx.clear()
 	v.hide()
 	v.closed.emit()
 	game.data = kept
-	game._toggle_view_3d(bool(kept.view_3d))
 	game._refresh()
-
-# Camera behind the mech: the stick follows the view, nothing behind the camera is drawn in front of it.
-# The live arena in 3D: same places as the server says, nobody forgotten, steering untouched.
-func _check_live_3d(game) -> void:
-	var kept := bool(game.data.view_3d)
-	var Field = load("res://ui/online_arena_field.gd")
-	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/arena_places.json"))
-	game._toggle_view_3d(true)
-	var field: Control = Field.new()
-	game.add_child(field)
-	field.size = Vector2(440,600)
-	var number := 900
-	var broken: Array = []
-	for name in places:
-		number += 1
-		var crew := [{"id":1,"name":"A","x":200,"y":200,"hp":90,"seq":0,"team":0,"look":{"mech":"mech_neon","aura":"aura_ice"},"power":2.0},{"id":2,"name":"B","x":300,"y":210,"hp":0,"seq":0,"team":0,"look":{},"rescue":0.5},{"id":3,"name":"C","x":420,"y":260,"hp":50,"seq":0,"team":0,"look":{},"shield":1.0,"left":true}]
-		var foes: Array = []
-		for kind in Field.FOES: foes.append({"id":foes.size()+1,"kind":kind,"x":300+foes.size()*60,"y":400,"hp":20,"max":44})
-		var state := {"id":number,"tick":10,"status":"active","mode":"coop","you":1,"wait":0,"players":crew,"enemies":foes,"shots":[{"id":9,"x":350,"y":300}],"marks":[{"x":300,"y":300,"r":60,"t":0.5}],"packs":[true,false,true],"events":[],"place":places[name].place}
-		field.update_state(state)
-		if not field._in_3d(): broken.append(name)
-		for i in range(3): field.room.act(field,0.05)
-		if field.room.foes.size()!=Field.FOES.size() or field.room.mechs.size()!=4 or field.room.used<8: broken.append([name,field.room.foes.size(),field.room.mechs.size()])
-		var own: Vector2 = field._screen(Vector2(200,200))
-		if not Rect2(Vector2.ZERO,field.size).has_point(own): broken.append([name,own])
-		# Right on the stick stays right, up stays up.
-		if field._screen(Vector2(260,200)).x<=own.x or field._screen(Vector2(200,140)).y>=own.y: broken.append([name,"turned"])
-		for kind in ["boom","fire","spark","pulse","back","gain","beam","trail"]:
-			field._effect({"kind":kind,"p":Vector2(300,300),"size":80.0,"life":0.5,"tone":Color.WHITE,"from":1,"look":"beam_neon"})
-		state = state.duplicate(true)
-		state.tick = 12
-		state.enemies = []
-		state.players = crew.slice(0,1)
-		field.update_state(state)
-		field.room.act(field,0.05)
-		if not field.room.foes.is_empty() or field.room.mechs.size()!=2: broken.append([name,"left behind"])
-	check(broken.is_empty(),"live arena in 3D: every place, mechs, foes and effects %s" % [broken])
-	for cover in Field.COVER_ART+["frost_crystal"]:
-		check(field.Live3D.COVERS.get(cover,"") in field.Live3D.Models.names(),"live arena in 3D: model for "+cover)
-	# Behind the whole page: the picture fills the screen and what is drawn over it still fits.
-	var behind := TextureRect.new()
-	game.add_child(behind)
-	behind.size = Vector2(500,900)
-	field.position = Vector2(30,100)
-	field.show_behind(behind)
-	field._process(0.016)
-	field.room.act(field,0.05)
-	var middle: Vector2 = field._screen(field.display_positions[1])
-	check(field.fills_screen() and field.room.frame==Rect2(-30,-100,500,900) and Rect2(Vector2.ZERO,field.size).has_point(middle) and behind.texture==field.room.get_texture(),"live arena in 3D: fills the screen %s %s" % [field.room.frame,middle])
-	field.hide()
-	check(not behind.visible,"live arena in 3D: the picture goes away with the fight")
-	field.show()
-	field.update_state({})
-	field._in_3d()
-	field._process(0.016)
-	check(not behind.visible and behind.texture==null,"live arena in 3D: no old picture behind the page")
-	behind.free()
-	field.backdrop = null
-	check(not field._in_3d() and field.room==null,"live arena in 3D: gives its picture back after the fight")
-	game._toggle_view_3d(false)
-	field.update_state({"id":1,"tick":1,"status":"active","mode":"pvp","you":1,"players":[]})
-	check(not field._in_3d(),"live arena: flat while 3D is off")
-	field.queue_free()
-	game._toggle_view_3d(kept)
-
-# The mech in the wardrobe and in the menu: 3D only where the player switched it on, flat pictures otherwise.
-func _check_showroom(game) -> void:
-	var kept := bool(game.data.view_3d)
-	var Room = game.Showroom
-	game._toggle_view_3d(false)
-	var stage: Control = game.StyleStage.new()
-	game.add_child(stage)
-	stage.size = Vector2(400,240)
-	stage.show_look("mech_neon","blast_neon","beam_neon","aura_neon",true,true)
-	check(not stage._in_3d() and stage.room==null,"showroom: flat pictures while 3D is off")
-	game._toggle_view_3d(true)
-	check(stage._in_3d() and stage.room!=null,"showroom: follows the 3D switch")
-	var room = stage.room
-	var broken: Array = []
-	for id in game.Cosmetics.ITEMS:
-		var worn := {"mech":"mech_original","blast":"blast_original","beam":"beam_original","aura":"aura_original"}
-		if not worn.has(game.Cosmetics.ITEMS[id].kind): continue
-		worn[game.Cosmetics.ITEMS[id].kind] = id
-		room.wear(worn.mech,worn.blast,worn.beam,worn.aura,false)
-		for i in range(30): room.act(stage,0.05,true,-1)
-		if room.player.is_empty() or room.player.made.meshes.size()<4 or room.used<3: broken.append(id)
-	check(broken.is_empty(),"showroom: every look is shown on the machine %s" % [broken])
-	var before: float = room.turned
-	room.turn(40.0)
-	check(absf(wrapf(room.turned-before,-PI,PI)-0.48)<0.01,"showroom: a finger turns the machine")
-	var bosses: Array = []
-	for foe in range(6):
-		room.act(stage,0.05,true,foe)
-		bosses.append(room.boss_made.id)
-	check(bosses==room.BOSSES,"showroom: the menu shows the boss of every world")
-	room.picture_empty.emit()
-	check(not Room.allowed and not stage._in_3d(),"showroom: a device that cannot draw 3D gets the flat pictures back")
-	game._toggle_view_3d(true)
-	check(not Room.allowed,"showroom: and is not asked again")
-	Room.refused = false
-	stage.queue_free()
-	game._toggle_view_3d(kept)
 
 func _check_behind(game) -> void:
 	var v = game.eater_view
 	var kept = v.run
-	game._toggle_view_chase(true)
 	v.run = v.Rules.new()
 	v.run.start(99,0)
+	v.look_tilt = 0.0
 	v.arena_3d.size = Vector2i(400,600)
-	v.arena_flown = true
 	var field := Vector2(400,600)
 	var wrong: Array = []
 	for i in range(8):
 		v.look_angle = wrapf(TAU*i/8.0,-PI,PI)
 		v.arena_3d.focus_set = false
 		v.arena_3d.show_run(v,0.05)
-		var on: Vector2 = v._turned(Vector2.UP,0.0)
+		var on: Vector2 = v._turned(Vector2.UP)
 		var front: Vector2 = v.run.pos+on*300.0
 		var back: Vector2 = v.run.pos-on*900.0
 		var own: Vector2 = v.arena_3d.spot(v.run.pos,20.0,field)
@@ -5712,30 +5602,27 @@ func _check_behind(game) -> void:
 		var up: Vector2 = v._minimap_point(v.run.map_size*0.5+on*200.0,Vector2.ZERO)
 		if up.y>=0.0 or absf(up.x)>4.0: wrong.append([i,"map",up])
 	check(wrong.is_empty(),"behind the mech: forward is ahead, right is right, nothing behind you is shown %s" % [wrong.slice(0,3)])
-	# In every corner, with every line of sight and both shapes of the screen the mech stays in the middle.
+	# In every corner, with every line of sight, every tilt and both shapes of the screen the mech stays in the middle.
 	var lost: Array = []
 	for shape in [Vector2i(400,860),Vector2i(840,390)]:
 		v.arena_3d.size = shape
 		for corner in [Vector2(40,40),Vector2(v.run.map_size.x-40,40),Vector2(40,v.run.map_size.y-40),v.run.map_size-Vector2(40,40),v.run.map_size*0.5]:
 			v.run.pos = corner
-			for i in range(8):
+			for i in range(24):
 				v.look_angle = wrapf(TAU*i/8.0+0.2,-PI,PI)
+				v.look_tilt = [0.0,v.Arena3D.TILT_LOW,v.Arena3D.TILT_HIGH][i/8]
 				v.arena_3d.focus_set = false
 				v.arena_3d.show_run(v,0.05)
 				var place: Vector2 = v.arena_3d.spot(corner,v.run.radius,Vector2(shape))/Vector2(shape)
-				if absf(place.x-0.5)>0.03 or place.y<0.40 or place.y>0.80: lost.append([shape,corner,i,place])
+				if absf(place.x-0.5)>0.03 or place.y<0.36 or place.y>0.84: lost.append([shape,corner,i,place])
+	v.look_tilt = 0.0
 	check(lost.is_empty(),"behind the mech: it stays in the middle in every corner, tall and wide %s" % [lost.slice(0,3)])
-	# The camera flies once around the mech, then stands behind it again; the stick keeps its direction.
 	v.run.pos = v.run.map_size*0.5
 	v.look_angle = 0.3
-	v.arena_flown = false
 	v.arena_3d.size = Vector2i(400,860)
 	v.arena_3d.focus_set = false
 	v.arena_3d.show_run(v,0.016)
-	var from_front: float = v.arena_3d.ahead.dot(Vector2.UP.rotated(0.3))
-	var steers: Vector2 = v._turned(Vector2.UP,0.0)
-	for i in range(40): v.arena_3d.show_run(v,0.05)
-	check(from_front<-0.8 and steers.distance_to(Vector2.UP.rotated(0.3))<0.01 and v.arena_3d.ahead.distance_to(Vector2.UP.rotated(0.3))<0.02,"3D: a run starts with a flight around the mech and ends behind it %s" % [from_front])
+	check(v.arena_3d.ahead.distance_to(Vector2.UP.rotated(0.3))<0.001,"3D: a run starts right behind the mech, without a flight")
 	# A boss falls: the rules place it at once, the picture follows within a second.
 	v.run._spawn_enemy(true)
 	v.run.boss_spawned = true
@@ -5770,14 +5657,6 @@ func _check_behind(game) -> void:
 	check(not v.wide_picture.visible and v.wide_picture.texture==null and v.hud.self_modulate.a==1.0,"behind the mech: everything is back after it")
 	v.arena_3d.frame = Rect2()
 	v.start_button.show()
-	v.look_angle = 0.0
-	v._turned(Vector2.RIGHT,0.1)
-	var turned: float = v.look_angle
-	v._turned(Vector2.DOWN,0.1)
-	check(turned>0.02 and turned<0.1 and is_equal_approx(v.look_angle,turned),"behind the mech: sideways turns the view only slowly, walking back does not")
-	v.look_angle = 0.0
-	var walks: Vector2 = v._turned(Vector2.RIGHT,0.016)
-	check(walks.distance_to(Vector2.RIGHT)<0.02,"behind the mech: it walks where the finger points")
 	# However big the machine gets, it never fills the picture.
 	v.arena_3d.size = Vector2i(400,860)
 	for big in [28.0,60.0,95.0]:
@@ -5786,6 +5665,4 @@ func _check_behind(game) -> void:
 		v.arena_3d.show_run(v,0.05)
 		var share_of: float = v.arena_3d.measure(v.run.pos,big*3.0*v.arena_3d.bulk,Vector2(400,860))/860.0
 		check(share_of>0.07 and share_of<0.27,"behind the mech: seen well at every size, radius %d takes %.2f of the height" % [big,share_of])
-	game._toggle_view_chase(false)
-	check(v._turned(Vector2.RIGHT,0.1)==Vector2.RIGHT,"from above the stick stays as it was")
 	v.run = kept

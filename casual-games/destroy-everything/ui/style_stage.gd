@@ -28,35 +28,8 @@ func show_look(mech_id: String, blast_id: String, beam_id: String, aura_id: Stri
 	set_process(animated and is_visible_in_tree())
 	queue_redraw()
 
-# The same preview in 3D, where the player switched it on.
-const Showroom = preload("res://ui/showroom_3d.gd")
-var room: Showroom
-var room_delta := 0.0
-
-func _in_3d() -> bool:
-	if Showroom.allowed and room==null:
-		room = Showroom.new()
-		add_child(room)
-		room.picture_empty.connect(func() -> void:
-			Showroom.refused = true
-			Showroom.allowed = false
-			queue_redraw())
-	elif not Showroom.allowed and room!=null:
-		room.queue_free()
-		room = null
-	return room!=null
-
-func _gui_input(event: InputEvent) -> void:
-	if room!=null and event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
-		room.turn(event.relative.x)
-		queue_redraw()
-	elif room!=null and event is InputEventScreenDrag:
-		room.turn(event.relative.x)
-		queue_redraw()
-
 func _process(delta: float) -> void:
 	clock += delta
-	room_delta += delta
 	queue_redraw()
 
 func _picture(tex: Texture2D, at: Vector2, extent: float, tint: Color = Color.WHITE) -> void:
@@ -70,13 +43,6 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	if w<60.0 or h<60.0:
-		return
-	mouse_filter = Control.MOUSE_FILTER_PASS if Showroom.allowed else Control.MOUSE_FILTER_IGNORE
-	if _in_3d():
-		room.wear(mech,blast,beam,aura,shiny)
-		room.paint(self,room_delta,animated)
-		room_delta = 0.0
-		draw_rect(Rect2(Vector2.ZERO,size),Color("#3a5578"),false,3)
 		return
 	var tone := Look.beam(beam,clock)
 	draw_style_box(AtlasSkin.card(Color("#0f1a2c"),Color("#3a5578"),18),Rect2(Vector2.ZERO,size))

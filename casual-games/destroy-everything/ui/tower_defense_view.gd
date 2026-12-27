@@ -4,8 +4,6 @@ extends Control
 # effects), a context bar for building/upgrading/selling, and the result card with stars.
 signal closed
 signal round_ended
-signal view_3d_changed(on: bool)
-signal view_chase_changed(on: bool)
 
 const SafeArea = preload("res://core/safe_area.gd")
 const Rules = preload("res://core/tower_defense.gd")
@@ -31,9 +29,6 @@ const GATE_CORE = preload("res://art/td_v080/gate_core.svg")
 const PROPS = [["crate","tire","barrel","dumpster","scrap"],["console","coolant","plasma_battery","hazard_barrel","cables"],["buoy","shipping_crate","bollard","fuel_tank","container_blue"],["coolant","containment","pillar","fuel_tank","container_blue"],["hazard_barrel","crusher","engine","explosive","container_red"],["console","plasma_battery","beam_emitter","container_red","cables"]]
 # Floor tint per world (the SVG floors are shared with World Eater).
 const FLOOR_TINT = [Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.78,0.82,0.88),Color(0.85,0.9,0.98),Color(0.8,0.72,0.7),Color(0.9,0.9,1.0)]
-# The same round drawn in 3D (ui/tower_3d.gd). Only the picture changes, never the rules.
-const Tower3D = preload("res://ui/tower_3d.gd")
-const FX_LITE := 0.030
 const STEP := 1.0/60.0
 const PREVIEW_MAX := 420.0
 const LOW_LIVES := 5
@@ -70,18 +65,6 @@ var view_scale := 1.0
 var view_origin := Vector2.ZERO
 var clock := 0.0
 var place_retries := 0
-var view_3d := false
-var tower_3d: Tower3D
-var tower_3d_delta := 0.0
-var view_3d_button: Button
-var chase_view := false
-var wide_picture: TextureRect
-var shade: GradientTexture2D
-var press_at := Vector2.INF
-var dragged := false
-var round_new := false
-var fx_lite := false
-var frame_average := 0.016
 var low_warned := false
 var hud_danger := false
 var coin_tween: Tween
@@ -142,15 +125,6 @@ func _ready() -> void:
 	add_child(start_art)
 	start_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	start_art.add_to_group(SafeArea.BEHIND)
-	# Low camera: the board fills the whole screen, the displays lie on top of it.
-	wide_picture = TextureRect.new()
-	wide_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wide_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wide_picture.draw.connect(_draw_wide)
-	wide_picture.hide()
-	add_child(wide_picture)
-	wide_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	wide_picture.add_to_group(SafeArea.BEHIND)
 	var margin := MarginContainer.new()
 	add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -284,14 +258,7 @@ func _build_start_panel() -> void:
 		map_stars.append(stars)
 	endless_toggle = CheckButton.new()
 	endless_toggle.add_theme_font_size_override("font_size",17)
-	endless_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var switches := HBoxContainer.new()
-	column.add_child(switches)
-	switches.add_child(endless_toggle)
-	view_3d_button = _button("3D",Color("#34506e"))
-	view_3d_button.custom_minimum_size = Vector2(76,48)
-	view_3d_button.pressed.connect(_next_view)
-	switches.add_child(view_3d_button)
+	column.add_child(endless_toggle)
 	start_button = _button("START",Color("#3fd174"))
 	start_button.custom_minimum_size.y = 64
 	start_button.add_theme_font_size_override("font_size",22)
@@ -410,7 +377,6 @@ func enter(progress: Dictionary, low_effects: bool, is_german: bool) -> void:
 	state = Rules.clean(progress)
 	reduced = low_effects
 	german = is_german
-	set_view_3d(view_3d)
 	map_pick = clampi(int(state.open)-1,0,Rules.MAPS.size()-1)
 	show()
 	_show_start()
@@ -443,7 +409,6 @@ func _show_start() -> void:
 	set_process(false)
 	result_panel.hide()
 	play_column.hide()
-	_set_wide(false)
 	start_art.show()
 	start_panel.show()
 	start_hint.text = say("Enemies walk the road to your core. Tap a build spot to place towers. Kills pay money. 15 waves, up to 3 stars.","Gegner laufen die Straße entlang zu deinem Kern. Tippe auf einen Bauplatz für Türme. Besiegte Gegner bringen Geld. 15 Wellen, bis zu 3 Sterne.")
@@ -497,7 +462,6 @@ func _begin(endless_mode: bool) -> void:
 	announced = false
 	low_warned = false
 	_make_props()
-	round_new = true
 	start_panel.hide()
 	result_panel.hide()
 	start_art.hide()
@@ -533,9 +497,6 @@ func _make_props() -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
-	tower_3d_delta += delta
-	frame_average = lerpf(frame_average,clampf(delta,0.0,0.1),0.03)
-	fx_lite = frame_average>FX_LITE
 	if run.running:
 		acc += minf(delta,0.1)*float(speed)
 		var steps := 0
@@ -681,31 +642,9 @@ func _field_input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch and event.pressed:
 		pressed = true
 		at = event.position
-	if chase_view and tower_3d!=null:
-		# Low camera: a drag moves over the board, a short tap still means the place under the finger.
-		if pressed:
-			press_at = at
-			dragged = false
-			return
-		if (event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT) or event is InputEventScreenDrag:
-			if press_at!=Vector2.INF and event.position.distance_to(press_at)>16.0:
-				dragged = true
-			if dragged:
-				var fine: Vector2 = tower_3d.ground(event.position-event.relative,field.size)-tower_3d.ground(event.position,field.size)
-				tower_3d.push(fine.limit_length(160.0))
-			return
-		var let_go: bool = (event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and not event.pressed)
-		if not let_go or press_at==Vector2.INF:
-			return
-		press_at = Vector2.INF
-		if dragged:
-			return
-		pressed = true
-		at = event.position
 	if not pressed or not run.running:
 		return
-	# Towers stand up: a finger on the head means the tower, not the ground behind it.
-	var world := tower_3d.ground(at,field.size,0.0 if strike_armed else 22.0) if tower_3d!=null else (at-view_origin)/maxf(view_scale,0.001)
+	var world := (at-view_origin)/maxf(view_scale,0.001)
 	if strike_armed:
 		drop_strike(world)
 		return
@@ -742,8 +681,6 @@ func tap_world(world: Vector2) -> void:
 
 # What a tap on the board can do right now: build while a spot is free, afterwards improve.
 func _idle_hint() -> String:
-	if chase_view and tower_3d!=null and run.wave==0:
-		return say("Drag to move over the board. Tap (+) to build.","Ziehen: Sicht verschieben. Tippen auf (+): bauen.")
 	for tower in run.towers:
 		if int(tower.type)<0:
 			return say("Tap a build spot (+) to place a tower.","Tippe auf einen Bauplatz (+), um einen Turm zu bauen.")
@@ -972,116 +909,10 @@ func _rotated_box(center: Vector2, angle: float, length: float, width: float, co
 	var tip := center+forward*length
 	field.draw_colored_polygon(PackedVector2Array([tail+side,tip+side,tip-side,tail-side]),color)
 
-func _next_view() -> void:
-	if not view_3d:
-		view_chase_changed.emit(true)
-		view_3d_changed.emit(true)
-	elif chase_view:
-		view_chase_changed.emit(false)
-	else:
-		view_3d_changed.emit(false)
-
-func set_view_chase(on: bool) -> void:
-	chase_view = on
-	_name_view()
-	if field!=null: field.queue_redraw()
-
-func _name_view() -> void:
-	if view_3d_button==null:
-		return
-	view_3d_button.text = "3D" if not view_3d else say("ABOVE","OBEN") if chase_view else "2D"
-	view_3d_button.tooltip_text = say("On the board in 3D","In 3D mitten auf dem Spielfeld") if not view_3d else say("3D from above","3D von oben") if chase_view else say("Flat picture","Flache Ansicht")
-
-func set_view_3d(on: bool) -> void:
-	view_3d = on
-	if on and tower_3d==null:
-		tower_3d = Tower3D.new()
-		add_child(tower_3d)
-		tower_3d.picture_empty.connect(_no_3d)
-	elif not on and tower_3d!=null:
-		_set_wide(false)
-		tower_3d.queue_free()
-		tower_3d = null
-	_name_view()
-	if field!=null:
-		field.queue_redraw()
-
-func _no_3d() -> void:
-	view_3d_changed.emit(false)
-	_show_banner(say("NO 3D ON THIS DEVICE","KEIN 3D AUF DIESEM GERÄT"),Color("#ffb15a"))
-
-func fills_screen() -> bool:
-	return chase_view and tower_3d!=null and start_panel!=null and not start_panel.visible
-
-func _set_wide(on: bool) -> void:
-	if wide_picture==null or wide_picture.visible==on:
-		return
-	wide_picture.visible = on
-	wide_picture.texture = tower_3d.get_texture() if on and tower_3d!=null else null
-	for label in [title_label,hud_label,info_label]:
-		if on:
-			label.add_theme_constant_override("outline_size",7)
-			label.add_theme_color_override("font_outline_color",Color(0.03,0.06,0.1,0.95))
-		else:
-			label.remove_theme_constant_override("outline_size")
-			label.remove_theme_color_override("font_outline_color")
-
-func _draw_wide() -> void:
-	var area := wide_picture.size
-	# Dark at the top and at the bottom, so that numbers and hints stay readable on every world.
-	if shade==null:
-		var ramp := Gradient.new()
-		ramp.offsets = PackedFloat32Array([0.0,1.0])
-		ramp.colors = PackedColorArray([Color(0.02,0.04,0.08,0.78),Color(0.02,0.04,0.08,0.0)])
-		shade = GradientTexture2D.new()
-		shade.gradient = ramp
-		shade.width = 4
-		shade.height = 64
-		shade.fill_to = Vector2(0,1)
-	wide_picture.draw_texture_rect(shade,Rect2(0,0,area.x,minf(150.0,area.y*0.24)),false)
-	var deep := minf(200.0,area.y*0.30)
-	wide_picture.draw_texture_rect(shade,Rect2(0,area.y-deep,area.x,-deep),false)
-	_draw_edges(wide_picture,area)
-
-func _draw_field_3d() -> void:
-	var whole := fills_screen()
-	if whole!=wide_picture.visible:
-		_set_wide.call_deferred(whole)
-	tower_3d.frame = Rect2(field.get_global_transform().affine_inverse()*wide_picture.global_position,wide_picture.size) if whole else Rect2()
-	if whole:
-		wide_picture.queue_redraw()
-	tower_3d.paint_field(self,tower_3d_delta)
-	tower_3d_delta = 0.0
-	# Bars and numbers stay flat so that they can always be read.
-	for unit in run.enemies:
-		var boss := int(unit.type)==Rules.BOSS
-		if float(unit.hp)<float(unit.max) or boss:
-			var top := tower_3d.spot(unit.p,float(Rules.ENEMIES[int(unit.type)].size)*3.0,field.size)
-			_bar(top,(90.0 if boss else 40.0)*maxf(0.7,view_scale),float(unit.hp)/float(unit.max),Color("#ff5e57") if boss else Color("#7dff8a"))
-	var font := ThemeDB.fallback_font
-	for effect in fx:
-		var t := float(effect.t)/float(effect.life)
-		var text := "+%d" % int(effect.v) if str(effect.kind)=="kill" else ("MAX" if int(effect.v)>=Rules.MAX_LEVEL else "LV %d" % int(effect.v)) if str(effect.kind)=="upgrade" else ""
-		if text=="":
-			continue
-		var big: bool = str(effect.kind)=="upgrade" or bool(effect.get("big",false))
-		var tone := Color(1.0,0.85,0.3) if str(effect.kind)=="kill" or int(effect.v)>=Rules.MAX_LEVEL else Color("#8ff0ff")
-		var at := tower_3d.spot(effect.p,100.0 if str(effect.kind)=="upgrade" else 40.0,field.size)-Vector2(50,30.0*t)
-		field.draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,100,26 if big else 17,5,Color(0,0,0,1.0-t))
-		field.draw_string(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,100,26 if big else 17,Color(tone,1.0-t))
-
 func _draw_field() -> void:
 	if run.path.is_empty():
 		return
 	var area := field.size
-	if tower_3d!=null:
-		view_scale = minf(area.x/Rules.FIELD.x,area.y/Rules.FIELD.y)
-		_draw_field_3d()
-	else:
-		_draw_field_2d(area)
-	_draw_overlay(area)
-
-func _draw_field_2d(area: Vector2) -> void:
 	view_scale = minf(area.x/Rules.FIELD.x,area.y/Rules.FIELD.y)
 	view_origin = (area-Rules.FIELD*view_scale)*0.5
 	var offset := view_origin
@@ -1120,28 +951,20 @@ func _draw_field_2d(area: Vector2) -> void:
 		for route in run.routes:
 			field.draw_polyline(PackedVector2Array(route.points),Color(1.0,0.45,0.3,0.18+0.12*pulse),110.0,true)
 	field.draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
-
-# Flash, red frame and the dimmed board: on the field, or on the whole screen.
-func _draw_edges(on: Control, area: Vector2) -> void:
+	if run.running and run.can_call_wave():
+		_draw_wave_preview(area)
 	if flash>0.0 and not reduced:
-		on.draw_rect(Rect2(Vector2.ZERO,area),Color(1.0,0.15,0.1,0.22*flash))
+		field.draw_rect(Rect2(Vector2.ZERO,area),Color(1.0,0.15,0.1,0.22*flash))
 	if run.running and run.lives<=LOW_LIVES:
 		# Core almost gone: red frame that pulses (steady when effects are reduced).
 		var beat := 0.6 if reduced else 0.45+0.35*absf(sin(clock*3.2))
 		var edge := clampf(area.x*0.05,14.0,34.0)
 		for k in range(4):
 			var inset := edge*float(k)/4.0
-			on.draw_rect(Rect2(Vector2.ONE*inset,area-Vector2.ONE*inset*2.0),Color(1.0,0.12,0.08,beat*0.22*(1.0-float(k)/4.0)),false,edge/4.0)
+			field.draw_rect(Rect2(Vector2.ONE*inset,area-Vector2.ONE*inset*2.0),Color(1.0,0.12,0.08,beat*0.22*(1.0-float(k)/4.0)),false,edge/4.0)
 	if result_panel.visible:
 		# Dim the board so the result reads first.
-		on.draw_rect(Rect2(Vector2.ZERO,area),Color(0.02,0.04,0.08,0.6))
-
-# What lies on the screen and not on the board: the same in 2D and 3D.
-func _draw_overlay(area: Vector2) -> void:
-	if run.running and run.can_call_wave():
-		_draw_wave_preview(area)
-	if not fills_screen():
-		_draw_edges(field,area)
+		field.draw_rect(Rect2(Vector2.ZERO,area),Color(0.02,0.04,0.08,0.6))
 	if banner_time>0.0 and not result_panel.visible:
 		var font := ThemeDB.fallback_font
 		var alpha := clampf(banner_time/0.4,0.0,1.0)

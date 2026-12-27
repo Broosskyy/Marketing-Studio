@@ -42,6 +42,7 @@ var offer_button: Button
 var offer_shown := ""
 var online_shown := BuildInfo.online_available()   # shop hints and premium track (tools/online_demo.gd switches them on)
 var eater_view: Control
+var arena_3d_button: Button
 var rush_view: Control
 var td_view: Control
 var td_return_playing := false
@@ -1299,34 +1300,6 @@ func _upgrade_auto() -> void:
 	fx.burst(size / 2, tr("DRONE UPGRADED!"), Color("#75c7ff"), true)
 	_refresh()
 
-
-# The whole game in 3D or flat: the switch in the settings and the button above the arena are the same thing.
-var view_3d_toggle: CheckButton
-var view_chase_toggle: CheckButton
-
-func _toggle_view_chase(on: bool) -> void:
-	data.view_chase = on
-	view_chase_toggle.set_pressed_no_signal(on)
-	eater_view.set_view_chase(on)
-	td_view.set_view_chase(on)
-	dirty = true
-
-func _toggle_view_3d(on: bool) -> void:
-	data.view_3d = on
-	view_3d_toggle.set_pressed_no_signal(on)
-	view_chase_toggle.visible = on
-	eater_view.set_view_3d(on)
-	_stages_in_3d(on)
-	if td_view.visible: td_view.set_view_3d(on)
-	dirty = true
-
-# The mech in the menu and in the wardrobe follows the same switch.
-const Showroom = preload("res://ui/showroom_3d.gd")
-
-func _stages_in_3d(on: bool) -> void:
-	Showroom.allow(on)
-	for node in find_children("*","Control",true,false):
-		if "room_delta" in node: node.queue_redraw()
 
 func _toggle_effects(on: bool) -> void:
 	data.effects = on

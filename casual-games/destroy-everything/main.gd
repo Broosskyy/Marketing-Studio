@@ -308,21 +308,6 @@ func _ready() -> void:
 	effects.button_pressed = data.effects
 	effects.toggled.connect(_toggle_effects)
 	options.add_child(effects)
-	view_3d_toggle = CheckButton.new()
-	view_3d_toggle.custom_minimum_size.y = 68
-	view_3d_toggle.add_theme_font_size_override("font_size",22)
-	view_3d_toggle.text = "3D graphics"
-	view_3d_toggle.button_pressed = data.view_3d
-	view_3d_toggle.toggled.connect(_toggle_view_3d)
-	options.add_child(view_3d_toggle)
-	view_chase_toggle = CheckButton.new()
-	view_chase_toggle.custom_minimum_size.y = 68
-	view_chase_toggle.add_theme_font_size_override("font_size",22)
-	view_chase_toggle.text = "3D: camera inside the game"
-	view_chase_toggle.button_pressed = data.view_chase
-	view_chase_toggle.toggled.connect(_toggle_view_chase)
-	view_chase_toggle.visible = data.view_3d
-	options.add_child(view_chase_toggle)
 	var sound := CheckButton.new()
 	sound.custom_minimum_size.y = 68
 	sound.add_theme_font_size_override("font_size",22)
@@ -555,6 +540,12 @@ func _build_menu() -> void:
 		Art.action(online_main,Color("#9b6dff"))
 		AtlasSkin.icon(online_main,"nav_records",36)
 		hero_row.add_child(online_main)
+	arena_3d_button = _button("3D ARENA",_open_arena_3d)
+	arena_3d_button.custom_minimum_size.y = 60
+	arena_3d_button.add_theme_font_size_override("font_size",22)
+	Art.action(arena_3d_button,MENU_NEUTRAL)
+	AtlasSkin.icon(arena_3d_button,"colossus",44)
+	menu_feature.add_child(arena_3d_button)
 	# One quiet line for a gift, an event, a promotion or a new set. Never a window, gone once seen.
 	offer_button = _button("",func() -> void: _open_online_shop(offer_shown))
 	offer_button.custom_minimum_size.y = 56
@@ -759,7 +750,6 @@ func _refresh_menu_summary() -> void:
 		for arena in [0,1,2,4,5,16]:
 			if Unlocks.mode_unlocked(data,arena):
 				arenas_open += 1
-		Showroom.allow(bool(data.view_3d))
 		menu_showcase.setup(bool(data.effects),arenas_open)
 		wardrobe_button.visible = Unlocks.feature_unlocked(data,"shop")
 	_apply_looks()
@@ -1223,7 +1213,7 @@ func checked_save(raw: Dictionary) -> Dictionary:
 	return loaded
 
 # How the game looks and sounds belongs to the device, not to the progress.
-const DEVICE_SETTINGS := ["language","ui_size","effects","view_3d","view_chase","sound","music","music_volume","sound_volume","vibration"]
+const DEVICE_SETTINGS := ["language","ui_size","effects","look_speed","sound","music","music_volume","sound_volume","vibration"]
 var transfer_dialog: AcceptDialog
 var transfer_scroll: ScrollContainer
 var transfer_page: SaveTransfer

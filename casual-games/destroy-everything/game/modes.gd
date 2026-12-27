@@ -24,8 +24,11 @@ func _build_eater() -> void:
 	eater_view.workshop_requested.connect(_open_workshop)
 	eater_view.double_requested.connect(_grant_eater_double)
 	eater_view.tips_changed.connect(_store_tips)
-	eater_view.view_3d_changed.connect(_toggle_view_3d)
-	eater_view.view_chase_changed.connect(_toggle_view_chase)
+	eater_view.closed.connect(eater_view.set_mode_3d.bind(false))
+	eater_view.no_3d.connect(_without_3d)
+	eater_view.look_speed_changed.connect(func(step: int) -> void:
+		data.look_speed = step
+		dirty = true)
 	eater_view.classic_td_requested.connect(_open_tower_defense_from_eater)
 	eater_view.hide()
 
@@ -182,6 +185,29 @@ func _open_online() -> void:
 	_send_look()
 
 
+# The 3D arena: a mode of its own with the rules, stages and rewards of World Eater.
+func _open_arena_3d() -> void:
+	eater_view.set_mode_3d(true)
+	_open_eater()
+
+
+# Some graphics drivers draw nothing in 3D: back to the menu, and say why.
+var no_3d_dialog: AcceptDialog
+func _without_3d() -> void:
+	if not eater_view.visible:
+		return
+	eater_view.run.cancel()
+	eater_view._leave()
+	if not is_instance_valid(no_3d_dialog):
+		no_3d_dialog = AcceptDialog.new()
+		no_3d_dialog.title = "3D arena"
+		no_3d_dialog.ok_button_text = "Close"
+		add_child(no_3d_dialog)
+		_style_dialog(no_3d_dialog)
+		no_3d_dialog.add_child(_label(tr("This device cannot draw the 3D arena. All other modes work as usual."),22))
+	_popup(no_3d_dialog,Vector2i(560,300))
+
+
 func _open_eater() -> void:
 	if started_once:
 		_save()
@@ -219,8 +245,7 @@ func _open_eater() -> void:
 	eater_view.set_career(data.eater_career)
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	_apply_looks()
-	eater_view.set_view_chase(bool(data.get("view_chase",true)))
-	eater_view.set_view_3d(bool(data.get("view_3d",false)))
+	eater_view.set_look_speed(int(data.get("look_speed",1)))
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
 
@@ -675,8 +700,6 @@ func _build_tower_defense() -> void:
 	td_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	td_view.closed.connect(_close_tower_defense)
 	td_view.round_ended.connect(_settle_tower_defense)
-	td_view.view_3d_changed.connect(_toggle_view_3d)
-	td_view.view_chase_changed.connect(_toggle_view_chase)
 	td_view.hide()
 
 
@@ -691,8 +714,6 @@ func _open_tower_defense() -> void:
 	menu_layer.hide()
 	td_view.sound_on = sound_enabled
 	td_view.haptics = bool(data.get("vibration",true))
-	td_view.set_view_chase(bool(data.get("view_chase",true)))
-	td_view.set_view_3d(bool(data.get("view_3d",false)))
 	td_view.enter(data.get("tower_defense",{}),not data.effects,str(data.get("language","en"))=="de")
 
 
@@ -704,7 +725,6 @@ func _close_tower_defense() -> void:
 	else:
 		menu_layer.show()
 	menu_layer.scroll_vertical = 0
-	td_view.set_view_3d(false)
 	_refresh()
 
 

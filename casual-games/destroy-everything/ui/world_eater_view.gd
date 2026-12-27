@@ -99,6 +99,9 @@ var damage_flash := 0.0
 var pulse_button: Button
 var dash_button: Button
 var overdrive_button: Button
+var skill_row: HBoxContainer
+var skill_corner: GridContainer
+var pause_look: Button
 var overdrive_key := false
 var form_art: Array[Texture2D] = []
 var dash_key := false
@@ -175,11 +178,11 @@ var wins := 0
 var result_sent := false
 var zoom := 1.0
 var camera := Vector2.ZERO
-# The same run drawn in 3D (ui/arena_3d.gd). Only the picture changes, never the rules.
+# The run drawn in 3D (ui/arena_3d.gd). Only the picture and the steering differ, never the rules.
 const Arena3D = preload("res://ui/arena_3d.gd")
-signal view_3d_changed(on: bool)
-signal view_chase_changed(on: bool)
-var view_3d := false
+# The 3D arena is a mode of its own: entered from the menu, with its own steering. Everything else is flat.
+signal no_3d
+signal look_speed_changed(step: int)
 var arena_3d: Arena3D
 var arena_3d_delta := 0.0
 var german := false
@@ -518,7 +521,6 @@ func _ready() -> void:
 	field.mouse_filter = Control.MOUSE_FILTER_STOP
 	col.add_child(field)
 	field.draw.connect(_draw_field)
-	_build_view_3d_button()
 	field.gui_input.connect(_field_input)
 	field.resized.connect(field.queue_redraw)
 	field.resized.connect(func() -> void: _fit_result_card.call_deferred())
@@ -566,6 +568,13 @@ func _ready() -> void:
 	pause_resume.custom_minimum_size.y = 70
 	pause_resume.pressed.connect(_start)
 	pause_col.add_child(pause_resume)
+	pause_look = _button("",Color("#34506e"))
+	pause_look.custom_minimum_size.y = 56
+	pause_look.pressed.connect(func() -> void:
+		set_look_speed((look_step+1)%3)
+		look_speed_changed.emit(look_step))
+	pause_look.hide()
+	pause_col.add_child(pause_look)
 	pause_leave = _button(say("LEAVE RUN","RUNDE VERLASSEN"),Color("#ff5d62"))
 	pause_leave.custom_minimum_size.y = 56
 	pause_leave.pressed.connect(_leave)
@@ -698,7 +707,20 @@ func _ready() -> void:
 	pulse_button.custom_minimum_size.y = 84
 	pulse_button.pressed.connect(_pulse)
 	var actions := HBoxContainer.new()
+	skill_row = actions
 	col.add_child(actions)
+	# The corner of the 3D arena: overdrive above, impulse and dash below.
+	skill_corner = GridContainer.new()
+	skill_corner.columns = 2
+	skill_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	field.add_child(skill_corner)
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skill_corner.add_child(gap)
+	skill_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT,Control.PRESET_MODE_MINSIZE,8)
+	skill_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	skill_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skill_corner.hide()
 	pulse_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(pulse_button)
 	dash_button = _button("DASH",Color("#e9ad58"))
@@ -898,7 +920,7 @@ func _draw_callout() -> void:
 	var pop := 0.0 if reduced else clampf(1.0-age/0.18,0.0,1.0)
 	var fade := minf(1.0,callout_left*2.5)
 	var size := roundi((30.0 if field.size.x>=360 else 24.0)*(1.0+0.6*pop))
-	var at := Vector2(0,field.size.y*(0.31 if behind_mech() else 0.40)-age*14.0)
+	var at := Vector2(0,field.size.y*(0.31 if arena_3d!=null else 0.40)-age*14.0)
 	var font := ThemeDB.fallback_font
 	var text_width := font.get_string_size(callout_text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	if text_width>field.size.x-24.0:
@@ -938,7 +960,7 @@ func _draw_boss_burst() -> void:
 func _draw_alarm_edges(on: Control, whole: Rect2) -> void:
 	if reduced:
 		return
-	if behind_mech():
+	if arena_3d!=null:
 		# Short here: the explosion itself is worth seeing.
 		if boss_burst>0.9: on.draw_rect(Rect2(Vector2.ZERO,whole.size),Color(1,1,1,(boss_burst-0.9)*6.0))
 	elif boss_burst>0.6:
@@ -1034,7 +1056,7 @@ func _draw_notice() -> void:
 	if intro_left<=0 or not run.running:
 		return
 	var alpha := minf(1.0,intro_left*3.0)
-	var above := behind_mech()
+	var above := arena_3d!=null
 	var width := minf(field.size.x-(170.0 if above else 24.0),400.0)
 	# With the camera in the arena: at the top beside the map, where it hides neither the mech nor the fight.
 	var box := Rect2(Vector2(10,54) if above else Vector2((field.size.x-width)*0.5,field.size.y*0.62),Vector2(width,86))
@@ -1362,6 +1384,8 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	pause_title.text = say("PAUSED","PAUSE")
 	pause_resume.text = say("RESUME","WEITER")
 	pause_leave.text = say("LEAVE RUN","RUNDE VERLASSEN")
+	set_look_speed(look_step)
+	layout_title.text = say("3D ARENA","3D-ARENA") if arena_3d!=null else "WORLD EATER"
 	pause_hint.text = say("Leaving ends the run without rewards.","Verlassen beendet die Runde ohne Belohnung.")
 	result_best_badge.text = say("NEW BEST!","NEUER REKORD!")
 	_refresh_loadouts()
@@ -1411,6 +1435,8 @@ func enter(record: int, victories: int, low_effects: bool, locale: String) -> vo
 	contract_label.text = say("Complete a contract to summon the boss early.","Erfülle den Auftrag, um den Boss frühzeitig zu rufen.")
 	var touch := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	feedback.text = say("Drag to move. Ram targets with Dash. Find the golden vault!","Ziehen zum Bewegen. Mit Sprint rammen. Finde den goldenen Tresor!") if touch else say("Drag / WASD to move. Ram targets with Dash. Find the golden vault!","Ziehen / WASD: bewegen. Mit Sprint rammen. Finde den goldenen Tresor!")
+	if arena_3d!=null:
+		feedback.text = _steering_hint()
 	health.value = 100
 	energy_bar.value = 0
 	hp_text.text = say("HP 100/100","LP 100/100")
@@ -1463,9 +1489,6 @@ func _pause_run() -> void:
 	pause_card.show()
 	feedback.text = say("Paused","Pausiert")
 
-# The flight around the mech happens once per run.
-var arena_flown := false
-
 func _start() -> void:
 	if paused_run:
 		paused_run = false
@@ -1481,7 +1504,6 @@ func _start() -> void:
 		if run.extract_expedition():
 			_finish()
 		return
-	arena_flown = false
 	if region_picker.selected==7:
 		run.start_survival(int(Time.get_ticks_usec()))
 	elif region_picker.selected==8:
@@ -1564,25 +1586,31 @@ func _start() -> void:
 	dash_button.show()
 	overdrive_button.show()
 	feedback.text = say("Stand on a pad to build a turret. Kills give parts.","Stell dich auf ein Feld, um ein Geschütz zu bauen. Besiegte Gegner geben Teile.") if run.defense else say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
-	if behind_mech():
+	if arena_3d!=null:
 		look_angle = 0.0
-		feedback.text = say("The mech walks where you drag. A second finger looks around.","Der Mech läuft, wohin du ziehst. Zweiter Finger: umsehen.")
+		look_tilt = 0.0
+		has_looked = false
+		feedback.text = _steering_hint()
 	set_process(true)
 	_refresh()
 
-# The mech walks where the finger points on the screen, as in 2D. The view only follows slowly when you walk
-# sideways and forwards; pulling back walks towards the camera without turning. The rules only ever get a direction.
-const TURN_SPEED := 0.45
-const LOOK_SPEED := 0.0075
-var chase_view := false
+# Steering in the 3D arena: the left thumb walks, the right thumb turns the view. Nothing else ever turns it.
+# The mech walks relative to the view: up on the stick is always straight ahead. The rules only get a direction.
+const LOOK_SPEEDS := [0.0048,0.0074,0.0108]
+const LOOK_KEYS := 2.2
+const STICK_REACH := 70.0
+const STICK_REST := 0.10
+var look_step := 1
 var look_angle := 0.0
+var look_tilt := 0.0
 var look_pointer := -2
+var has_looked := false
 
 var wide_picture: TextureRect
 
 # The arena behind everything, from the start of a run until the next choice of a run.
 func fills_screen() -> bool:
-	return behind_mech() and not start_button.visible
+	return arena_3d!=null and not start_button.visible
 
 func _set_wide(on: bool) -> void:
 	if wide_picture.visible==on:
@@ -1603,40 +1631,82 @@ func _draw_wide() -> void:
 	_draw_edges(wide_picture,whole)
 	_draw_alarm_edges(wide_picture,whole)
 
-func behind_mech() -> bool:
-	return chase_view and arena_3d!=null
+func _steering_hint() -> String:
+	if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
+		return say("Left thumb: walk. Right thumb: turn the view.","Linker Daumen: laufen. Rechter Daumen: umsehen.")
+	return say("WASD: walk. Drag on the right or arrow keys: turn the view.","WASD: laufen. Rechts ziehen oder Pfeiltasten: umsehen.")
 
-func _turned(direction: Vector2, delta: float) -> Vector2:
-	if not behind_mech():
-		return direction
-	if look_pointer==-2:
-		look_angle = wrapf(look_angle+direction.x*absf(direction.x)*clampf(1.0-direction.y*2.0,0.0,1.0)*TURN_SPEED*delta,-PI,PI)
-	return direction.rotated(look_angle)
+func _turned(direction: Vector2) -> Vector2:
+	return direction.rotated(look_angle) if arena_3d!=null else direction
 
-func _look_input(event: InputEvent) -> bool:
-	if not behind_mech():
-		return false
-	if event is InputEventScreenTouch and event.index!=pointer and (pointer!=-2 or event.index==look_pointer):
-		look_pointer = event.index if event.pressed else -2
-		return true
-	if event is InputEventScreenDrag and event.index==look_pointer:
-		look_angle = wrapf(look_angle+event.relative.x*LOOK_SPEED,-PI,PI)
-		return true
-	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
-		look_angle = wrapf(look_angle+event.relative.x*LOOK_SPEED,-PI,PI)
-		return true
-	return false
+func _look(by: Vector2) -> void:
+	var speed: float = LOOK_SPEEDS[look_step]
+	look_angle = wrapf(look_angle+by.x*speed,-PI,PI)
+	look_tilt = clampf(look_tilt+by.y*speed*0.6,Arena3D.TILT_LOW,Arena3D.TILT_HIGH)
+	has_looked = has_looked or by.length()>2.0
 
-func _reset_input() -> void:
+# Two thumbs at once. The half of the screen where a finger comes down decides what it does until it is lifted.
+func _input_3d(event: InputEvent) -> void:
+	# A finger arrives twice: as a touch and as an imitated mouse.
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed: _grab(event.index,event.position)
+		else: _let_go(event.index)
+	elif event is InputEventScreenDrag:
+		_drag(event.index,event.position,event.relative)
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		# The right mouse button turns the view everywhere.
+		if not event.pressed: _let_go(-1)
+		elif event.button_index==MOUSE_BUTTON_RIGHT:
+			if look_pointer==-2: look_pointer = -1
+		else: _grab(-1,event.position)
+	elif event is InputEventMouseMotion:
+		_drag(-1,event.position,event.relative)
+
+func _grab(finger: int, at: Vector2) -> void:
+	if at.x<field.size.x*0.5:
+		if pointer==-2:
+			pointer = finger
+			touch_origin = at
+			touch_point = at
+			stick = Vector2.ZERO
+	elif look_pointer==-2:
+		look_pointer = finger
+
+func _let_go(finger: int) -> void:
+	if look_pointer==finger: look_pointer = -2
+	if pointer==finger: _reset_stick()
+
+func _drag(finger: int, at: Vector2, by: Vector2) -> void:
+	if finger==look_pointer:
+		_look(by)
+	elif finger==pointer:
+		touch_point = at
+		var pull := touch_point-touch_origin
+		if pull.length()>STICK_REACH*1.3:
+			# The stick follows a thumb that slides away, so turning round is always a short way.
+			touch_origin = touch_point-pull.normalized()*STICK_REACH*1.3
+			pull = touch_point-touch_origin
+		var strength := clampf((pull.length()/STICK_REACH-STICK_REST)/(1.0-STICK_REST),0.0,1.0)
+		stick = pull.normalized()*strength
+
+func _reset_stick() -> void:
 	pointer = -2
 	stick = Vector2.ZERO
+
+func _reset_input() -> void:
+	_reset_stick()
+	look_pointer = -2
 
 func _input(event: InputEvent) -> void:
 	# A release can occur outside the arena (e.g. on an ability button).
 	if not visible:
 		return
-	if event is InputEventScreenTouch and not event.pressed and look_pointer==event.index:
-		look_pointer = -2
+	if arena_3d!=null:
+		if event is InputEventScreenTouch and not event.pressed: _let_go(event.index)
+		elif event is InputEventMouseButton and not event.pressed and event.device!=InputEvent.DEVICE_ID_EMULATION: _let_go(-1)
+		return
 	if event is InputEventScreenTouch and not event.pressed and pointer==event.index:
 		_reset_input()
 	elif event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and pointer==-1:
@@ -1645,7 +1715,8 @@ func _input(event: InputEvent) -> void:
 func _field_input(event: InputEvent) -> void:
 	if not run.running or run.choosing:
 		return
-	if _look_input(event):
+	if arena_3d!=null:
+		_input_3d(event)
 		field.accept_event()
 		return
 	if event is InputEventScreenTouch:
@@ -1674,10 +1745,16 @@ func _process(delta: float) -> void:
 	_track_frame(delta)
 	arena_3d_delta += delta*(0.5 if outro_left>0.0 else 1.0)
 	var direction := stick
+	if arena_3d!=null:
+		# Arrow keys turn the view, W A S D walks.
+		look_angle = wrapf(look_angle+(float(Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_LEFT)))*LOOK_KEYS*delta,-PI,PI)
+		look_tilt = clampf(look_tilt+(float(Input.is_physical_key_pressed(KEY_UP))-float(Input.is_physical_key_pressed(KEY_DOWN)))*0.8*delta,Arena3D.TILT_LOW,Arena3D.TILT_HIGH)
 	if pointer == -1 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_reset_input()
 		direction = Vector2.ZERO
-	if pointer == -2:
+	if pointer==-2 and arena_3d!=null:
+		direction = Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))).limit_length(1.0)
+	elif pointer == -2:
 		direction = Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	var next_dash := Input.is_physical_key_pressed(KEY_SHIFT)
 	var next_pulse := Input.is_physical_key_pressed(KEY_SPACE)
@@ -1698,12 +1775,12 @@ func _process(delta: float) -> void:
 	if hitstop_left>0.0:
 		hitstop_left -= delta
 		sim_delta = 0.0
-	# The last moment of a won run in slow motion; longer when the camera stands in the arena.
-	var slow := 0.5 if behind_mech() else 0.3
+	# The last moment of a won run in slow motion.
+	var slow := 0.3
 	if outro_left>0.0:
 		delta *= slow
 	var hazard_was_hot := _hazard_hot()
-	run.tick(sim_delta,_turned(direction,sim_delta))
+	run.tick(sim_delta,_turned(direction))
 	_update_scene_fx(delta)
 	if _hazard_hot() and not hazard_was_hot and _hazard_near():
 		# Grids / vents switching on near the player get their own warning sound.
@@ -1799,7 +1876,7 @@ func _process(delta: float) -> void:
 		_show_choices()
 	elif not run.running:
 		if outro_left<0.0 and run.won and not reduced and not run.expedition_pending:
-			outro_left = 2.4 if behind_mech() else 1.1
+			outro_left = 1.1
 			shake = maxf(shake,12.0)
 			_buzz(120)
 		if outro_left>0.0:
@@ -1870,7 +1947,7 @@ func _coach_step(step: int) -> void:
 	coach_since = run.elapsed
 	coach_pop = 1.0
 	coach_text = [
-		say("Drag anywhere to move • smash everything to grow!","Irgendwo ziehen zum Bewegen • zerstöre alles, um zu wachsen!"),
+		_steering_hint() if arena_3d!=null else say("Drag anywhere to move • smash everything to grow!","Irgendwo ziehen zum Bewegen • zerstöre alles, um zu wachsen!"),
 		say("Tap DASH to ram through enemies","Tippe SPRINT, um Gegner zu rammen"),
 		say("Surrounded? PULSE blasts everything nearby","Umzingelt? IMPULS sprengt alles in der Nähe"),
 		say("Energy full! OVERDRIVE doubles your damage","Energie voll! OVERDRIVE verdoppelt deinen Schaden"),
@@ -1959,7 +2036,7 @@ func _draw_coach_card(y: float, width: float) -> float:
 	if target!=null and target.visible:
 		var tip_x := target.get_global_rect().get_center().x-field.get_global_rect().position.x
 		var bob := 0.0 if reduced else 6.0*sin(run.elapsed*7.0)
-		var tip := Vector2(tip_x,field.size.y-8.0+bob)
+		var tip := Vector2(tip_x,(field.size.y if arena_3d==null else target.get_global_rect().position.y-field.get_global_rect().position.y)-8.0+bob)
 		field.draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-16,-22),tip+Vector2(16,-22)]),Color("#6ed18d"))
 		field.draw_rect(Rect2(tip+Vector2(-6,-46),Vector2(12,26)),Color("#6ed18d"))
 	return height
@@ -1985,7 +2062,7 @@ func _buzz(ms: int) -> void:
 
 func _in_view(at: Vector2, extent: float = 0.0) -> bool:
 	# Presentation-only culling. Never modify simulation events or actors.
-	if behind_mech() and visible_world.size!=Vector2.ZERO:
+	if arena_3d!=null and visible_world.size!=Vector2.ZERO:
 		return arena_3d.shows(at,extent)
 	return visible_world.grow(maxf(0.0,extent)).has_point(at) or visible_world.size==Vector2.ZERO
 
@@ -3190,6 +3267,7 @@ func _open_mode_sheet() -> void:
 		_build_mode_sheet()
 	for index in mode_cards:
 		var parts: Array = mode_cards[index]
+		parts[0].visible = arena_3d==null or index in MODES_3D
 		var info := _mode_info(index)
 		parts[1].texture = info[0]
 		parts[2].text = info[1]
@@ -3428,49 +3506,49 @@ func _draw_elite_warning(unit: Dictionary) -> void:
 			field.draw_arc(at,120.0,0,TAU,40,Color("#ffb16b"),4,true)
 			field.draw_arc(at,120.0*(1.0-float(unit.warning)/0.85),0,TAU,40,Color("#ffe3a2"),3,true)
 
-# Button in the corner of the preview: shows what a tap switches to.
-var view_3d_button: Button
-func _build_view_3d_button() -> void:
-	view_3d_button = _button("",Color("#34506e"))
-	view_3d_button.custom_minimum_size = Vector2(76,52)
-	field.add_child(view_3d_button)
-	view_3d_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT,Control.PRESET_MODE_MINSIZE,8)
-	view_3d_button.pressed.connect(_next_view)
+# Enters or leaves the 3D arena. World Eater and the 3D arena each remember what was chosen there.
+const MODES_3D := [0,1,2,4,5,16,10,8]
+var other_choice := {"mode":0,"stage":1}
 
-# Flat, behind the mech, from above, flat again.
-func _next_view() -> void:
-	if not view_3d:
-		view_chase_changed.emit(true)
-		view_3d_changed.emit(true)
-	elif chase_view:
-		view_chase_changed.emit(false)
-	else:
-		view_3d_changed.emit(false)
-
-func set_view_chase(on: bool) -> void:
-	chase_view = on
-	look_angle = 0.0
-	if field!=null:
-		field.queue_redraw()
-
-func set_view_3d(on: bool) -> void:
-	view_3d = on
-	if on and arena_3d==null:
+func set_mode_3d(on: bool) -> void:
+	if on==(arena_3d!=null):
+		return
+	var here := {"mode":region_picker.selected,"stage":stage_pick}
+	region_picker.select(int(other_choice.mode))
+	stage_pick = int(other_choice.stage)
+	other_choice = here
+	if on:
 		arena_3d = Arena3D.new()
 		add_child(arena_3d)
-		arena_3d.picture_empty.connect(_no_3d)
-	elif not on and arena_3d!=null:
+		arena_3d.picture_empty.connect(func() -> void: no_3d.emit())
+	else:
+		_set_wide(false)
 		arena_3d.queue_free()
 		arena_3d = null
-		if wide_picture!=null:
-			_set_wide(false)
-		field.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
-	if field!=null:
-		field.queue_redraw()
+		visible_world = Rect2()
+	layout_title.text = say("3D ARENA","3D-ARENA") if on else "WORLD EATER"
+	_place_skills(on)
+	pause_look.visible = on
+	_responsive_layout()
+	field.queue_redraw()
 
-func _no_3d() -> void:
-	view_3d_changed.emit(false)
-	feedback.text = say("This device cannot draw the arena in 3D. Back to 2D.","Dieses Gerät kann die Arena nicht in 3D zeichnen. Zurück zu 2D.")
+# 3D arena: the three abilities stand under the right thumb, in the corner of the arena.
+func _place_skills(in_corner: bool) -> void:
+	for button in [overdrive_button,pulse_button,dash_button]:
+		button.get_parent().remove_child(button)
+	if in_corner:
+		for button in [overdrive_button,pulse_button,dash_button]:
+			skill_corner.add_child(button)
+	else:
+		for button in [pulse_button,dash_button,overdrive_button]:
+			skill_row.add_child(button)
+			button.custom_minimum_size = Vector2(0,84)
+	skill_corner.visible = in_corner
+	skill_row.visible = not in_corner
+
+func set_look_speed(step: int) -> void:
+	look_step = clampi(step,0,2)
+	pause_look.text = say("TURNING: ","DREHEN: ")+[say("SLOW","LANGSAM"),say("NORMAL","NORMAL"),say("FAST","SCHNELL")][look_step]
 
 # Colour of explosions in 3D: the look you wear.
 func _blast_color() -> Color:
@@ -3496,7 +3574,7 @@ func _draw_field_3d() -> void:
 		if kind in [1,2,3,4,6] or float(a.hp)<float(a.max_hp):
 			var top := arena_3d.spot(a.p,r*(2.9 if kind in [1,2] else 2.5),field.size)
 			var wide := clampf(r*zoom,14.0,70.0)
-			if behind_mech():
+			if arena_3d!=null:
 				wide = clampf(arena_3d.measure(a.p,r,field.size),5.0,70.0)
 			field.draw_rect(Rect2(top+Vector2(-wide-1,-1),Vector2(wide*2+2,6)),Color(0.06,0.05,0.09,0.85))
 			field.draw_rect(Rect2(top+Vector2(-wide,0),Vector2(wide*2*clampf(float(a.hp)/float(a.max_hp),0,1),4)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
@@ -3520,7 +3598,7 @@ func _draw_field_3d() -> void:
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func _caption_3d(at: Vector2, height: float, text: String, color: Color) -> void:
-	if behind_mech() and at.distance_to(run.pos)>760.0:
+	if arena_3d!=null and at.distance_to(run.pos)>760.0:
 		return
 	field.draw_set_transform(arena_3d.spot(at,height,field.size)-at*zoom,0,Vector2.ONE*zoom)
 	_world_caption(at,text,color)
@@ -3535,9 +3613,6 @@ func _draw_field() -> void:
 	# Pull the camera back as the mech outgrows the screen.
 	if run.radius>60.0:
 		zoom *= clampf(sqrt(60.0/run.radius),0.45,1.0)
-	view_3d_button.visible = start_button.visible and not run.running and not paused_run and not result_card.visible
-	view_3d_button.text = "3D" if not view_3d else say("ABOVE","OBEN") if chase_view else "2D"
-	view_3d_button.tooltip_text = say("In the arena, behind your mech","In der Arena, hinter deinem Mech") if not view_3d else say("3D from above","3D von oben") if chase_view else say("Flat picture","Flache Ansicht")
 	if arena_3d!=null:
 		_draw_field_3d()
 		_draw_overlay()
@@ -4068,7 +4143,7 @@ func _draw_overlay() -> void:
 			field.draw_rect(Rect2(marker-Vector2(2.5,2.5),Vector2(5,5)),_station_color())
 	var own := _minimap_point(run.pos,map_center)
 	field.draw_circle(own,3.5,Color("#93ffe3"))
-	if behind_mech():
+	if arena_3d!=null:
 		field.draw_colored_polygon(PackedVector2Array([own,own+Vector2(-9,-20),own+Vector2(9,-20)]),Color(0.58,1.0,0.89,0.35))
 	_sprite(minimap_art,map_center,124.0)
 	if run.running and run.combo>=3 and combo_art!=null:
@@ -4083,6 +4158,8 @@ func _draw_overlay() -> void:
 		var combo_color := Color.WHITE.lerp(Color("#ffd24d"),clampf(float(run.combo-3)/10.0,0,1)).lerp(Color("#ff5a3c"),clampf(float(run.combo-13)/15.0,0,1))
 		field.draw_string_outline(ThemeDB.fallback_font,combo_at+Vector2(-4,7),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,combo_size,5,Color(0.05,0.07,0.12))
 		field.draw_string(ThemeDB.fallback_font,combo_at+Vector2(-4,7),combo_label,HORIZONTAL_ALIGNMENT_LEFT,-1,combo_size,combo_color)
+	if arena_3d!=null and run.running and not run.choosing:
+		_draw_thumbs()
 	if pointer != -2:
 		if joystick_base!=null and joystick_knob!=null:
 			_sprite(joystick_base,touch_origin,120,Color(1,1,1,0.72))
@@ -4090,6 +4167,23 @@ func _draw_overlay() -> void:
 		else:
 			field.draw_circle(touch_origin,56,Color(0.6,0.85,1,0.16))
 			field.draw_circle(touch_origin+stick*44,20,Color(0.65,0.9,1,0.65))
+
+# Where the thumbs belong: a faint stick on the left until it is used, and two arrows on the right
+# until the view was turned for the first time.
+func _draw_thumbs() -> void:
+	if pointer==-2 and joystick_base!=null and joystick_knob!=null:
+		var rest := Vector2(110.0,field.size.y-120.0)
+		_sprite(joystick_base,rest,120,Color(1,1,1,0.30))
+		_sprite(joystick_knob,rest,44,Color(1,1,1,0.40))
+	if has_looked:
+		return
+	var at := Vector2(field.size.x*0.75,field.size.y-250.0)
+	var slide := 0.0 if reduced else sin(run.elapsed*3.0)*8.0
+	for way in [-1.0,1.0]:
+		var tip := at+Vector2(way*62.0+slide,0)
+		field.draw_line(at+Vector2(way*16.0+slide,0),tip,Color(1,1,1,0.75),7.0,true)
+		field.draw_colored_polygon(PackedVector2Array([tip+Vector2(way*22.0,0),tip+Vector2(0,-17),tip+Vector2(0,17)]),Color(1,1,1,0.75))
+	field.draw_circle(at+Vector2(slide,0),13.0,Color(1,1,1,0.75))
 
 # Layered energy beam: wide soft glow, coloured body, white-hot core, flicker and a glowing hit point.
 # Hero-level skills you can see: the ready shield, the blocked hit, and the drone.
@@ -4149,11 +4243,11 @@ func _draw_damage_number(at: Vector2, amount: float, life: float, critical: bool
 
 func _minimap_point(world_point: Vector2, center: Vector2) -> Vector2:
 	# Behind the mech the map turns too: up is always where you look.
-	return center+((world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0).rotated(-look_angle if behind_mech() else 0.0)
+	return center+((world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0).rotated(-look_angle if arena_3d!=null else 0.0)
 
 # Behind the mech you do not see everything: enemies close by but out of the picture show at the edge.
 func _draw_behind() -> void:
-	if not behind_mech() or not run.running:
+	if arena_3d==null or not run.running:
 		return
 	var shown := 0
 	var middle := field.size*0.5
@@ -4239,6 +4333,10 @@ func _responsive_layout() -> void:
 	contract_label.add_theme_font_size_override("font_size",15 if compact else 19)
 	feedback.add_theme_font_size_override("font_size",16 if compact else 19)
 	field.custom_minimum_size.y = (110 if compact else 170)-(48 if classic_td_button!=null and classic_td_button.visible else 0)
+	if arena_3d!=null:
+		# Big enough for a thumb, on an upright phone never wider than its half of the screen.
+		for skill in [overdrive_button,pulse_button,dash_button]:
+			skill.custom_minimum_size = Vector2(minf(150.0,(size.x-40.0)*0.25),104) if size.x<=size.y else Vector2(176,124)
 	kit_picture.custom_minimum_size = Vector2(48,48) if size.y<1000 else Vector2(70,68)
 	kit_description.add_theme_font_size_override("font_size",15 if size.y<1000 else 18)
 	for b in choice_buttons:
