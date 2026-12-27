@@ -11,25 +11,39 @@ const SPRITES := 900
 const BITS := 260
 enum { DISC, BAND, GLOW, FIRE, SMOKE, SPARK }
 const TONES := ["#000000","#55565a","#55565a","#55565a","#55565a","#55565a","#a09c92","#5d7430","#6d5038","#9a4a36","#6b635c","#95958f","#d0c098","#93a8b2",
-	"#a8c8dc","#ffd890","#74808a","#40688a","#a87e4e","#bcb6a8","#76726a","#5c4836","#4a6824","#96703f","#ac2218","#cdb486","#56544f","#c4a068","#74808a","#ffd890"]
+	"#a8c8dc","#ffd890","#74808a","#40688a","#a87e4e","#bcb6a8","#76726a","#5c4836","#4a6824","#96703f","#ac2218","#cdb486","#56544f","#c4a068","#d8488a","#a0a6aa","#74808a","#ffd890"]
 # Clear day: the sun of the light, soft clouds with a grey belly.
 const SKY := """shader_type sky;
 """+Scenery.NOISE+"""
+uniform vec3 high_tone = vec3(0.055,0.19,0.44);
+uniform vec3 low_tone = vec3(0.50,0.64,0.78);
+uniform vec3 haze = vec3(0.62,0.70,0.76);
+uniform vec3 glow = vec3(1.0,0.82,0.55);
+uniform vec3 cloud_light = vec3(0.95,0.94,0.92);
+uniform vec3 cloud_dark = vec3(0.52,0.57,0.64);
+uniform vec3 disc = vec3(2.6,2.4,2.0);
+uniform float stars = 0.0;
 float layers(vec2 p) { return noise(p)*0.50+noise(p*2.1+7.3)*0.25+noise(p*4.3+3.1)*0.14+noise(p*8.9+1.7)*0.07+noise(p*18.1)*0.04; }
 void sky() {
 	float h = max(EYEDIR.y,0.0);
-	vec3 c = mix(vec3(0.50,0.64,0.78),vec3(0.055,0.19,0.44),pow(clamp(h*1.35,0.0,1.0),0.62));
-	c = mix(vec3(0.62,0.70,0.76),c,smoothstep(0.0,0.16,h));
+	vec3 c = mix(low_tone,high_tone,pow(clamp(h*1.35,0.0,1.0),0.62));
+	c = mix(haze,c,smoothstep(0.0,0.16,h));
 	float near = max(dot(EYEDIR,LIGHT0_DIRECTION),0.0);
-	c += vec3(1.0,0.82,0.55)*(pow(near,6.0)*0.10+pow(near,60.0)*0.35);
+	c += glow*(pow(near,6.0)*0.10+pow(near,60.0)*0.35);
 	if (!AT_CUBEMAP_PASS) {
+		if (stars>0.0) {
+			vec2 g = EYEDIR.xz/(EYEDIR.y+0.35)*70.0;
+			vec2 cell = floor(g);
+			float s = hash(cell);
+			c += vec3(0.9,0.95,1.0)*stars*step(0.965,s)*smoothstep(0.22,0.0,length(fract(g)-0.5))*smoothstep(0.02,0.25,h)*(s-0.94)*16.0;
+		}
 		vec2 p = EYEDIR.xz/max(EYEDIR.y+0.12,0.05)*0.75;
 		float f = layers(p);
 		float toward = layers(p+LIGHT0_DIRECTION.xz*0.16);
 		float thick = smoothstep(0.50,0.70,f)*smoothstep(0.03,0.22,h);
-		vec3 lit = mix(vec3(0.95,0.94,0.92),vec3(0.52,0.57,0.64),clamp((toward-0.46)*3.2,0.0,1.0));
-		c = mix(c,lit+vec3(1.0,0.85,0.6)*pow(near,8.0)*0.25,thick*0.92);
-		c = mix(c,vec3(2.6,2.4,2.0),smoothstep(0.9992,0.9996,near)*(1.0-thick*0.8));
+		vec3 lit = mix(cloud_light,cloud_dark,clamp((toward-0.46)*3.2,0.0,1.0));
+		c = mix(c,lit+glow*pow(near,8.0)*0.25,thick*0.92);
+		c = mix(c,disc,smoothstep(0.9992,0.9996,near)*(1.0-thick*0.8));
 	}
 	COLOR = c;
 }"""
@@ -58,6 +72,31 @@ void fragment() {
 	float low = smoothstep(26.0,0.0,spot.y);
 	ALBEDO = vec3(0.16,0.42,1.0)*(0.10+0.55*grid+0.35*pow(low,3.0))*low;
 }"""
+
+# Daytime: sun direction, sun, ambient light, fog, sky.
+const HOURS := [
+	{"turn":Vector3(-42,-52,0),"sun":Color("#ffeed2"),"power":1.15,"soft":Color("#b4c2d4"),"soft_power":1.05,"fog":Color("#b4c4d0"),"night":0.0,
+		"sky":{"high_tone":Vector3(0.055,0.19,0.44),"low_tone":Vector3(0.50,0.64,0.78),"haze":Vector3(0.62,0.70,0.76),"glow":Vector3(1.0,0.82,0.55),"cloud_light":Vector3(0.95,0.94,0.92),"cloud_dark":Vector3(0.52,0.57,0.64),"disc":Vector3(2.6,2.4,2.0),"stars":0.0}},
+	{"turn":Vector3(-15,-62,0),"sun":Color("#ff9f5c"),"power":1.55,"soft":Color("#a59cc0"),"soft_power":0.80,"fog":Color("#c08f86"),"night":0.55,
+		"sky":{"high_tone":Vector3(0.07,0.10,0.28),"low_tone":Vector3(0.62,0.34,0.30),"haze":Vector3(0.90,0.50,0.28),"glow":Vector3(1.0,0.50,0.18),"cloud_light":Vector3(1.0,0.58,0.42),"cloud_dark":Vector3(0.30,0.22,0.34),"disc":Vector3(3.0,1.7,0.8),"stars":0.0}},
+	{"turn":Vector3(-48,-40,0),"sun":Color("#b4c8f4"),"power":0.85,"soft":Color("#7f90bc"),"soft_power":1.45,"fog":Color("#2a3a60"),"night":1.0,
+		"sky":{"high_tone":Vector3(0.018,0.034,0.095),"low_tone":Vector3(0.075,0.115,0.235),"haze":Vector3(0.150,0.180,0.300),"glow":Vector3(0.25,0.32,0.50),"cloud_light":Vector3(0.20,0.25,0.38),"cloud_dark":Vector3(0.05,0.07,0.13),"disc":Vector3(1.6,1.7,1.9),"stars":1.0}}]
+var heaven := ShaderMaterial.new()
+var night := 0.0
+var beams := SpotLight3D.new()
+
+func set_hour(hour: int) -> void:
+	var now: Dictionary = HOURS[hour]
+	night = now.night
+	sun.rotation_degrees = now.turn
+	sun.light_color = now.sun
+	sun.light_energy = now.power
+	air.ambient_light_color = now.soft
+	air.ambient_light_energy = now.soft_power
+	air.fog_light_color = now.fog
+	for key in now.sky: heaven.set_shader_parameter(key,now.sky[key])
+	blocks.set_night(night)
+	_paint().set_shader_parameter("gloss",0.40-0.28*night)
 
 var fight
 var blocks: Node3D
@@ -102,7 +141,6 @@ func _init() -> void:
 func _ready() -> void:
 	var holder := WorldEnvironment.new()
 	air.background_mode = Environment.BG_SKY
-	var heaven := ShaderMaterial.new()
 	heaven.shader = Shader.new()
 	heaven.shader.code = SKY
 	air.sky = Sky.new()
@@ -139,6 +177,13 @@ func _ready() -> void:
 	flash.light_energy = 0.0
 	flash.omni_range = 16.0
 	add_child(flash)
+	# Head lights of the car you drive.
+	beams.light_color = Color("#ffeccc")
+	beams.light_energy = 6.0
+	beams.spot_range = 34.0
+	beams.spot_angle = 32.0
+	beams.visible = false
+	add_child(beams)
 	eye.near = 0.06
 	eye.far = 320.0
 	add_child(eye)
@@ -277,6 +322,7 @@ func warm_up() -> void:
 func show_fight(value) -> void:
 	fight = value
 	blocks.show_world(fight.world)
+	set_hour(fight.hour)
 	for list in [men,cars]:
 		for item in list: item.node.queue_free()
 		list.clear()
@@ -468,6 +514,7 @@ func update_picture(delta: float, build_piece: int) -> void:
 	side = eye.basis.x
 	up = eye.basis.y
 	for i in men.size(): _pose(men[i],fight.men[i],delta,first)
+	_spare(delta)
 	for i in cars.size():
 		var car = fight.cars[i]
 		var node: MeshInstance3D = cars[i].node
@@ -477,6 +524,11 @@ func update_picture(delta: float, build_piece: int) -> void:
 			cars[i].wreck = true
 			node.mesh = Models.car(car.tone,true)
 		if cars[i].wreck and dice.randf()<delta*7.0 and _near(car.pos,60.0): puff(SMOKE,car.pos+Vector3(dice.randf_range(-0.5,0.5),1.2,0),Vector3(0.3,1.6,0),0.5,1.2,Color(0.09,0.09,0.09,0.7),2.2)
+	blocks.light_lamps(eye.position,delta)
+	beams.visible = me.car>=0 and night>0.4
+	if beams.visible:
+		var mine: MeshInstance3D = cars[me.car].node
+		beams.transform = mine.transform*Transform3D(Basis(Vector3.RIGHT,-0.10),Vector3(0,0.9,-2.3))
 	# Right behind you is a wall: the camera is close, and you see through yourself.
 	var close := clampf((2.3-smooth_eye.distance_to(fight.eyes(me)))/1.3,0.0,0.8)
 	# In a corner there is no room beside you, and your own head would hide the cross hair.
@@ -489,11 +541,36 @@ func update_picture(delta: float, build_piece: int) -> void:
 	zone_wall.position = Vector3(fight.zone_at.x,16.0,fight.zone_at.z)
 	zone_wall.scale = Vector3(fight.zone_r,34.0,fight.zone_r)
 	for man in fight.men: _energy_look(man,delta,first)
+	if night>0.4: _night_glow()
 	_effects(delta)
 	quads.visible_instance_count = used
 	quads.buffer = sheet
 	flash.light_energy = maxf(0.0,flash.light_energy-delta*22.0)
 	_keep_pace(delta)
+
+func _night_glow() -> void:
+	for at in blocks.near_lamps: sprite(GLOW,at-Vector3(0,0.15,0),1.1,Color(1.0,0.72,0.38,0.30*night))
+	for car in fight.cars:
+		if not car.alive or (car.driver<0 and not car.auto) or not _near(car.pos,75.0): continue
+		var turn := Basis(Vector3.UP,car.yaw)
+		var toward: float = (eye.position-car.pos).normalized().dot(-turn.z)
+		for s in [-0.66,0.66]:
+			if toward>0.0: sprite(GLOW,car.pos+turn*Vector3(s,0.64,-2.2),0.9,Color(1.0,0.93,0.75,0.75*toward))
+			else: sprite(GLOW,car.pos+turn*Vector3(s,0.66,2.2),0.45,Color(1.0,0.10,0.06,-0.6*toward))
+
+# Far figures and cars cast no shadow: nobody sees it, and it costs as much as the figure.
+var spare_wait := 0.0
+func _spare(delta: float) -> void:
+	spare_wait -= delta
+	if spare_wait>0.0: return
+	spare_wait = 0.4
+	for i in men.size():
+		var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _near(fight.men[i].pos,28.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if men[i].get("cast",-1)==cast: continue
+		men[i].cast = cast
+		for part in men[i].parts.values():
+			if part is GeometryInstance3D: part.cast_shadow = cast
+	for i in cars.size(): cars[i].node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _near(fight.cars[i].pos,40.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _near(p: Vector3, far: float) -> bool:
 	return eye.position.distance_squared_to(p)<far*far

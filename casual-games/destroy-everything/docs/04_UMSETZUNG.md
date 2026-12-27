@@ -1309,3 +1309,13 @@ Anlass: „Bau mir aus dem 3D destroy all eine realistischere GTA, Minecraft, Fo
 - **Spielstand:** neues Feld `city` (Spiele, Siege, bester Platz, meiste K.o.). Alte Spielstände bleiben lesbar.
 - **Start:** Vor dem Bauen der Stadt prüft das Spiel mit einer roten Probefläche, ob das Gerät 3D zeichnet; wenn nicht, geht es mit einer Meldung ins Menü zurück. Oberflächen, Schatten und Licht werden hinter der Ladeseite vorbereitet.
 - **Nicht geprüft:** ein echtes Handy (Tempo, Wärme, Gefühl). Es gibt keinen Mehrspieler in der Stadt.
+
+## Paket 125: Block-Stadt mit Verkehr und Tageszeiten
+
+- **Tag, Abend, Nacht:** jede Runde würfelt die Tageszeit. Nachts leuchten Laternen, Fenster, Leuchtreklamen und Scheinwerfer. Eine zerstörte Laterne ist aus.
+- **Verkehr:** sieben Autos fahren von selbst auf der rechten Spur, biegen ab und halten vor Leuten, Autos und Trümmern. Man kann sie übernehmen. Nach einem Treffer rasen sie davon. Steht lange etwas im Weg, bleibt ein Auto stehen und gilt als geparkt.
+- **Zusammenstöße:** Autos fahren nicht mehr durcheinander hindurch, das getroffene wird weggeschoben, beide nehmen Schaden.
+- **Schwierigkeit:** leicht, normal, schwer (Belohnung x0,6 / x1 / x1,5), auf der Startseite wählbar und im Spielstand gemerkt. Alte Spielstände bekommen „normal".
+- **Fairer Start:** kein Gegner beginnt näher als rund 20 Meter, und sechs Sekunden lang greift dich niemand an, außer du beginnst selbst.
+- **Bild:** neue Figuren mit Anzug, Panzerplatten, Rückendüsen und Visier; Leuchtreklamen und Lüfter auf Dächern. Ferne Figuren werfen keinen Schatten mehr.
+- **Nicht geprüft:** ein echtes Handy.

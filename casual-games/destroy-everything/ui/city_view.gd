@@ -100,6 +100,7 @@ func set_look_speed(step: int) -> void:
 	look_step = clampi(step,0,2)
 
 func open() -> void:
+	fight.level = clampi(int(stats.get("level",1)),0,2)
 	touch = DisplayServer.is_touchscreen_available()
 	show()
 	_music("menu")
@@ -165,6 +166,7 @@ func _button(text: String, accent: Color, tall: int, action: Callable) -> Button
 	return button
 
 var play_button: Button
+var level_button: Button
 func _show_page(next: Page) -> void:
 	page = next
 	for child in column.get_children():
@@ -186,6 +188,10 @@ func _show_page(next: Page) -> void:
 				[say("WASD walk, Shift run, Space jump, twice: fly","WASD laufen, Umschalt rennen, Leertaste springen, zweimal: fliegen"),say("Mouse look, left button fire, right button aim","Maus umsehen, linke Taste feuern, rechte Taste zielen"),
 				say("Q block and charge, E beam, X power, R reload, F car","Q blocken und aufladen, E Strahl, X Kraft, R nachladen, F Auto"),say("1 to 6 weapons, B build, V view, P pause","1 bis 6 Waffen, B bauen, V Ansicht, P Pause")]):
 				_title(line,18,Color("#9fb2cc"))
+			var names := [say("LEVEL: EASY","STUFE: LEICHT"),say("LEVEL: NORMAL","STUFE: NORMAL"),say("LEVEL: HARD  •  REWARD x1.5","STUFE: SCHWER  •  BELOHNUNG x1,5")]
+			level_button = _button(names[fight.level],Color("#34506e"),56,func() -> void:
+				fight.level = (fight.level+1)%3
+				level_button.text = names[fight.level])
 			play_button = _button(say("PLAY","SPIELEN"),Color("#3fbf6f"),76,start_match)
 			_button(say("CLOSE","SCHLIESSEN"),Color("#34506e"),60,leave)
 		Page.LOADING:

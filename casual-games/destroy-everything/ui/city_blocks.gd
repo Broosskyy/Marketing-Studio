@@ -7,10 +7,10 @@ const P := C+2               # with a border of one block
 const PP := P*P
 const TILE := 256
 const COLUMNS := 5
-const TILE_COUNT := 28
+const TILE_COUNT := 30
 # Tile on top, on the side, below: by material.
-const TOP := [0,0,1,2,3,4,5,6,8,11,11,11,11,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,16,15]
-const SIDE := [0,8,8,8,8,8,5,7,8,9,10,11,12,13,14,15,16,17,18,19,11,21,22,23,24,25,26,27,16,15]
+const TOP := [0,0,1,2,3,4,5,6,8,11,11,11,11,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,16,15]
+const SIDE := [0,8,8,8,8,8,5,7,8,9,10,11,12,13,14,15,16,17,18,19,11,21,22,23,24,25,26,27,28,29,16,15]
 const LEAF_CUT := """	if (dot(tone,vec3(0.3,0.6,0.1))<0.030) discard;
 	tone *= vec3(1.22,1.02,1.15);
 """
@@ -19,6 +19,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2DArray paint : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 uniform bool fine = true;
+uniform float night = 0.0;
+uniform vec4 lamps[8];
 varying vec3 spot;
 varying flat vec3 out_way;
 varying flat float layer;
@@ -48,7 +50,24 @@ void fragment() {
 		vec2 n = r.rg*2.0-1.0;
 		NORMAL = normalize((VIEW_MATRIX*vec4(u*n.x+v*n.y+out_way*sqrt(max(0.05,1.0-dot(n,n))),0.0)).xyz);
 	}
-	if (abs(layer-15.0)<0.5) EMISSION = tone*(1.0-step(0.30,r.b))*1.3;
+	if (abs(layer-15.0)<0.5) EMISSION = tone*(1.0-step(0.30,r.b))*(1.3+night*0.9);
+	else if (abs(layer-28.0)<0.5) {
+		float pick = hash(floor(spot.xz/9.0+0.01)+0.5);
+		vec3 glow = pick<0.33 ? vec3(0.02,0.50,1.0) : pick<0.66 ? vec3(1.0,0.05,0.38) : vec3(1.0,0.36,0.02);
+		EMISSION = tone*glow*(1.0-step(0.30,r.b))*(1.2+night*0.7);
+		ALBEDO *= mix(vec3(1.0),glow,1.0-step(0.30,r.b));
+	}
+	if (night>0.4) {
+		// Light under the street lamps nearest to the eye.
+		vec3 sum = vec3(0.0);
+		for (int i = 0; i<8; i++) {
+			vec3 to = lamps[i].xyz-spot;
+			float d = length(to);
+			float cone = smoothstep(0.15,0.75,to.y/max(d,0.01));
+			sum += lamps[i].w*vec3(1.0,0.74,0.42)*max(dot(out_way,to/max(d,0.01)),0.0)*cone*smoothstep(11.0,1.0,d);
+		}
+		EMISSION += tone*sum*dark*2.0*night;
+	}
 }"""
 # Flying pieces: the same surfaces on a small cube. The layer comes with each piece.
 const LOOSE := """shader_type spatial;
@@ -67,6 +86,7 @@ const GLASS := """shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, depth_draw_opaque;
 uniform sampler2DArray paint : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
+uniform float night = 0.0;
 varying vec3 spot;
 varying flat vec3 out_way;
 void vertex() { spot = VERTEX; out_way = NORMAL; }
@@ -82,6 +102,12 @@ void fragment() {
 	vec3 seen = mix(vec3(0.10,0.12,0.13),vec3(0.46,0.62,0.78),high);
 	ALBEDO = mix(tone*0.35,tone,frame);
 	EMISSION = seen*(0.22+0.65*edge)*(1.0-frame);
+	if (night>0.4) {
+		// Rooms with the light on, one floor and a few metres each.
+		vec3 room = floor((spot-out_way*0.5)/vec3(5.0,4.0,5.0)+vec3(0.01,0.25,0.01));
+		float pick = fract(sin(dot(room,vec3(12.99,78.23,37.72)))*43758.5);
+		EMISSION = EMISSION*0.35+vec3(1.0,0.70,0.36)*step(0.52,pick)*(0.35+0.5*fract(pick*7.0))*(1.0-frame)*night;
+	}
 	ROUGHNESS = mix(0.06,0.6,frame);
 	ALPHA = mix(0.42+0.5*edge,1.0,frame);
 }"""
@@ -94,6 +120,36 @@ var solid_look: ShaderMaterial
 var glass_look: ShaderMaterial
 var leaf_look: ShaderMaterial
 var total := 1
+var lamps: Array[Vector3i] = []
+var near_lamps: Array[Vector3] = []
+var lamp_wait := 0.0
+var night := 0.0
+
+func set_night(much: float) -> void:
+	night = much
+	lamp_wait = 0.0
+	for look in [solid_look,leaf_look,glass_look]: look.set_shader_parameter("night",much)
+
+# The eight lamps nearest to the eye that still hang there.
+func light_lamps(eye: Vector3, delta: float) -> void:
+	lamp_wait -= delta
+	if night<=0.4 or lamp_wait>0.0: return
+	lamp_wait = 0.25
+	var list: Array = []
+	for cell in lamps:
+		if world.kind(cell.x,cell.y,cell.z)==World.LAMP: list.append([eye.distance_squared_to(Vector3(cell)),cell])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0]<b[0])
+	near_lamps.clear()
+	var told := PackedVector4Array()
+	for i in 8:
+		if i>=list.size():
+			told.append(Vector4.ZERO)
+			continue
+		var at := Vector3(list[i][1])+Vector3(0.5,0.65,0.5)
+		near_lamps.append(at)
+		# The farthest ones fade, so that none switches on or off in sight.
+		told.append(Vector4(at.x,at.y,at.z,1.0-smoothstep(34.0,48.0,sqrt(list[i][0]))))
+	for look in [solid_look,leaf_look]: look.set_shader_parameter("lamps",told)
 static var paints: Array = []
 
 static func load_paints() -> void:
@@ -131,6 +187,11 @@ func show_world(value) -> void:
 	world = value
 	world.dirty.clear()
 	waiting.clear()
+	lamps.clear()
+	var spot: int = world.cells.find(World.LAMP)
+	while spot>=0:
+		lamps.append(World.place(spot))
+		spot = world.cells.find(World.LAMP,spot+1)
 	for piece in pieces.values(): (piece as MeshInstance3D).mesh = null
 	for y in ceili(float(World.H)/C):
 		for z in World.D/C:

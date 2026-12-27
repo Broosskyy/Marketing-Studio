@@ -248,6 +248,32 @@ def barrel(seed=96):
     return c * (1 + 0.16 * band)[..., None], h + band * 2.4, r
 
 
+def neon(seed=110):
+    """Dark panel with bright tubes. The colour comes in the shader, the tubes are the smooth part."""
+    c = flat((26, 27, 32)) * (0.8 + 0.3 * noise(1.0, 2, 60, seed))[..., None]
+    d = np.abs(((np.abs(xx - 128) * 0.8 + yy) % 128) - 64)
+    tube = 1 - smooth(19, 25, d)
+    tube *= (np.abs(xx - 128) < 100)
+    rim = 1 - smooth(7, 11, np.abs(np.abs(xx - 128) - 114))
+    lit = np.maximum(tube, rim)
+    c = mix(c, flat((245, 245, 245)), lit)
+    return c, lit * 3.0, np.where(lit > 0.5, 0.1, 0.7)
+
+
+def vent(seed=114):
+    """Air unit: a fan behind a round grille."""
+    c, h, r = metal((150, 156, 160), seed, 0, 0.2)
+    dist = np.hypot(xx - 128, yy - 128)
+    angle = np.arctan2(yy - 128, xx - 128)
+    hole = 1 - smooth(92, 97, dist)
+    blade = 0.5 + 0.5 * np.sin(angle * 5 + dist * 0.03)
+    c = mix(c, flat((34, 36, 40)) * (0.5 + 1.3 * blade)[..., None], hole)
+    ring = (1 - smooth(2, 4, np.abs((dist % 22) - 11))) * hole
+    hub = 1 - smooth(16, 19, dist)
+    c = mix(c, flat((120, 126, 130)), np.maximum(ring, hub))
+    return c, h - hole * 6 + np.maximum(ring, hub) * 5, np.where(hole > 0.5, 0.55, r)
+
+
 def rock(seed=100):
     a = noise(1.1, 2, 90, seed)
     c = flat((86, 84, 84)) * (0.45 + 1.0 * a)[..., None]
@@ -268,7 +294,7 @@ TILES = [
     planks((168, 126, 78), 4, 61), slabs((160, 154, 142), 4, 34, 0.42), gravel(), bark(), leaves(), crate(), barrel(),
 ]
 SAND = earth(104, (186, 162, 118))
-TILES += [SAND, rock(), planks((196, 160, 104), 2, 63)]
+TILES += [SAND, rock(), planks((196, 160, 104), 2, 63), neon(), vent()]
 if __name__ == "__main__":
     rows = -(-len(TILES) // COLUMNS)
     color = np.zeros((rows * SIZE, COLUMNS * SIZE, 3), np.uint8)

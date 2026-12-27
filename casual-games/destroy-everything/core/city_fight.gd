@@ -5,6 +5,12 @@ const World = preload("res://core/block_world.gd")
 const Hero = preload("res://core/hero_progress.gd")
 const Pass = preload("res://core/destroyer_pass.gd")
 const BOTS := 14
+const HITS_YOU := [0.34,0.55,0.80]     # by level: how hard computer fighters hit you
+const HARDER := [-0.12,0.0,0.15]
+const PAYS := [0.6,1.0,1.5]
+const TRAFFIC := 7
+const PEACE := 6.0            # seconds at the start in which nobody attacks you, unless you do
+const HEADINGS := [Vector3(0,0,-1),Vector3(1,0,0),Vector3(0,0,1),Vector3(-1,0,0)]
 const TALL := 1.78
 const HALF := 0.3
 const EYES := 1.60
@@ -93,6 +99,16 @@ class Car:
 	var alive := true
 	var steer := 0.0
 	var tilt := 0.0
+	# Traffic: drives by itself along the right lane until somebody takes it.
+	var auto := false
+	var node := Vector2i.ZERO    # crossing ahead
+	var way := 0                 # 0 -z, 1 +x, 2 +z, 3 -x
+	var turning := false
+	var fear := 0.0
+	var look := 0.0              # until it looks ahead again
+	var blocked := false
+	var held := 0.0              # how long something stands in the way
+	var shove := Vector3.ZERO    # pushed by another car
 
 # What the player wants in this moment. Set by the view, read by tick().
 class Want:
@@ -131,6 +147,8 @@ var material := 40
 var broken := 0
 var best_combo := 0
 var score := 0
+var level := 1                   # 0 easy, 1 normal, 2 hard
+var hour := 0                    # 0 day, 1 evening, 2 night
 var ego := false                 # view through the eyes
 var zone_at := Vector3.ZERO
 var zone_from := Vector3.ZERO
@@ -148,6 +166,7 @@ func start(seed_number: int) -> void:
 	world.build(seed_number)
 	men.clear(); cars.clear(); rockets.clear(); chests.clear(); events.clear()
 	want = Want.new()
+	struck = false
 	elapsed = 0.0; running = true; won = false; settled = false; place = 0
 	material = 40; broken = 0; best_combo = 0; score = 0
 	for p in world.chests: chests.append({"p":p,"open":false})
@@ -157,6 +176,8 @@ func start(seed_number: int) -> void:
 		car.yaw = spot[1]
 		car.tone = cars.size()%6
 		cars.append(car)
+	_start_traffic()
+	hour = hour_of(seed_number)
 	var spots := world.spawns.duplicate()
 	for i in range(spots.size()-1,0,-1):
 		var j := dice.randi_range(0,i)
@@ -172,12 +193,19 @@ func start(seed_number: int) -> void:
 		man.yaw = dice.randf()*TAU
 		man.goal = man.pos
 		if man.bot:
-			man.skill = dice.randf_range(0.15,0.85)
+			man.skill = clampf(dice.randf_range(0.15,0.85)+HARDER[level],0.05,1.0)
 			man.gun = [PISTOL,RIFLE,RIFLE,SHOTGUN,FISTS,ENERGY][dice.randi_range(0,5)]
 			man.look_wait = dice.randf()*0.4
 			man.turn_side = -1.0 if dice.randf()<0.5 else 1.0
 		men.append(man)
 	me = men[0]
+	# Nobody else starts within sight of you.
+	for man in men:
+		if man!=me and man.pos.distance_to(me.pos)<24.0:
+			var free := spots.slice(BOTS+1).filter(func(p: Vector3) -> bool: return p.distance_to(me.pos)>=24.0 and not men.any(func(other: Fighter) -> bool: return other.pos.distance_to(p)<6.0))
+			if not free.is_empty():
+				man.pos = free[dice.randi_range(0,free.size()-1)]+Vector3(0,0.01,0)
+				man.goal = man.pos
 	# You look into the city.
 	var middle := Vector3(World.W*0.5,0,World.D*0.5)
 	me.yaw = atan2(-(middle.x-me.pos.x),-(middle.z-me.pos.z))
@@ -185,6 +213,10 @@ func start(seed_number: int) -> void:
 	zone_step = 0; zone_time = 0.0; zone_r = 110.0; zone_old = 110.0
 	zone_at = middle; zone_from = middle
 	_next_zone()
+
+static func hour_of(seed_number: int) -> int:
+	var luck := posmod(seed_number*7919+31,100)
+	return 0 if luck<45 else 1 if luck<72 else 2
 
 func alive_count() -> int:
 	var n := 0
@@ -494,7 +526,7 @@ func harm(man: Fighter, much: float, by: int, head: bool, at: Vector3, zone: boo
 	if not zone and by>=0:
 		if man.guard: much *= 0.25
 		# Computer fighters hit you less hard than each other.
-		much *= 0.55 if man==me else 0.22 if by!=me.id else 1.0
+		much *= HITS_YOU[level] if man==me else 0.22 if by!=me.id else 1.0
 		if man.power>0.0: much *= 0.6
 	if man.car>=0 and not zone: much *= 0.5
 	if man.armor>0.0 and not zone:
@@ -503,6 +535,7 @@ func harm(man: Fighter, much: float, by: int, head: bool, at: Vector3, zone: boo
 		much -= held
 	man.hp -= much
 	man.hurt_time = 0.0
+	if by==0 and man!=me: struck = true
 	if by>=0:
 		man.last_hit = by
 		if man.bot and by!=man.id and men[by].alive and dice.randf()<0.7: man.foe = by
@@ -866,6 +899,7 @@ func _enter_or_leave() -> void:
 		me.flying = false
 		me.beam = 0.0
 		cars[i].driver = me.id
+		cars[i].auto = false
 		want.yaw = cars[i].yaw
 		want.pitch = -0.12
 		events.append({"kind":"door"})
@@ -873,8 +907,10 @@ func _enter_or_leave() -> void:
 func _hurt_car(car: Car, much: float, by: int) -> void:
 	if not car.alive: return
 	car.hp -= much
+	if car.auto and much>1.0: car.fear = 7.0
 	if car.hp>0.0: return
 	car.alive = false
+	car.auto = false
 	if car.driver>=0:
 		var man := men[car.driver]
 		man.car = -1
@@ -892,6 +928,16 @@ func _drive(delta: float) -> void:
 		if car.driver==0:
 			gas = want.move.y
 			steer = want.move.x
+		elif car.auto:
+			var told := _steer_traffic(car,delta)
+			gas = told.x
+			steer = told.y
+		if car.shove.length()>0.2:
+			var push := car.shove*delta
+			var edge := car.pos+car.shove.normalized()*1.9+Vector3(0,0.6,0)
+			if world.solid(floori(edge.x),floori(edge.y),floori(edge.z)): car.shove = Vector3.ZERO
+			else: car.pos += push
+			car.shove = car.shove.move_toward(Vector3.ZERO,delta*14.0)
 		car.steer = lerpf(car.steer,steer,1.0-exp(-delta*8.0))
 		if absf(gas)>0.05:
 			var push := 15.0 if gas>0.0 else 20.0 if car.speed>0.0 else 9.0
@@ -922,6 +968,7 @@ func _drive(delta: float) -> void:
 						_hurt_car(car,absf(car.speed)*0.35,-1)
 						continue
 				stopped = true
+		if absf(car.speed)>1.5 and _hit_car(car,nose+move,ahead): move = Vector3.ZERO
 		if stopped:
 			if absf(car.speed)>5.0:
 				_hurt_car(car,absf(car.speed)*1.5,-1)
@@ -960,6 +1007,129 @@ func _drive(delta: float) -> void:
 					events.append({"kind":"crash","p":man.pos+Vector3(0,1,0)})
 
 # ---------------------------------------------------------------- things to find
+# Two cars never share a place: the one that is hit is pushed away, both are damaged.
+func _hit_car(car: Car, nose: Vector3, ahead: Vector3) -> bool:
+	for other in cars:
+		if other==car or absf(other.pos.y-car.pos.y)>1.4: continue
+		var local := (nose-other.pos).rotated(Vector3.UP,-other.yaw)
+		if absf(local.x)>1.6 or absf(local.z)>2.6: continue
+		# Driving away from it is always possible.
+		if (other.pos-car.pos).dot(ahead*car.speed)<=0.0: continue
+		var hard := absf(car.speed)
+		other.shove = ahead*car.speed*0.75
+		if hard>5.0:
+			_hurt_car(other,hard*3.0,car.driver)
+			_hurt_car(car,hard*1.2,-1)
+			events.append({"kind":"crash","p":nose+Vector3(0,0.8,0)})
+		car.speed *= -0.15
+		return true
+	return false
+
+func _crossing(node: Vector2i) -> Vector3:
+	return Vector3(World.EDGE+node.x*(World.STREET+World.LOT)+4.0,World.GROUND,World.EDGE+node.y*(World.STREET+World.LOT)+4.0)
+
+# Parked cars stand on one side of the road; the lane next to them runs close to the middle.
+func _lane(way: int) -> Vector3:
+	var h: Vector3 = HEADINGS[way]
+	return Vector3(-h.z,0,h.x)*(2.2 if way<2 else 0.3)
+
+func _free_way(from: Vector2i, way: int) -> bool:
+	var h: Vector3 = HEADINGS[way]
+	var to := from+Vector2i(int(h.x),int(h.z))
+	if to.x<0 or to.y<0 or to.x>World.LOTS or to.y>World.LOTS: return false
+	var at := _crossing(from)+_lane(way)
+	var side := Vector3(-h.z,0,h.x)
+	for step in range(5,27):
+		for off in [-0.8,0.8]:
+			var p := at+h*step+side*float(off)
+			if world.solid(floori(p.x),World.GROUND,floori(p.z)) or not world.solid(floori(p.x),World.GROUND-1,floori(p.z)): return false
+	return true
+
+func _start_traffic() -> void:
+	var tries := 0
+	var made := 0
+	while made<TRAFFIC and tries<80:
+		tries += 1
+		var from := Vector2i(dice.randi_range(0,World.LOTS),dice.randi_range(0,World.LOTS))
+		var way := dice.randi_range(0,3)
+		if not _free_way(from,way): continue
+		var h: Vector3 = HEADINGS[way]
+		var at := _crossing(from)+_lane(way)+h*15.0
+		if cars.any(func(c: Car) -> bool: return c.pos.distance_to(at)<(12.0 if c.auto else 3.0) and (c.auto or absf((c.pos-at).dot(_lane(way).normalized()))<1.7)): continue
+		var car := Car.new()
+		car.pos = at
+		car.yaw = -way*PI*0.5
+		car.way = way
+		car.node = from+Vector2i(int(h.x),int(h.z))
+		car.tone = cars.size()%6
+		car.auto = true
+		car.speed = 6.0
+		cars.append(car)
+		made += 1
+
+# Gas and steering of a car in the traffic.
+func _steer_traffic(car: Car, delta: float) -> Vector2:
+	car.fear = maxf(0.0,car.fear-delta)
+	var h: Vector3 = HEADINGS[car.way]
+	var middle := _crossing(car.node)
+	var along := (middle-car.pos).dot(h)
+	if not car.turning and along<5.6:
+		# The next street: any free one, back only if there is no other.
+		var list: Array[int] = []
+		for i in 4:
+			if i!=(car.way+2)%4 and _free_way(car.node,i): list.append(i)
+		if list.is_empty():
+			car.held += delta
+			if car.held>6.0: car.auto = false
+			return Vector2(-1.0 if car.speed>0.3 else 0.0,0)
+		car.way = list[dice.randi_range(0,list.size()-1)]
+		car.turning = true
+		h = HEADINGS[car.way]
+	var goal: Vector3
+	if car.turning:
+		goal = middle+_lane(car.way)+h*5.5
+		if (car.pos-middle).dot(h)>3.6:
+			car.turning = false
+			car.node += Vector2i(int(h.x),int(h.z))
+	else:
+		var from := middle+_lane(car.way)
+		goal = from+h*((car.pos-from).dot(h)+6.0)
+	var to := (goal-car.pos).rotated(Vector3.UP,-car.yaw)
+	var bend := atan2(to.x,-to.z)
+	var steer := clampf(bend*1.9,-1.0,1.0)
+	var pace := 5.0 if car.turning or absf(bend)>0.35 or along<10.0 else 9.0
+	if car.fear>0.0: pace = 6.0 if pace<6.0 else 14.0
+	# People, cars and rubble in the way.
+	var ahead := Vector3(-sin(car.yaw),0,-cos(car.yaw))
+	var room := 3.0+absf(car.speed)*0.75
+	car.look -= delta
+	var stop := car.blocked
+	if car.look<=0.0:
+		car.look = 0.12
+		stop = _way_blocked(car,ahead,room)
+		car.blocked = stop
+	car.held = 0.0 if absf(car.speed)>1.0 else car.held+delta
+	# Something that stays there: the car is given up, everybody may take it.
+	if car.held>14.0: car.auto = false
+	if stop: return Vector2(-1.0 if car.speed>0.3 else 0.0,steer)
+	return Vector2(1.0 if car.speed<pace-0.4 else -0.3 if car.speed>pace+0.8 else 0.06,steer)
+
+func _way_blocked(car: Car, ahead: Vector3, room: float) -> bool:
+	if car.fear<=0.0:
+		for man in men:
+			if man.alive and man.car<0 and _in_front(car,man.pos,room+1.0,1.5): return true
+	for other in cars:
+		if other!=car and _in_front(car,other.pos,room+2.6,1.9) and not (other.auto and other.speed>1.0 and Vector3(-sin(other.yaw),0,-cos(other.yaw)).dot(ahead)<-0.7): return true
+	for far in [3.0,4.0,5.0]:
+		var p: Vector3 = car.pos+ahead*float(far)
+		if world.solid(floori(p.x),floori(car.pos.y+0.1),floori(p.z)): return true
+	return false
+
+func _in_front(car: Car, p: Vector3, far: float, wide: float) -> bool:
+	if absf(p.y-car.pos.y)>2.5: return false
+	var local := (p-car.pos).rotated(Vector3.UP,-car.yaw)
+	return local.z<-1.0 and local.z>-far and absf(local.x)<wide
+
 func _open_chests() -> void:
 	if not me.alive: return
 	for chest in chests:
@@ -1075,12 +1245,16 @@ func _open_way(man: Fighter, way: Vector3) -> bool:
 	var p := man.pos+way*0.9
 	return world.room_for(p+Vector3(0,0.02,0),HALF,TALL) or world.room_for(Vector3(p.x,floorf(man.pos.y+0.02)+1.0,p.z),HALF,TALL)
 
+var struck := false
+func _peace() -> bool:
+	return elapsed<PEACE and not struck
+
 func _look_around(man: Fighter) -> void:
 	var best := -1
 	var near := lerpf(26.0,48.0,man.skill)
 	if man.foe>=0 and not men[man.foe].alive: man.foe = -1
 	for other in men:
-		if other==man or not other.alive: continue
+		if other==man or not other.alive or (other==me and _peace()): continue
 		var to := other.pos-man.pos
 		var far := to.length()
 		if other.id==man.foe: far *= 0.6
@@ -1097,13 +1271,15 @@ func _look_around(man: Fighter) -> void:
 # ---------------------------------------------------------------- the end
 func reward() -> Dictionary:
 	var coins := mini(6000,me.kills*180+broken+best_combo*15+(2500 if won else maxi(0,(BOTS+2-place))*45))
-	return {"coins":coins,"xp":mini(500,me.kills*22+(150 if won else maxi(0,BOTS+2-place)*5)),"chest":won,"pass_xp":mini(60,me.kills*4+(20 if won else 0))}
+	coins = roundi(coins*PAYS[level])
+	return {"coins":coins,"xp":mini(500,roundi((me.kills*22+(150 if won else maxi(0,BOTS+2-place)*5))*PAYS[level])),"chest":won,"pass_xp":mini(60,me.kills*4+(20 if won else 0))}
 
 func settle(data: Dictionary) -> Dictionary:
 	if running or settled or place<=0: return {}
 	settled = true
 	var got := reward()
 	data.city = clean(data.get("city",{}))
+	data.city.level = level
 	data.city.games = mini(1000000000,int(data.city.games)+1)
 	data.city.wins = mini(1000000000,int(data.city.wins)+int(won))
 	data.city.kills = maxi(int(data.city.kills),me.kills)
@@ -1115,9 +1291,10 @@ func settle(data: Dictionary) -> Dictionary:
 	return got
 
 static func clean(value: Variant) -> Dictionary:
-	var kept := {"games":0,"wins":0,"kills":0,"broken":0,"place":0}
+	var kept := {"games":0,"wins":0,"kills":0,"broken":0,"place":0,"level":1}
 	if value is Dictionary:
 		for key in kept:
-			var raw: Variant = value.get(key,0)
+			var raw: Variant = value.get(key,kept[key])
 			if (raw is int or raw is float) and is_finite(float(raw)): kept[key] = clampi(int(raw),0,1000000000)
+	kept.level = mini(kept.level,2)
 	return kept

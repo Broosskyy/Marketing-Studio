@@ -9,11 +9,11 @@ const GROUND := 3            # height of the streets
 const CHUNK := 16
 const AIR := 0
 enum { ROAD=1, LINE_Z, LINE_X, ZEBRA_Z, ZEBRA_X, PAVING, GRASS, EARTH, BRICK, BRICK_GREY, CONCRETE, PLASTER, PLASTER_BLUE,
-	WINDOW, WINDOW_LIT, STEEL, SHEET, WOOD, TILES, GRAVEL, TRUNK, LEAVES, CRATE, BARREL, SAND, ROCK, BUILT, POLE, LAMP }
+	WINDOW, WINDOW_LIT, STEEL, SHEET, WOOD, TILES, GRAVEL, TRUNK, LEAVES, CRATE, BARREL, SAND, ROCK, BUILT, NEON, VENT, POLE, LAMP }
 # How much damage a block takes, by material.
-const TOUGH := [0,120,120,120,120,120,110,70,60,90,95,140,75,75,8,8,220,110,45,90,90,60,10,30,18,60,1000000000,65,80,8]
+const TOUGH := [0,120,120,120,120,120,110,70,60,90,95,140,75,75,8,8,220,110,45,90,90,60,10,30,18,60,1000000000,65,20,70,80,8]
 # Material gained when the player breaks one.
-const YIELD := [0,1,1,1,1,1,1,1,1,2,2,3,2,2,1,1,4,3,2,2,1,3,1,4,0,1,0,1,3,1]
+const YIELD := [0,1,1,1,1,1,1,1,1,2,2,3,2,2,1,1,4,3,2,2,1,3,1,4,0,1,0,1,2,3,3,1]
 const EDGE := 6
 const STREET := 8
 const LOT := 23
@@ -208,6 +208,7 @@ func _lot(what: String, x: int, z: int, n: int) -> void:
 		"shop":
 			_house(x+1,z+3,n-2,n-6,1,PLASTER,2)
 			_box(x+2,GROUND+3,z+1,n-4,1,2,SHEET)
+			_box(x+5,GROUND+4,z+2,n-10,2,1,NEON)
 			for i in 4: _box(x+4+i*3,GROUND,z+8,1,2,4,[CRATE,WOOD][i%2])
 		"hall":
 			_shell(x+1,z+1,n-2,n-2,7,SHEET)
@@ -320,7 +321,10 @@ func _house(x: int, z: int, w: int, d: int, floors: int, wall: int, window_step:
 		put(x,roof,z+i,wall)
 		put(x+w-1,roof,z+i,wall)
 	if floors>=3:
-		_box(x+w-4,roof,z+d-4,2,1,2,STEEL)
+		_box(x+w-4,roof,z+d-4,2,1,2,VENT)
+		if w>10: _box(x+w-7,roof,z+d-4,2,1,2,VENT)
+		# A sign down the front, one block out of the wall.
+		_box(x+w-2,GROUND+4,z-1,1,floors*4-7,1,NEON)
 		_box(x+2,roof,z+d-4,1,2,1,STEEL)
 	chests.append(Vector3(x+w/2+0.5,roof,z+d/2+0.5))
 	var inside := GROUND+4*(floors/2)

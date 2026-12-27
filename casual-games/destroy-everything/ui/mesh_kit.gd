@@ -172,7 +172,7 @@ func box(at: Vector3, size: Vector3, tone: Color, turn := Vector3.ZERO, cut := -
 				s[v] = corner[1]
 				ring.append(near.call(s,axis))
 			faces.append(ring)
-		for a in [-1.0,1.0]:
+		for a in ([-1.0,1.0] if c>0.0 else []):
 			for b in [-1.0,1.0]:
 				var low := Vector3.ZERO
 				low[axis] = -1.0
@@ -181,7 +181,7 @@ func box(at: Vector3, size: Vector3, tone: Color, turn := Vector3.ZERO, cut := -
 				var high := low
 				high[axis] = 1.0
 				faces.append([near.call(low,u),near.call(high,u),near.call(high,v),near.call(low,v)])
-	for x in [-1.0,1.0]:
+	for x in ([-1.0,1.0] if c>0.0 else []):
 		for y in [-1.0,1.0]:
 			for z in [-1.0,1.0]:
 				var s := Vector3(x,y,z)

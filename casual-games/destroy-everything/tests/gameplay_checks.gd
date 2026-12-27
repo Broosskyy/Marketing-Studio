@@ -5922,7 +5922,7 @@ func _check_city(game) -> void:
 	f.harm(f.me,1e6,2,false,f.me.pos)
 	_city_steps(f,1)
 	check(not f.won and f.place==5 and f.men[2].kills==1,"City: who falls gets the place that is left (%d)" % f.place)
-	check(City.clean({"wins":"x","kills":NAN,"place":-4,"games":7.0,"other":1})=={"games":7,"wins":0,"kills":0,"broken":0,"place":0} and City.clean(null).games==0,"City: a broken entry in the save becomes a clean one")
+	check(City.clean({"wins":"x","kills":NAN,"place":-4,"games":7.0,"other":1})=={"games":7,"wins":0,"kills":0,"broken":0,"place":0,"level":1} and City.clean(null).games==0,"City: a broken entry in the save becomes a clean one")
 	# Whole matches run to their end, with computer fighters that move and hit each other.
 	for number in [11,12]:
 		f = City.new()
@@ -5937,11 +5937,77 @@ func _check_city(game) -> void:
 			f.tick(0.05)
 		check(moved>=9 and not f.running and f.elapsed<300.0,"City: match %d comes to an end (%d of 14 moved, %d s, place %d)" % [number,moved,int(f.elapsed),f.place])
 
+	# Traffic: drives by itself on the road, can be taken, cars hit each other.
+	f = City.new()
+	f.start(42)
+	for man in f.men:
+		man.hp = 1e9
+		man.pos = Vector3(3,3,3)
+	var driving: Array = f.cars.filter(func(c): return c.auto)
+	var starts: Array = driving.map(func(c): return c.pos)
+	var way_long := 0.0
+	var off_road := 0
+	for i in 600:
+		f.events.clear()
+		f._drive(0.05)
+		for k in driving.size():
+			way_long += driving[k].pos.distance_to(starts[k])
+			starts[k] = driving[k].pos
+			if driving[k].auto and not f.world.kind(floori(driving[k].pos.x),2,floori(driving[k].pos.z)) in [1,2,3,4,5]: off_road += 1
+	check(driving.size()>=5 and way_long>400.0 and off_road==0,"City: the traffic drives by itself and stays on the road (%d cars, %d m, %d steps beside it)" % [driving.size(),int(way_long),off_road])
+	var taxi = driving[0]
+	taxi.speed = 0.0
+	f.me.pos = taxi.pos+Vector3(1.5,0,0)
+	for c in f.cars:
+		if c!=taxi: c.pos = Vector3(120,3,3)
+	f._enter_or_leave()
+	check(f.me.car==f.cars.find(taxi) and not taxi.auto and taxi.driver==0,"City: a car of the traffic can be taken")
+	taxi.pos = Vector3(41,3,100)
+	taxi.yaw = 0.0
+	var hit_one = f.cars[0] if f.cars[0]!=taxi else f.cars[1]
+	hit_one.auto = false
+	hit_one.speed = 0.0
+	hit_one.pos = Vector3(41,3,90)
+	hit_one.yaw = 0.0
+	f.want.move = Vector2(0,1)
+	var hp_was: float = hit_one.hp
+	for i in 60: f._drive(0.05)
+	check(hit_one.hp<hp_was and hit_one.pos.z<89.0 and taxi.pos.z-hit_one.pos.z>3.4,"City: a car pushes the other one away and never drives through it (%.1f m apart)" % (taxi.pos.z-hit_one.pos.z))
+	# A fair start: nobody next to you, and nobody attacks you in the first seconds.
+	var closest := INF
+	var least := INF
+	for number in 8:
+		f = City.new()
+		f.start(number*11+27)
+		for man in f.men.slice(1): closest = minf(closest,man.pos.distance_to(f.me.pos))
+		while f.elapsed<5.5: f.tick(0.05)
+		least = minf(least,f.me.hp)
+	check(closest>18.0 and least>55.0,"City: a fair start (nearest %.0f m, at least %d health after 5 s)" % [closest,int(least)])
+	# Levels and daytime.
+	var hits: Array = []
+	var pays: Array = []
+	for step in 3:
+		f = City.new()
+		f.level = step
+		f.start(5)
+		f.harm(f.me,40.0,1,false,Vector3.ZERO)
+		hits.append(100.0-f.me.hp)
+		f.me.kills = 5
+		f.place = 3
+		pays.append(f.reward().coins)
+	check(hits[0]<hits[1] and hits[1]<hits[2] and pays[0]<pays[1] and pays[1]<pays[2],"City: a harder level hits harder and pays more (%s, %s)" % [hits,pays])
+	check(City.clean({"level":9}).level==2 and City.clean({}).level==1,"City: the level in the save stays between easy and hard")
+	var seen_hours := {}
+	for number in 40: seen_hours[City.hour_of(number)] = true
+	check(seen_hours.size()==3,"City: day, evening and night all appear")
+
 	# --- the screen
 	game.data.look_speed = 1
 	game.city_button.pressed.emit()
 	var v = game.city_view
 	check(v.visible and not game.menu_layer.visible and v.sheet.visible and v.play_button.text in ["PLAY","SPIELEN"],"City: opens from the menu with one page: what it is, how it is steered, play")
+	v.level_button.pressed.emit()
+	check(v.fight.level==2 and "1" in v.level_button.text,"City: the level is chosen on the first page")
 	v.tested_seed = 4
 	v.start_match()
 	var waited := 0
@@ -6005,7 +6071,7 @@ func _check_city(game) -> void:
 	var coins := int(game.data.coins)
 	for man in v.fight.men.slice(1): man.alive = false
 	for i in 3: await process_frame
-	check(v.page==v.Page.END and v.reward_line!="" and int(game.data.coins)>coins and int(game.data.city.wins)>=1,"City: the end shows the reward, and it is stored")
+	check(v.page==v.Page.END and v.reward_line!="" and int(game.data.coins)>coins and int(game.data.city.wins)>=1 and int(game.data.city.level)==2,"City: the end shows the reward, and it is stored")
 	v.back_step()
 	check(not v.visible and v.picture==null and game.menu_layer.visible,"City: closing goes back to the menu and frees the picture")
 	game.city_button.pressed.emit()
