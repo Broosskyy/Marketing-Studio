@@ -333,7 +333,11 @@ if menu:
         while copy is None and y > 0.45:
             tap(0.5, y, 1.2); image = picture(None); copy = wide_button(image, 0.03, 0.25); y -= 0.03
             # Another page of the settings opened (its switches are gone): back, and on with the button above.
-            if copy is None and blue_button(image, 0.05, 0.35, 0.75) is None: shell("input keyevent 4"); time.sleep(1.5); tap(gear[0], gear[1], 2.0)
+            if copy is None and blue_button(image, 0.05, 0.35, 0.75) is None:
+                shell("input keyevent 4"); time.sleep(1.5)
+                # The tap had closed the settings (Done), so "back" left the game: open it again.
+                if not in_front(): start(); time.sleep(3)
+                tap(gear[0], gear[1], 2.0)
         if copy:
             tap(0.5, copy, 2.5); y = copy + 0.38
             # The game must also say so: it reads the clipboard back before it answers.
