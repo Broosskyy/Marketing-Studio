@@ -29,22 +29,23 @@ func _ordnen() -> void:
 	if not knopf.size(): return
 	var s := size; var r := minf(1.0, s.x / 720); var R := 84.0 * r; mini.gr = (118 if s.y > s.x else 88) * r; mini.position = Vector2(20, 24); mini.size = Vector2.ONE * mini.gr * 2
 	for q: Array in [["sprung", Vector2(-1.25, -1.35), 1.0], ["feuer", Vector2(-3.05, -1.0), 0.72], ["nutzen", Vector2(-1.1, -3.4), 0.86], ["hupe", Vector2(-3.0, -2.95), 0.6], ["pause", Vector2(-0.8, 0), 0.6]]: var b: Rund = knopf[q[0]]; b.r = R * q[2]; b.mitte = Vector2(s.x, s.y) + q[1] * R if q[0] != "pause" else Vector2(s.x - 70 * r, 76 * r); b.queue_redraw()
-	texte.links.position = Vector2(mini.gr * 2 + 40, 30); texte.alarm.position = Vector2(mini.gr * 2 + 40, 124); texte.ziel.position = Vector2(mini.gr * 2 + 40, 164); texte.strasse.position = Vector2(20, mini.gr * 2 + 34); texte.strasse.custom_minimum_size.x = mini.gr * 2; texte.toast.size.x = minf(560, s.x - 60); texte.toast.position = Vector2((s.x - texte.toast.size.x) / 2, s.y * 0.26); texte.hilfe.position = Vector2(24, s.y - 58); texte.recht.position = Vector2(24, s.y - 26)
+	texte.links.position = Vector2(mini.gr * 2 + 40, 30); texte.alarm.position = Vector2(mini.gr * 2 + 40, 132); texte.ziel.position = Vector2(mini.gr * 2 + 40, 172); texte.strasse.position = Vector2(20, mini.gr * 2 + 34); texte.strasse.custom_minimum_size.x = mini.gr * 2; texte.toast.size.x = minf(560, s.x - 60); texte.toast.position = Vector2((s.x - texte.toast.size.x) / 2, s.y * 0.26); texte.hilfe.position = Vector2(24, s.y - 58); texte.recht.position = Vector2(24, s.y - 26)
 func toast(t: String) -> void: if texte.has("toast"): texte.toast.text = t; texte.toast.visible = true; hinweis = 2.4
 func strasse(t: String) -> void: if texte.has("strasse"): texte.strasse.text = t
 func zeige() -> void:
 	if not knopf.size(): return
-	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen" % spiel.bananen; texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
+	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen  ·  Level %d" % [spiel.bananen, spiel.stufe_xp()]; texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
 	if spiel.ziel != null: var d: float = spiel.ziel.distance_to(spiel._p()); texte.ziel.text = ("%.1f km" % (d / 1000)).replace(".", ",") if d > 950 else "%d m" % d
 	else: texte.ziel.text = ""
-	var tat: String = spiel.tat(); knopf.nutzen.visible = tat != "" and not menu; knopf.nutzen.setze(tat); knopf.nutzen.farbe = Color("#ffb80a") if tat == "Start" else Color("#f6efe4"); knopf.sprung.setze("Gas" if a else "Springen"); knopf.feuer.setze("Bremse" if a else {"faust": "Tanzen", "hammer": "Schlag", "bauen": "Setzen"}.get(spiel.kampf.hand, "Feuer")); anzeige.queue_redraw(); knopf.hupe.visible = touch and a != null and not menu; texte.hilfe.text = hilfe(a)
+	var tat: String = spiel.tat(); knopf.nutzen.visible = tat != "" and not menu; knopf.nutzen.setze(tat); knopf.nutzen.farbe = Color("#ffb80a") if tat == "Start" else Color("#f6efe4"); knopf.hupe.setze("Abwurf" if a and a.fly else "Hupe"); knopf.sprung.setze(("Hoch" if a.art == "heli" else "Gas") if a else ("Gleiter" if spiel.me.y > 3 else "Springen")); knopf.feuer.setze(("Runter" if a.art == "heli" else "Bremse") if a else {"faust": "Tanzen", "hammer": "Schlag", "klinge": "Schlag", "kraft": "Laden", "fern": "Zielen", "bauen": "Setzen"}.get(spiel.kampf.hand, "Feuer")); anzeige.queue_redraw(); knopf.hupe.visible = touch and a != null and not menu; texte.hilfe.text = hilfe(a)
 	for k: String in ["sprung", "feuer"]: knopf[k].visible = touch and not menu
 	bremse = Input.is_key_pressed(KEY_SPACE) or touch and a != null and knopf.feuer.finger != LEER and (a.fly or knopf.sprung.finger != LEER)
 func hilfe(a: Auto) -> String:
 	var m := "Maus schauen" if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else "Maus gedrückt ziehen: umsehen"
+	if a and a.art == "heli": return "Leertaste hoch  ·  C runter  ·  W A S D fliegen  ·  F Kokosnuss abwerfen  ·  E abspringen  ·  %s" % m
 	if a and a.fly: return "W Gas und steigen  ·  S sinken  ·  A D lenken  ·  Leertaste bremsen  ·  E abspringen  ·  %s" % m
 	if a: return "W Gas  ·  S Bremse/rückwärts  ·  A D lenken  ·  Leertaste Drift  ·  F Hupe  ·  E aussteigen  ·  %s" % m
-	return "WASD laufen  ·  %s  ·  Leertaste springen  ·  E benutzen  ·  1-6 Waffen  ·  R laden  ·  Q bauen  ·  M Karte" % m
+	return "WASD laufen  ·  %s  ·  Leertaste springen  ·  E benutzen  ·  1-0 Waffen  ·  R laden  ·  Q bauen  ·  M Karte" % m
 func eingabe() -> Vector2:
 	if menu or gross: return Vector2.ZERO
 	var v := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
@@ -59,6 +60,8 @@ func _knueppel() -> Vector2: # Tote Zone in der Mitte, danach sanft ansteigend
 func fahren() -> Vector3: # x lenken, y Gas (minus = Bremse/rueckwaerts), z steigen
 	var i := eingabe()
 	if menu or gross: return Vector3.ZERO
+	if spiel.auto and spiel.auto.art == "heli": # eigene Tasten fuer hoch und runter
+		var h := float(knopf.sprung.finger != LEER) - float(knopf.feuer.finger != LEER) if touch else float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_C)); return Vector3(i.x, h, -i.y)
 	if not touch: return Vector3(i.x, -i.y, -i.y)
 	var g := float(knopf.sprung.finger != LEER) - float(knopf.feuer.finger != LEER)
 	if g == 0 and absf(i.y) > 0.55: g = -i.y # Wer nur das Steuerkreuz nutzt, faehrt auch
@@ -109,10 +112,11 @@ func _input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_E: spiel.benutzen()
 			KEY_SPACE: spiel.springen()
-			KEY_F: spiel.feuer()
+			KEY_F: spiel.feuer(); spiel.kampf.druck(false)
 			KEY_M: karte_auf()
 			KEY_R: spiel.kampf.nachladen()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6: spiel.kampf.nimm(Kampf.REIHE[e.keycode - KEY_1])
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: spiel.kampf.nimm(Kampf.REIHE[e.keycode - KEY_1])
+			KEY_0: spiel.kampf.nimm("bauen")
 			KEY_Q: spiel.kampf.nimm("bauen")
 			KEY_ESCAPE: menue()
 func _finger_da(id: int, p: Vector2) -> void:
@@ -185,12 +189,14 @@ class Anzeige extends Control: # Leben, Waffen, Fadenkreuz, Einsatztext
 	func waffen() -> Array: return Kampf.REIHE.filter(func(w: String) -> bool: return ui.spiel.kampf.hat.has(w))
 	func platz(i: int, n: int) -> Rect2: # hochkant links untereinander, sonst unten in der Mitte
 		if size.y > size.x: return Rect2(20, 360 + i * (F + 8), F, F)
-		return Rect2(size.x / 2 - n * (F + 8) / 2 + i * (F + 8), size.y - F - (18.0 if ui.touch else 74.0), F, F)
+		var g := minf(F, (size.x - (600.0 if ui.touch else 40.0)) / n - 6); return Rect2(size.x / 2 - n * (g + 6) / 2 + i * (g + 6), size.y - g - (18.0 if ui.touch else 74.0), g, g)
 	func tippe(p: Vector2) -> bool:
+		if ui.spiel.aufgabe.dialog.size() and feld().has_point(p): ui.spiel.aufgabe.klick(); return true
 		if ui.spiel.auto or not ui.spiel.spielt: return false
 		var l := waffen()
 		for i in l.size(): if platz(i, l.size()).grow(3).has_point(p): ui.spiel.kampf.nimm(l[i]); return true
 		return false
+	func feld() -> Rect2: var b := minf(size.x - 40, 760); return Rect2((size.x - b) / 2, size.y * (0.5 if size.y > size.x else 0.56), b, 150)
 	func weiter(d: int) -> void: var l := waffen(); ui.spiel.kampf.nimm(l[posmod(l.find(ui.spiel.kampf.hand) + d, l.size())])
 	func mitte(t: String, y: float, g: int, c: Color, f: Font = null) -> void:
 		f = f if f else get_theme_default_font(); var w := f.get_string_size(t, 0, -1, g).x
@@ -202,6 +208,12 @@ class Anzeige extends Control: # Leben, Waffen, Fadenkreuz, Einsatztext
 		if ui.menu or ui.gross: return
 		var x := ui.mini.gr * 2 + 40; var b := minf(300, size.x - x - 170) # Leben gruen, Schild blau
 		for q: Array in [[86.0, k.leben, Color("#5ad04a")], [106.0, k.schild, Color("#3fa4ff")]]: draw_rect(Rect2(x, q[0], b, 14), Color(0, 0, 0, 0.5)); draw_rect(Rect2(x, q[0], b * q[1] / 100, 14), q[2] if q[1] > 30 or q[0] > 90 else Color("#ff4a3a"))
+		var st: int = s.stufe_xp(); var xa := 60.0 * (st - 1) * (st - 1); draw_rect(Rect2(x, 124, b, 5), Color(0, 0, 0, 0.5)); draw_rect(Rect2(x, 124, b * clampf((s.xp - xa) / (60.0 * st * st - xa), 0, 1), 5), Bau.GELB)
+		var bo: Dictionary = s.keller.titan
+		if bo.size(): var bb := minf(620, size.x - 60); var by := 330.0 if hoch else 60.0; draw_rect(Rect2((size.x - bb) / 2 - 3, by - 3, bb + 6, 26), Color(0, 0, 0, 0.7)); draw_rect(Rect2((size.x - bb) / 2, by, bb * maxf(0, bo.hp / bo.max), 20), Color("#ff3a1a")); mitte("BASSTITAN", by - 12, 26, Color.WHITE, ui.schrift)
+		elif s.aufgabe.text() and not s.einsatz.an: mitte(s.aufgabe.text(), 330 if hoch else 44, 24, Color("#ffd98a"))
+		if s.aufgabe.dialog.size():
+			var D: Dictionary = s.aufgabe.dialog; var r := feld(); draw_style_box(Oberflaeche.kasten(Color(0.06, 0.035, 0.05, 0.93), 18), r); draw_rect(Rect2(r.position + Vector2(18, 0), Vector2(90, 5)), Bau.GELB); draw_string(ui.schrift, r.position + Vector2(24, 40), D.n, 0, -1, 26, Bau.GELB); draw_multiline_string(f, r.position + Vector2(24, 76), D.z[D.i], 0, r.size.x - 48, 24, 3); var wt := "Tippen" if ui.touch else "E weiter"; draw_string(f, r.end - Vector2(120, 16), wt, 0, -1, 18, Color(1, 1, 1, 0.6))
 		if s.einsatz.an: mitte(s.einsatz.text, 330 if hoch else 44, 28, Color.WHITE)
 		elif s.einsatz.nahe: var e: Dictionary = Einsatz.ORTE[s.einsatz.nahe]; mitte(e.n, size.y * 0.27, 46, Bau.GELB, ui.schrift); mitte(e.text, size.y * 0.27 + 40, 23, Color.WHITE); mitte("%d Bananen Belohnung%s" % [e.lohn, "" if ui.touch else "  ·  E starten"], size.y * 0.27 + 74, 21, Color(1, 1, 1, 0.8))
 		if gross[2] > 0: gross[2] -= dt; var a := clampf(gross[2] * 1.5, 0, 1); mitte(gross[0], size.y * 0.36, 84, Color(1, 0.72, 0.04, a), ui.schrift); mitte(gross[1], size.y * 0.36 + 46, 28, Color(1, 1, 1, a))
@@ -213,9 +225,9 @@ class Anzeige extends Control: # Leben, Waffen, Fadenkreuz, Einsatztext
 		if s.auto or s.mit: return
 		var l := waffen()
 		for i in l.size():
-			var r := platz(i, l.size()); var an: bool = l[i] == k.hand; draw_rect(r, Color(1, 0.72, 0.04, 0.92) if an else Color(0.08, 0.05, 0.08, 0.66)); draw_rect(r, Color(1, 1, 1, 0.55 if an else 0.2), false, 2); var t: String = Kampf.W[l[i]].sym; var g := 17; var w := f.get_string_size(t, 0, -1, g).x; draw_string(f, r.position + Vector2((F - w) / 2, F / 2 + (6 if l[i] == "faust" or l[i] == "hammer" else -2)), t, 0, -1, g, Color("#1d1a20") if an else Color.WHITE)
-			var u: String = str(k.mag[l[i]]) if k.mag.has(l[i]) else str(k.stoff) if l[i] == "bauen" else ""; w = f.get_string_size(u, 0, -1, 20).x; draw_string(f, r.position + Vector2((F - w) / 2, F - 12), u, 0, -1, 20, Color("#1d1a20") if an else Bau.GELB)
-			if not ui.touch: draw_string(f, r.position + Vector2(5, 16), str(Kampf.REIHE.find(l[i]) + 1), 0, -1, 14, Color(1, 1, 1, 0.7) if not an else Color("#1d1a20"))
+			var r := platz(i, l.size()); var an: bool = l[i] == k.hand; draw_rect(r, Color(1, 0.72, 0.04, 0.92) if an else Color(0.08, 0.05, 0.08, 0.66)); draw_rect(r, Color(1, 1, 1, 0.55 if an else 0.2), false, 2); var t: String = Kampf.W[l[i]].sym; var g := 17 if r.size.x > 66 else 13; var w := f.get_string_size(t, 0, -1, g).x; draw_string(f, r.position + Vector2((r.size.x - w) / 2, r.size.x / 2 + (6 if l[i] == "faust" or l[i] == "hammer" else -2)), t, 0, -1, g, Color("#1d1a20") if an else Color.WHITE)
+			var u: String = str(k.mag[l[i]]) if k.mag.has(l[i]) else str(k.stoff) if l[i] == "bauen" else ""; w = f.get_string_size(u, 0, -1, 20).x; draw_string(f, r.position + Vector2((r.size.x - w) / 2, r.size.x - 12), u, 0, -1, 20, Color("#1d1a20") if an else Bau.GELB)
+			if not ui.touch: draw_string(f, r.position + Vector2(5, 16), str((Kampf.REIHE.find(l[i]) + 1) % 10), 0, -1, 14, Color(1, 1, 1, 0.7) if not an else Color("#1d1a20"))
 		if k.bewaffnet():
 			var m := size / 2; var w := 7 + k.kreuz * 16
 			if k.schiesst(): for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: draw_line(m + d * w, m + d * (w + 11), Color(0, 0, 0, 0.6), 5); draw_line(m + d * w, m + d * (w + 11), Color.WHITE, 2.5)
@@ -251,6 +263,7 @@ class MiniKarte extends Control:
 		for c: Auto in s.polizei: draw_circle(rein.call(dr.call(c.pos())), 7, Color("#4aa8ff"))
 		draw_circle(rein.call(dr.call(Vector2(0, 20))), 8, Bau.GELB)
 		for g: Dictionary in s.kampf.gegner: if Vector2(g.x, g.z).distance_to(p) * z < gr: draw_circle(dr.call(Vector2(g.x, g.z)), 5, Color("#ff3a3a"))
+		for id: String in Aufgabe.WER: var ao: Vector2 = dr.call(Aufgabe.WER[id].p); if ao.distance_to(m) < gr - 8: draw_circle(ao, 6, Color("#ffe07a")); draw_circle(ao, 2.5, Color("#3a1a06"))
 		if s.einsatz.an == "": for id: String in Einsatz.ORTE: var eo: Vector2 = dr.call(Einsatz.ORTE[id].ort); if eo.distance_to(m) < gr - 8: draw_circle(eo, 7, Color("#38d6ff"))
 		if s.einsatz.an == "royale": draw_arc(dr.call(s.einsatz.kreis.c), s.einsatz.kreis.r * z, 0, TAU, 64, Color("#ff5a3a"), 3)
 		draw_circle(dr.call(s.bahn.mitte()), 7, Color.WHITE) if dr.call(s.bahn.mitte()).distance_to(m) < gr - 8 else null; if s.ziel != null: draw_circle(rein.call(dr.call(s.ziel)), 8, Color("#ff2f4a"))

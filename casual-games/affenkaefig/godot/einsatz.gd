@@ -5,11 +5,11 @@ const ORTE := {
 	"royale": {n = "Letzter Affe", ort = Vector2(-250, -160), text = "Absprung über dem Flugplatz: Beute sammeln, bauen, als Letzter stehen", lohn = 250},
 	"block": {n = "Blocknacht", ort = Vector2(118, 66), text = "Campingplatz bei Nacht: Bau dir eine Festung und halte drei Wellen durch", lohn = 180},
 	"fahrt": {n = "Drop-Fahrt", ort = Vector2(-1420, -655), text = "Bring den DJ vom Bahnhof zum Festival, bevor der Drop kommt", lohn = 120}}
-var s: Node; var an := ""; var phase := 0; var zeit := 0.0; var text := ""; var nahe := ""; var saeulen := {}; var P0 := Vector2.ZERO; var fort := 0.0; var welle := 0; var kreis := {c = Vector2.ZERO, r = 0.0, zr = 0.0}; var sturm: MeshInstance3D; var box: Node3D; var wagen: Auto; var uebrig := 0; var platz := 0; var stat := 0.0
+var s: Node; var an := ""; var phase := 0; var zeit := 0.0; var text := ""; var nahe := ""; var saeulen := {}; var P0 := Vector2.ZERO; var fort := 0.0; var welle := 0; var kreis := {c = Vector2.ZERO, r = 0.0, zr = 0.0}; var sturm: MeshInstance3D; var box: Node3D; var wagen: Auto; var uebrig := 0; var platz := 0; var stat := 0.0; var merk := {}
 func _init(spiel: Node) -> void:
 	s = spiel
 	for id: String in ORTE:
-		var o: Vector2 = ORTE[id].ort; var m := Bau.effekt(Bau.rohr(2.2, 2.2, 26), "saeule"); (m.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-3, 0, -3), Vector3(6, 26, 6)); m.set_instance_shader_parameter("k", 1.0); m.position = Vector3(o.x, Geo.ground(o.x, o.y), o.y); add_child(m); var l := Bau.schild(ORTE[id].n, 3.4, Color("#1b1b20")); l.position = Vector3(0, 3.4, 0); m.add_child(l); saeulen[id] = [m, l]
+		var o: Vector2 = ORTE[id].ort; var m := Bau.effekt(Bau.rohr(1.1, 1.1, 14), "saeule"); (m.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 14, 4)); m.set_instance_shader_parameter("k", 1.0); m.position = Vector3(o.x, Geo.ground(o.x, o.y), o.y); add_child(m); var l := Bau.schild(ORTE[id].n, 3.4, Color("#1b1b20")); l.position = Vector3(0, 3.4, 0); m.add_child(l); saeulen[id] = [m, l]
 	var r := CylinderMesh.new(); r.top_radius = 1; r.bottom_radius = 1; r.height = 1; r.radial_segments = 64; r.rings = 0; r.cap_top = false; r.cap_bottom = false; sturm = MeshInstance3D.new(); sturm.mesh = r; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sturm.gdshader"); sturm.material_override = sm; sturm.visible = false; sturm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sturm)
 func starte(id: String) -> void:
 	s.kampf.raeume(); s.bau.leeren(); an = id; phase = 0; zeit = 0; fort = 0; welle = 0; stat = 0; s.kampf.leben = 100; s.kampf.schild = 0; s.kampf.abschuesse = 0; s.alarm = 0; s._ruhe(); s.setz_ziel(null); s.ton.fx("drop"); s.kampf.muni = maxi(s.kampf.muni, 60); P0 = ORTE[id].ort
@@ -21,7 +21,7 @@ func starte(id: String) -> void:
 			for x: float in [-1484, -1462, -1436, -1410, -1384]: s.bau.setze({t = "block", z = Bauen.zelle(x, -684.0 - fmod(absf(x), 7.0)), e = 0, d = 0, k = "b%d" % int(x)})
 			_kasten(Vector2(-1375, -690)); s.ui.gross_text("BASSBOMBE", "Schalte die Taktik-Crew aus")
 		"royale":
-			kreis = {c = Vector2(-150, 60), r = 260.0, zr = 150.0}; sturm.visible = true; uebrig = 19; s.kampf.hat = {"faust": true, "hammer": true, "bauen": true}; s.kampf.nimm("hammer"); s.kampf.stoff = 30; s.hin(-150, -40, 0); s.me.y = 150.0; s.me.vy = 0
+			kreis = {c = Vector2(-150, 60), r = 260.0, zr = 150.0}; sturm.visible = true; uebrig = 19; merk = s.kampf.hat; s.kampf.hat = {"faust": true, "hammer": true, "bauen": true}; s.kampf.nimm("hammer"); s.kampf.stoff = 30; s.hin(-150, -40, 0); s.me.y = 150.0; s.me.vy = 0
 			for i in 22: var p := _frei(kreis.c, 20, 235); s.kampf.kiste(p.x, p.y)
 			for i in 9: var p := _frei(kreis.c, 60, 230); _royal(p)
 			s.ui.gross_text("LETZTER AFFE", "Lande bei einer Kiste und hol dir Waffen")
@@ -43,8 +43,8 @@ func _bass() -> void: for y: Array in [[0.55, "17171b"], [1.65, "17171b"]]: Karo
 func ende(gut: bool, grund := "") -> void:
 	var id := an; an = ""; text = ""; s.kampf.raeume(); sturm.visible = false; s.alarm = 0; s._ruhe(); s.setz_ziel(null)
 	if box: box.queue_free(); box = null
-	if id == "royale": for w: String in ["blaster"]: s.kampf.hat[w] = true
-	if gut: var l: int = ORTE[id].lohn; s.bananen += l; s.gesamt += l; s.sichern(); s.ton.fx("super"); s.ui.gross_text("GESCHAFFT", "+%d Bananen" % l)
+	if id == "royale": merk.merge(s.kampf.hat); s.kampf.hat = merk
+	if gut: var l: int = ORTE[id].lohn; s.bananen += l; s.gesamt += l; s.erfahrung(l); s.sichern(); s.ton.fx("super"); s.ui.gross_text("GESCHAFFT", "+%d Bananen" % l)
 	else: s.ton.fx("hurt"); s.ui.gross_text("VORBEI", grund if grund else "Nochmal an der Lichtsäule")
 static func mmss(t: float) -> String: return "%d:%02d" % [int(maxf(0, t)) / 60, int(maxf(0, t)) % 60]
 func tick(dt: float) -> void:

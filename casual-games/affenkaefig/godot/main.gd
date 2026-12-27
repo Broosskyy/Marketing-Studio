@@ -9,7 +9,7 @@ var me := {x = 0.0, y = 0.0, z = 0.0, vx = 0.0, vy = 0.0, vz = 0.0, a = 0.0, ph 
 var auto: Auto; var autos: Array[Auto] = []; var verkehr: Array[Auto] = []; var polizei: Array[Auto] = []; var leute: Array[Dictionary] = []; var spots := {}
 var blick := Vector2(0, 0.28); var ruhe := 9.0; var alarm := 0.0; var gefasst := 0.0; var beat := 0.0; var nah: Auto; var takt := 0.0; var strasse := 0.0; var karteT := 0.0; var pfadT := 0.0; var stoss := 0.0; var beben := 0.0; var gleiten := 0.0
 var ziel = null; var pfad := PackedVector2Array(); var auge := Vector3.INF; var kd := 6.0; var hoch := 0.0
-var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var stand_h := 0.0; var schulter := 0.0
+var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var gleit := false; var xp := 0; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0
 var bananen := 0; var gesamt := 0; var fruechte: Array[Dictionary] = []; var stand := ConfigFile.new(); var look := "classic"; var fps := 60.0; var fpsT := 0.0; var skala := 1.0
 
 func _ready() -> void:
@@ -18,15 +18,15 @@ func _ready() -> void:
 	else: for s in OS.get_cmdline_user_args(): q += s + "&"
 	for s in q.split("&", false): var p := s.split("="); probe[p[0]] = p[1] if p.size() > 1 else "1"
 	if probe.has("bild"): RenderingServer.render_loop_enabled = false # Pruefbild ohne Grafikkarte: nur die letzten Bilder zeichnen (braucht --fixed-fps)
-	stand.load("user://stand.cfg"); look = stand.get_value("s", "look", "classic"); bananen = stand.get_value("s", "bananen", 0)
+	stand.load("user://stand.cfg"); look = stand.get_value("s", "look", "classic"); bananen = stand.get_value("s", "bananen", 0); xp = stand.get_value("s", "xp", 0)
 	var handy := DisplayServer.is_touchscreen_available(); stufe = int(probe.get("q", stand.get_value("s", "stufe", 1 if handy else 2)))
 	_schatten(); add_child(ton); ui = Oberflaeche.new(); ui.spiel = self; var ebene := CanvasLayer.new(); add_child(ebene); ebene.add_child(ui); ui.lade(0.02, "Höhen von Mendig …")
 	cam.fov = 58; cam.near = 0.25; cam.far = 9000; add_child(cam); await _pause(); Bau.load_all(); Bau.stoff("ding"); Geo.load_height(); ui.lade(0.25, "13.535 Häuser …"); await _pause(); Geo.load_houses(); ui.lade(0.45, "Straßennetz …"); await _pause(); Geo.load_roads(); ui.lade(0.6, "145.804 Bäume …"); await _pause()
 	himmel = Himmel.new(stufe); add_child(himmel); stadt.stufe = stufe; stadt.lampen_mat = Bau.stoff("ding"); add_child(stadt); stadt.setup(Bau.D); stadt.gebaut.connect(func(k: Vector2i, s: Array) -> void: var l: Array[Dictionary] = []; for e: Array in s: l.append({x = e[0], z = e[1], a = e[2], r = e[3], c = null, weg = false}); spots[k] = l); stadt.weg_damit.connect(func(k: Vector2i) -> void: spots.erase(k))
 	fest = Festival.new(stufe); add_child(fest); for i in 4: var b := Bau.strahl(Bau.ROT if i % 2 else Bau.GELB); b.scale = Vector3(5, 9, 5); b.position = Vector3(-30 + i * 20, 0, -34); add_child(b); fest.fern.append(b)
-	add_child(splitter); add_child(bau); bahn = Bahn.new(); add_child(bahn); orte = Orte.new(); add_child(orte); add_child(Hallen.new()); kampf = Kampf.new(self); add_child(kampf); einsatz = Einsatz.new(self); add_child(einsatz); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
+	add_child(splitter); add_child(bau); bahn = Bahn.new(); add_child(bahn); orte = Orte.new(); add_child(orte); add_child(Hallen.new()); kampf = Kampf.new(self); add_child(kampf); einsatz = Einsatz.new(self); add_child(einsatz); keller = Keller.new(self); add_child(keller); schirm = Flieger.gleiter(); schirm.visible = false; add_child(schirm); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
 	ui.lade(0.75, "Rathaus und Umgebung …"); await _pause(); start(); while stadt.update(_p3(), 1) > 0: ui.lade(minf(0.98, ui.stand + 0.02), "Mendig entsteht …"); await _pause()
-	bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
+	aufgabe = Aufgabe.new(self); add_child(aufgabe); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
 	else:
 		_luft_da("res://../luft.pck")
 		if stufe == 2: Bau.foto("res://data/g/")
@@ -37,6 +37,9 @@ func _schatten() -> void:
 func _luftbilder() -> void: # Weitere Pakete holt die Webseite nach dem Start selbst, damit das Spiel schnell losgeht
 	if await _paket("luft"): _luft_da("/tmp/luft.pck"); print("Luftbilder geladen")
 	if stufe == 2 and await _paket("foto") and ProjectSettings.load_resource_pack("/tmp/foto.pck"): Bau.foto("res://data/g/"); print("Feine Texturen geladen")
+func stufe_xp() -> int: return int(sqrt(xp / 60.0)) + 1
+func erfahrung(n: int) -> void:
+	var a := stufe_xp(); xp += n; if stufe_xp() > a: ui.gross_text("LEVEL %d" % stufe_xp(), "Mehr Kraft und mehr Schutz"); ton.fx("super"); kampf.leben = 100
 func _paket(n: String) -> bool:
 	JavaScriptBridge.eval("window.ladePaket&&ladePaket('%s')" % n)
 	while true:
@@ -45,7 +48,7 @@ func _paket(n: String) -> bool:
 		if r == "fehlt": push_warning("Paket fehlt: " + n); return false
 	return false
 func _luft_da(f: String) -> void: if not OS.has_feature("web") or ProjectSettings.load_resource_pack(f): stadt.nachgeladen()
-func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); stand.set_value("s", "waffen", kampf.hat.keys()); var p := _p(); stand.set_value("s", "ort", [p.x, p.y]); stand.save("user://stand.cfg")
+func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); stand.set_value("s", "xp", xp); stand.set_value("s", "aufgabe", aufgabe.stand); stand.set_value("s", "laeuft", aufgabe.laeuft); stand.set_value("s", "waffen", kampf.hat.keys()); var p := _p() if Geo.tief == null else Keller.EIN + Vector2(4, 6); stand.set_value("s", "ort", [p.x, p.y]); stand.save("user://stand.cfg")
 func _figur() -> void:
 	if kampf: kampf.modell = null
 	if affe:
@@ -63,11 +66,12 @@ func start() -> void:
 	var q := Geo.near(-2187, -1012, true); var p := Geo.P[q]; var d := Geo.dir_of(q); var o = stand.get_value("s", "ort", 0)
 	if o is Array and not probe.has("probe"): hin(o[0], o[1])
 	else: hin(p.x + 3, p.y, d); neu("kombi", p.x + sin(d) * 9, p.y + cos(d) * 9, d)
-	neu("plane", -300, -146, 1.306); neu("sport", 14, 74, 1.5); neu("van", -14, 74, -1.5)
+	neu("plane", -300, -146, 1.306); neu("jet", -330, -138, 1.306); neu("heli", -285, 63, 0.6); neu("heli", 92, 96, -2.2); neu("sport", 14, 74, 1.5); neu("van", -14, 74, -1.5)
 func neu(t: String, x: float, z: float, a: float) -> Auto: var c := Auto.new(t); c.place(x, z, a); c.keep = true; add_child(c); autos.append(c); return c
 func hin(x: float, z: float, a := 0.0) -> void:
 	auto = null; mit = false; me.merge({x = x, y = 0.0, z = z, vx = 0.0, vz = 0.0, vy = 0.0, a = a}, true); blick.x = a; auge = Vector3.INF; _raus(0.6); if Geo.solid(me.x, me.z, 1) or Geo.water(me.x, me.z): var n := Geo.P[Geo.near(x, z, true)]; me.x = n.x; me.z = n.y
 func reise(id: String) -> void:
+	if Geo.tief: keller.hinauf()
 	var o := Geo.ort(id)
 	if id == "fest":
 		hin(0, 70, PI)
@@ -91,6 +95,8 @@ func setz_ziel(p) -> void: ziel = p; pfad = PackedVector2Array(); pfadT = 0; sae
 func an_bahn() -> bool: var q := bahn.lokal(_p()); return absf(q.x) < 4.6 and absf(bahn.v) < 3
 func tat() -> String: # was die Taste zum Einsteigen gerade tut
 	if auto: return "Abspringen" if auto.y > 2 else "Aussteigen"
+	if aufgabe.nahe or aufgabe.dialog.size(): return "Weiter" if aufgabe.dialog.size() else "Reden"
+	if keller.tat(): return keller.tat()
 	if mit: return "Abspringen"
 	if einsatz.nahe: return "Start"
 	if nah: return "Einsteigen"
@@ -103,9 +109,13 @@ func _mitfahren() -> void: # oben auf dem Zugdach
 func _p3_abs() -> Vector3: return Vector3(auto.x, auto.gy, auto.z) if auto else Vector3(me.x, Geo.ground(me.x, me.z) + me.y, me.z)
 func gestorben() -> void: ui.gross_text("GEBONKT", "Gleich geht es weiter"); splitter.los(_p3_abs() + Vector3(0, 1, 0), 40, 7, [Bau.GELB, Bau.ROT, Bau.WEISS]); affe.visible = false; ton.fx("hurt")
 func neustart() -> void:
+	if Geo.tief: keller.hinauf(); return
 	mit = false; if einsatz.an: einsatz.ende(false, "Du wurdest gebonkt")
 	kampf.raeume(); var q := Geo.P[Geo.near(me.x + 40, me.z + 40, true)]; hin(q.x, q.y, blick.x); _ruhe(); alarm = 0
 func benutzen() -> void:
+	if aufgabe.dialog.size(): aufgabe.klick(); return
+	if not auto and aufgabe.nahe: aufgabe.reden(aufgabe.nahe); return
+	if not auto and keller.tat(): keller.benutze(); return
 	if mit: mit = false; var w := bahn.wagen[1].rotation.y; me.x += cos(w) * 2.6; me.z -= sin(w) * 2.6; me.y = 3.0; return
 	if not auto and einsatz.nahe: einsatz.starte(einsatz.nahe); return
 	if not auto and not nah and an_bahn(): mit = true; ui.toast("Affenkäfig Express, Abfahrt!"); return
@@ -122,10 +132,12 @@ func _aussteigen() -> void:
 func springen() -> void:
 	if mit:
 		benutzen()
+	elif not auto and me.y > stand_h + 2.5: gleit = not gleit; ton.fx("jump")
 	elif not auto and me.y < stand_h + 0.05: me.vy = 8.6; me.y = stand_h + 0.06; me.emote = -1; ton.fx("jump")
 func feuer() -> void:
 	if auto:
-		ton.fx("horn")
+		if auto.fly and auto.y > 1: kampf.abwurf()
+		else: ton.fx("horn")
 	elif kampf.hand == "faust": me.emote = (me.emote + 1) % TANZ
 	else: kampf.neu_gedrueckt = true
 func drehen(d: Vector2) -> void: blick.x -= d.x * 0.0058; blick.y = clampf(blick.y + d.y * 0.004, -0.55 if kampf and kampf.bewaffnet() else -0.15, 1.1); ruhe = 0
@@ -134,18 +146,21 @@ func _process(dt: float) -> void:
 	if not bereit: return
 	dt = minf(dt, 0.05); beat = ton.schlag(dt); RenderingServer.global_shader_parameter_set("beat", fposmod(beat, 4096)); var inp := ui.eingabe() if spielt else Vector2.ZERO; ruhe += dt; stoss -= dt
 	if probe.has("gas"): inp.y = -1
-	bahn.tick(dt); orte.tick(_p(), beat, dt)
+	if Geo.tief == null: bahn.tick(dt); orte.tick(_p(), beat, dt)
+	schirm.visible = gleit and not auto and not mit; if auto: gleit = false
 	if auto: _fahren(dt, inp)
 	elif mit: _mitfahren()
 	else: _laufen(dt, inp if kampf.tot <= 0 else Vector2.ZERO)
-	kampf.tick(dt); einsatz.tick(dt)
-	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x + sin(blick.x) * 17, p.z + cos(blick.x) * 17)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt); _leben(dt, Vector2(p.x, p.z), p.y); _wracks(dt); _fruechte(dt, Vector2(p.x, p.z)); ton.ort(fern, auto)
+	kampf.tick(dt); einsatz.tick(dt); aufgabe.tick(dt); keller.tick(dt)
+	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x + sin(blick.x) * 17, p.z + cos(blick.x) * 17)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900 and Geo.tief == null; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt)
+	if Geo.tief == null: _leben(dt, Vector2(p.x, p.z), p.y); _wracks(dt); _fruechte(dt, Vector2(p.x, p.z))
+	ton.ort(fern, auto)
 	nah = null
-	if not auto and not mit: var bd := 3.6; for c in alle(): var d := c.pos().distance_to(_p()); if d < bd and c.k <= 0: bd = d; nah = c
+	if not auto and not mit and Geo.tief == null: var bd := 3.6; for c in alle(): var d := c.pos().distance_to(_p()); if d < bd and c.k <= 0: bd = d; nah = c
 	if ziel != null:
 		var d := (ziel as Vector2).distance_to(_p()); saeule.set_instance_shader_parameter("k", clampf((d - 9) / 25, 0, 1)); pfadT -= dt; if d < 12: setz_ziel(null); ui.toast("Ziel erreicht"); ton.fx("beat")
 		elif pfadT <= 0: pfadT = 1.6; pfad = Geo.route(_p(), ziel) if d > 60 and p.y < 5 else PackedVector2Array()
-	strasse -= dt; if strasse <= 0: strasse = 1; var s := Geo.street(p.x, p.z); ui.strasse(s if s else "Festivalgelände" if fern < 170 else "")
+	strasse -= dt; if strasse <= 0: strasse = 1; var s := Geo.street(p.x, p.z); ui.strasse("Lavakeller" if Geo.tief else s if s else "Festivalgelände" if fern < 170 else "")
 	karteT -= dt; if karteT <= 0: karteT = 0.05; ui.mini.queue_redraw()
 	ui.zeige(); _kamera(dt); himmel.setze(dt, cam.position); _leistung(dt)
 	if stufe and probe.is_empty(): takt += dt; if takt > 20: takt = 0; sichern()
@@ -170,12 +185,14 @@ func _fahren(dt: float, i: Vector2) -> void:
 var _vor := 0.0; var _seit := 0.0
 func _laufen(dt: float, i: Vector2) -> void:
 	_vor = i.y; _seit = i.x
-	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var wx := (s * -i.y - c * i.x) * 8.4; var wz := (c * -i.y + s * i.x) * 8.4; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
+	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var tempo := 17.0 if gleit else 8.4; var wx := (s * -i.y - c * i.x) * tempo; var wz := (c * -i.y + s * i.x) * tempo; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
 	var gr := Geo.ground(me.x, me.z); stand_h = maxf(0, bau.boden(me.x, me.z, gr + me.y) - gr) if bau.teile.size() else 0.0 # Gelaende oder gebaute Flaeche
 	if me.y > stand_h + 0.02:
 		if me.vy <= 0 and me.y - stand_h < 0.4 and stand_h > 0: me.y = stand_h; me.vy = 0.0
-		else: me.vy = maxf(me.vy - 22 * dt, -9) if me.y - stand_h > 6 else me.vy - 24 * dt; me.y = maxf(stand_h, me.y + me.vy * dt)
+		else: me.vy = maxf(me.vy - 22 * dt, -5.0 if gleit else -30.0); me.y = maxf(stand_h, me.y + me.vy * dt)
 	else: me.y = stand_h; me.vy = 0.0
+	if me.y - stand_h > 9 and me.vy < -6 and not gleit and Geo.tief == null: gleit = true; ton.fx("jump")
+	if me.y < stand_h + 0.3: gleit = false
 	var zug := bahn.lokal(_p()) # vom Zug weg
 	if absf(zug.x) < 2.0 and me.y < 3.4: var w := bahn.wagen[0].rotation.y; var se := 1.0 if zug.x >= 0 else -1.0; me.x += cos(w) * se * (2.05 - absf(zug.x)); me.z -= sin(w) * se * (2.05 - absf(zug.x)); if absf(bahn.v) > 5 and stoss <= 0: stoss = 0.8; kampf.schade(45); me.vy = 7.0; me.y += 0.1; beben = 1
 	_raus(0.55); if Geo.solid(me.x, me.z, me.y): var n := Geo.P[Geo.near(me.x, me.z)]; me.x = n.x; me.z = n.y
@@ -184,11 +201,13 @@ func _laufen(dt: float, i: Vector2) -> void:
 	var v := Vector2(me.vx, me.vz).length(); if kampf.bewaffnet(): me.a += angle_difference(me.a, blick.x) * minf(1, dt * 16)
 	elif v > 0.5: me.a += angle_difference(me.a, atan2(me.vx, me.vz)) * minf(1, dt * 12)
 	me.ph += dt * v * 1.75
-	if me.y > stand_h + 0.05: affe.air()
+	if gleit: affe.reset(0.35); affe.arms(-2.7, 0.35, -2.7, 0.35); affe.elbow(0.2, 0.2); affe.legs(0.35, 0.15, 0.5, 0.7)
+	elif me.y > stand_h + 0.05: affe.air()
 	elif v > 0.6: me.emote = -1; affe.run(me.ph, minf(1, v / 7))
 	elif me.emote >= 0: affe.dance(beat, me.emote)
 	else: affe.run(0, 0); affe.sk.position.y = pow(1 - fposmod(beat, 1), 2.2) * 0.03
-	kampf.halte(); affe.visible = kampf.tot <= 0; affe.position = Vector3(me.x, Geo.alt(me.x, me.z, me.y), me.z); affe.rotation = Vector3(0, me.a, 0); if v > 3 and ruhe > 1.0 and not ui.schaut() and _vor < -0.3: blick.x -= _seit * dt * 0.75
+	if not gleit: kampf.halte()
+	affe.visible = kampf.tot <= 0; affe.position = Vector3(me.x, Geo.alt(me.x, me.z, me.y), me.z); affe.rotation = Vector3(0, me.a, 0); schirm.position = affe.position; schirm.rotation = Vector3(0, me.a, -_seit * 0.25); if v > 3 and ruhe > 1.0 and not ui.schaut() and _vor < -0.3: blick.x -= _seit * dt * 0.75
 func _kamera(dt: float) -> void:
 	beben = maxf(0, beben - dt * 1.8); var gr := get_viewport().get_visible_rect().size; var hk := gr.x / gr.y < 0.8; var sp := absf(auto.v) if auto else 0.0; var dist := ((12.0 if auto.fly else 7.4) + sp * 0.05 if auto else 11.0 if mit else 5.4) * (1.22 if hk else 1.0); var p := _p3(); var soll := Vector3(p.x, (auto.gy + 1.5) if auto else Geo.alt(p.x, p.z, p.y) + 1.7, p.z)
 	schulter += ((1.0 if kampf.bewaffnet() and not auto and not mit else 0.0) - schulter) * minf(1, dt * 7); soll += Vector3(-cos(blick.x), 0.35, sin(blick.x)) * 0.95 * schulter; dist *= 1 - 0.22 * schulter
@@ -203,7 +222,7 @@ func _kamera(dt: float) -> void:
 	dd = maxf(2.9, dd); hoch += (lift - hoch) * minf(1, dt * 6); kd += (dd - kd) * minf(1, dt * (20 if dd < kd else 4)); var w := minf(1.1, blick.y + hoch); var cx := -sin(blick.x) * cos(w); var cz := -cos(blick.x) * cos(w); var k := auge + Vector3(cx, sin(w), cz) * kd; k.x += randf_range(-0.2, 0.2) * beben; k.z += randf_range(-0.2, 0.2) * beben; k.y = maxf(k.y, Geo.ground(k.x, k.z) + 0.45); cam.position = k; var fw := 3 * (1 - hoch); 
 	if schulter > 0.5: fw = 14.0
 	cam.look_at(Vector3(auge.x + sin(blick.x) * fw, (auge.y + 0.25 - (blick.y - 0.28) * 1.2) if schulter <= 0.5 else auge.y - tan(clampf(blick.y - 0.22, -1.2, 1.1)) * 14.0, auge.z + cos(blick.x) * fw))
-	cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov += ((66.0 if hk else 56.0) + sp * 0.28 - cam.fov) * minf(1, dt * 4)
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov += (lerpf((66.0 if hk else 56.0) + sp * 0.28, 17.0, kampf.zoom()) - cam.fov) * minf(1, dt * (12 if kampf.zoom() > 0 else 4)); if gleit: cam.fov += (68 - cam.fov) * minf(1, dt * 3)
 func _wracks(dt: float) -> void:
 	for o in alle():
 		if o.k > 0:
@@ -311,13 +330,19 @@ func _fruechte(dt: float, P: Vector2) -> void: # Bananen am Strassenrand
 		elif d > 200: f.m.queue_free(); fruechte.erase(f)
 func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	ui.los(); himmel.uhr = float(probe.get("uhr", 60)); var x := float(probe.get("x", me.x)); var z := float(probe.get("z", me.z)); var a := float(probe.get("a", me.a)); hin(x, z, a); var t := str(probe.probe)
-	if t == "test": add_child(load("res://tests/spieltest.gd").new()); return
-	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if t == "plane": c.y = float(probe.get("y", 60)); c.v = 30
+	if t in ["test", "test2"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
+	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if c.fly: c.y = float(probe.get("y", 60)); c.v = 30
 	if probe.has("schau"): for i in 4: var au := Auto.new(["kombi", "sport", "van", "patrol"][i], i * 0.26 + 0.02); add_child(au); au.place(x - 4.5 + i * 3.1, z + 7, float(probe.schau)); autos.append(au)
 	if probe.has("fov"): affe.visible = false; set_meta("fov", float(probe.fov))
 	if probe.has("p"): blick.y = float(probe.p)
 	if probe.has("ssao"): himmel.env.ssao_enabled = float(probe.ssao) > 0
-	if probe.has("weg"): stadt.set_meta("ohneweg", 1)
+	if probe.has("ton"): himmel.env.tonemap_mode = int(probe.ton); himmel.env.adjustment_brightness = float(probe.get("hell", 1))
+	if probe.has("keller"):
+		keller.hinab()
+		if probe.keller == "boss": me.x = keller.thron.x; me.z = keller.thron.y - 14; blick.x = 0.0; kampf.leben = 1e5; himmel.innen = true
+		elif probe.keller != "1": var kp: PackedStringArray = str(probe.keller).split(","); me.x = keller.o0.x + float(kp[0]) * 5; me.z = keller.o0.y + float(kp[1]) * 5; blick.x = a
+	if probe.has("hand"): kampf.hat[probe.hand] = true; kampf.nimm(probe.hand)
+	if probe.has("hoch"): me.y = float(probe.hoch); gleit = true
 	if probe.has("tanz"): me.emote = int(probe.tanz)
 	while stadt.update(_p3(), 3) > 0: pass
 	for i in int(probe.get("warte", 40)): await get_tree().process_frame

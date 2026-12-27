@@ -23,6 +23,28 @@ func rohr(a: Vector3, b: Vector3, r0: float, r1: float, f: String, rauh := 0.4, 
 			for i in n: var w := i * TAU / n; V.append(T * ((b if e else a) + (x * cos(w) + y * sin(w)) * (r1 if e else r0))); N.append((T.basis * s).normalized()); C.append(c); U.append(Vector2.ZERO); Z.append(Vector2(rauh, licht))
 			for i in range(1, n - 1): I.append_array([m, m + i + 1, m + i] if e else [m, m + i, m + i + 1])
 	return self
+# Glatte Huelle laengs z aus Ringen [z, y, halbe Breite, halbe Hoehe]; farbe: Name oder Callable(Winkel, z) -> Color
+func huelle(st: Array, farbe: Variant, rauh := 0.3, ex := 2.3, n := 22) -> Quader:
+	var o := V.size(); var m := st.size()
+	for j in m:
+		var s: Array = st[j]; var a: Array = st[maxi(0, j - 1)]; var b: Array = st[mini(m - 1, j + 1)]; var dz: float = maxf(0.001, b[0] - a[0])
+		for i in n + 1:
+			var w := i * TAU / n; var c := cos(w); var q := sin(w); var x := signf(c) * pow(absf(c), 2 / ex); var y := signf(q) * pow(absf(q), 2 / ex)
+			var nx := signf(c) * pow(absf(c), 2 - 2 / ex) / maxf(0.02, s[2]); var ny := signf(q) * pow(absf(q), 2 - 2 / ex) / maxf(0.02, s[3]); var l := sqrt(nx * nx + ny * ny); var nz: float = -((b[2] - a[2]) * absf(x) * absf(nx / l) + (b[3] - a[3]) * absf(y) * absf(ny / l) + (b[1] - a[1]) * ny / l) / dz
+			var f: Color = Color(farbe) if farbe is String else farbe.call(w, s[0]); var glas := f.a < 0.5; f.a = 0; V.append(T * Vector3(x * s[2], s[1] + y * s[3], s[0])); N.append((T.basis * Vector3(nx / l, ny / l, nz)).normalized()); C.append(f); U.append(Vector2(w, s[0])); Z.append(Vector2(0.04 if glas else rauh, 0))
+	for j in m - 1:
+		for i in n:
+			var k := o + j * (n + 1) + i; I.append_array([k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2])
+	return self
+func platte(P: Array, d: float, f: String, rauh := 0.4) -> Quader: # duenne Flaeche aus vier Ecken, etwa ein Fluegel
+	var n := ((P[1] - P[0]) as Vector3).cross(P[3] - P[0]).normalized() * d / 2; var c := Color(f); c.a = 0
+	for e: Array in [[P[0] + n, P[1] + n, P[2] + n, P[3] + n], [P[3] - n, P[2] - n, P[1] - n, P[0] - n], [P[1] + n, P[0] + n, P[0] - n, P[1] - n], [P[2] + n, P[1] + n, P[1] - n, P[2] - n], [P[3] + n, P[2] + n, P[2] - n, P[3] - n], [P[0] + n, P[3] + n, P[3] - n, P[0] - n]]:
+		var o := V.size(); var no: Vector3 = -((e[1] - e[0]) as Vector3).cross(e[2] - e[0]).normalized()
+		if no.dot((e[0] + e[1] + e[2] + e[3]) / 4 - (P[0] + P[1] + P[2] + P[3]) / 4) < 0: no = -no
+		for q: Vector3 in e: V.append(T * q); N.append((T.basis * no).normalized()); C.append(c); U.append(Vector2(q.x, q.z)); Z.append(Vector2(rauh, 0))
+		var vorn: bool = ((e[1] - e[0]) as Vector3).cross(e[2] - e[0]).dot(no) < 0
+		I.append_array([o, o + 1, o + 2, o, o + 2, o + 3] if vorn else [o, o + 2, o + 1, o, o + 3, o + 2])
+	return self
 func traverse(a: Vector3, b: Vector3, d := 0.45, f := "9aa0a6") -> Quader: # Dreigurt-Traverse wie im Buehnenbau
 	var r := b - a; var l := r.length(); var z := r / l; var x := (Vector3.UP if absf(z.y) < 0.95 else Vector3.RIGHT).cross(z).normalized(); var y := z.cross(x); var E := [x * d / 2 + y * d / 2, -x * d / 2 + y * d / 2, x * d / 2 - y * d / 2, -x * d / 2 - y * d / 2]; for e: Vector3 in E: stab(a + e, b + e, 0.06, f, 0.35)
 	var n := maxi(1, roundi(l / (d * 1.6)))

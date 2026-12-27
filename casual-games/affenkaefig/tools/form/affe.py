@@ -100,10 +100,10 @@ def farben(L, p, M, nz):
     setz(6, so * (.75 + .3 * n) * np.where((np.abs(y - .045) < .005)[:, None], .55, 1), .6); lz = (np.abs(((p[:, 2] - .05) * 38 + 50) % 1 - .5) < .22) & (np.abs(s[:, 0] - .277) < .045) & (y > .12) & (p[:, 2] > .04); sw = np.abs((p[:, 2] - .02) * .6 + (y - .10)) < .016; setz(7, np.where(lz[:, None], C('f4f0e8'), np.where((sw & (np.abs(s[:, 0] - .277) > .06))[:, None], bd, sc)) * (.85 + .25 * n), .5); setz(8, C('ffc23a') * np.ones((len(p), 1)), .18); setz(9, bd * faden, .7)
     return np.clip(c, 0, 1), r, m
 def main(schau, ziel, px=1024):
-    v, t = netz(grob, (-1.45, -.02, -.42), (1.45, 2.2, .5), .0075); print('fein', len(v), len(t)); k = np.where((v[:, 1] > 1.6) & (v[:, 2] > .02), 1., np.where(np.abs(v[:, 0]) > .98, .85, .35)); LOD = blender(v, t, (15000, 3200, 640), k * .8); aus = {}; kopf_ = dict(netze=[], looks={})
+    v, t = netz(grob, (-1.45, -.02, -.42), (1.45, 2.2, .5), .0075); print('fein', len(v), len(t)); k = np.where((v[:, 1] > 1.6) & (v[:, 2] > .02), 1., np.where(np.abs(v[:, 0]) > .98, .85, .35)); LOD = blender(v, t, (15000, 3200, 640, 230), k * .8); aus = {}; kopf_ = dict(netze=[], looks={})
     for j, (v, t) in enumerate(LOD):
         n = normalen(v, t, grob); fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); fn /= np.maximum(ln(fn), 1e-12)[:, None]
-        W = (px, px // 4, px // 8)[j]; v, t, n, uv, _ = entfalte(v, t, n, W, (5, 3, 2)[j]); B = backe(grob, fein, v, t, n, uv, W); M = felder(B['p']); i, w = gewichte(v); m = M.argmin(-1); vm = felder(v).argmin(-1); pelz = np.where((vm == 0) & (grad(grob, v)[:, 1] > -.8), np.clip((v[:, 1] - 1.66) / .06, 0, 1) * np.clip(.35 + felder(v)[:, 1] / .05, 0, 1), 0)
+        W = (px, px // 4, px // 8, px // 16)[j]; v, t, n, uv, _ = entfalte(v, t, n, W, (5, 3, 2, 2)[j]); B = backe(grob, fein, v, t, n, uv, W); M = felder(B['p']); i, w = gewichte(v); m = M.argmin(-1); vm = felder(v).argmin(-1); pelz = np.where((vm == 0) & (grad(grob, v)[:, 1] > -.8), np.clip((v[:, 1] - 1.66) / .06, 0, 1) * np.clip(.35 + felder(v)[:, 1] / .05, 0, 1), 0)
         print('netz', j, len(v), len(t), 'px', B['da'].mean()); a = f'n{j}'; kopf_['netze'].append(dict(punkte=len(v), dreiecke=len(t), px=W))
         for q, x in dict(v=v, n=n, uv=uv, t=t.astype(np.int32), k=i, w=w.astype(F), f=pelz.astype(F)).items(): aus[a + q] = x
         _, r, _ = farben('classic', B['p'], M, B['g']); aus[a + 'rel'] = webp(bild(np.concatenate([B['tn'][:, :2] * .5 + .5, B['ao'][:, None], r[:, None]], -1), B['da']), 88)

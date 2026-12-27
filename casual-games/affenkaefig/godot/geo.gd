@@ -98,9 +98,11 @@ static func load_roads() -> void:
 		if ok: fahr.add_point(q, P[q]); var g := Vector2i((P[q] / 64).floor()); gitter.get_or_add(g, PackedInt32Array()); gitter[g].append(q)
 	for q in P.size(): if comp[q] == bc: var e := E[q]; for k in range(0, e.size(), 3): if e[k] > q: weg.connect_points(q, e[k])
 
+static var tief: Keller = null # gesetzt, solange man im Lavakeller ist
 static func hq(i: int, j: int) -> float:
 	var k := (j * GW + i) * 2; var v := hb[k] << 8 | hb[k + 1]; return (v - 65536 if v > 32767 else v) * 0.1
 static func ground(x: float, z: float) -> float:
+	if tief: return Keller.TIEFE
 	var fx := clampf((x - X0) / 4.0, 0.0, 1855.0); var fz := clampf((z - Z0) / 4.0, 0.0, 2047.0); var i := int(fx); var j := int(fz); var u := fx - i; var v := fz - j; var b := hq(i + 1, j); var c := hq(i, j + 1)
 	if u + v < 1.0: var a := hq(i, j); return a + (b - a) * u + (c - a) * v
 	var d := hq(i + 1, j + 1); return d + (c - d) * (1 - u) + (b - d) * (1 - v)
@@ -113,7 +115,9 @@ static func alt(x: float, z: float, y: float) -> float:
 	return maxf(h + y * 0.35, h + (s / 8 - h) * clampf((y - 12) / 40, 0, 1) + y)
 static func at(x: float, z: float) -> int:
 	var i := int((x - X0) * 2048 / W); var j := int((z - Z0) * 2048 / H); return -1 if x < X0 or z < Z0 or i > 2047 or j > 2047 else (j * 2048 + i) * 3
-static func water(x: float, z: float) -> bool: var i := at(x, z); return i < 0 or mb[i] > 128
+static func water(x: float, z: float) -> bool:
+	if tief: return false
+	var i := at(x, z); return i < 0 or mb[i] > 128
 static func road(x: float, z: float) -> bool: var i := at(x, z); return i >= 0 and mb[i + 2] > 110
 
 static func inside(o: int, x: float, z: float) -> bool:
@@ -125,6 +129,7 @@ static func inside(o: int, x: float, z: float) -> bool:
 	return ins
 # Kreis aus Gebaeuden schieben, liefert Rueckgabe x, z, Eindringtiefe
 static func push(x: float, z: float, r: float, y := 0.0) -> Vector3:
+	if tief: return tief.schiebe(x, z, r)
 	var hit := 0.0; var L: PackedInt32Array = cells.get(Vector2i(floori(x / CS), floori(z / CS)), PackedInt32Array())
 	for id in L:
 		var q := id * 4
@@ -141,6 +146,7 @@ static func push(x: float, z: float, r: float, y := 0.0) -> Vector3:
 		n = Vector2(x - bx, z - bz) / (d if d > 0 else 1.0) * (-1.0 if ins else 1.0); x = bx + n.x * (r + 0.01); z = bz + n.y * (r + 0.01); hit = maxf(hit, r + d if ins else r - d)
 	return Vector3(x, z, hit)
 static func solid(x: float, z: float, y: float) -> bool:
+	if tief: return y > Keller.HOCH - 1.6 or tief.fest(x, z)
 	var L: PackedInt32Array = cells.get(Vector2i(floori(x / CS), floori(z / CS)), PackedInt32Array())
 	for id in L:
 		var q := id * 4

@@ -3,7 +3,7 @@ class_name Festival extends Node3D
 const FEST := [[-62, 66, 6.0], [0, -34, 3.4]] # runde Hindernisse: Riesenrad, Technikturm
 const SZENEN := {"kaefig": [Vector2(0, -82), 0.0, "KÄFIG STAGE"], "zirkus": [Vector2(-128, 6), PI / 2, "ZIRKUS FLOOR"], "container": [Vector2(124, -36), -PI / 2, "CONTAINER YARD"], "hangar": [Vector2(-74.95, -422.43), 0.0, "TECHNO HANGAR"]}
 var stufe := 1; var fern: Array[MeshInstance3D] = []; var szenen := {}; var rad := Node3D.new(); var kabinen: Array[MeshInstance3D] = []; var knall := -9.0; var tor: MeshInstance3D; var raketen: Array[Dictionary] = []; var naechste := 0.0; var fahnen: Array[Node3D] = []
-static var fan: ArrayMesh; static var menge_mat: ShaderMaterial
+static var fan := {}
 func _init(st: int) -> void:
 	stufe = st; _riesenrad(); _gelaende()
 	for id: String in SZENEN: _szene(id)
@@ -98,9 +98,9 @@ func _szene(id: String) -> void:
 	var schild := Bau.schild(SZENEN[id][2], {"kaefig": 20.0, "zirkus": 12.0, "container": 11.0, "hangar": 1.0}[id], Color("#8a1218") if id != "container" else Color("#14141c"), false); schild.position = {"kaefig": Vector3(0, 17.3, 6.6), "zirkus": Vector3(0, 10.2, -6.4), "container": Vector3(0, 9.2, -1.6), "hangar": Vector3(0, 9.2, 0)}[id]; if id != "hangar": g.add_child(schild)
 	g.add_child(qq.bau(1100))
 # Menschenmenge: leichte Affen, die im Shader tanzen
-static func fan_netz() -> ArrayMesh:
-	if fan: return fan
-	var F := Form.lade("affe"); var a := F._felder("n2"); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var c := PackedColorArray(); var n: int = a[Mesh.ARRAY_VERTEX].size(); c.resize(n)
+static func fan_netz(st: String) -> Array: # Netz und Material der Stufe
+	if fan.has(st): return fan[st]
+	var F := Form.lade("affe"); var a := F._felder(st); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var c := PackedColorArray(); var n: int = a[Mesh.ARRAY_VERTEX].size(); c.resize(n)
 	for i in n:
 		var g := [0.0, 0.0, 0.0, 0.0]
 		for j in 4:
@@ -110,19 +110,23 @@ static func fan_netz() -> ArrayMesh:
 			if b == Affe.HEAD: g[2] += w
 			if b in [Affe.LEGL, Affe.LEGR, Affe.SHINL, Affe.SHINR]: g[3] += w
 		c[i] = Color(g[0], g[1], g[2], g[3])
-	a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null; a[Mesh.ARRAY_COLOR] = c; fan = ArrayMesh.new(); fan.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var L: Array[Image] = []; for id: String in Bau.D.looks: if id != "block": var im := F.bild("n2" + id).get_image(); L.append(im)
-	var ta := Texture2DArray.new(); ta.create_from_images(L); menge_mat = ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild("n2rel")); return fan
+	a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null; a[Mesh.ARRAY_COLOR] = c; var netz := ArrayMesh.new(); netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var L: Array[Image] = []; for id: String in Bau.D.looks: if id != "block": var im := F.bild(st + id).get_image(); L.append(im)
+	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); fan[st] = [netz, menge_mat]; return fan[st]
 func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
-	var T: Transform3D = s.g.transform; var netz := fan_netz(); var ziel: float = [0.16, 0.42, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
+	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
 	for i in nx:
 		for j in nz:
 			var l := []; var bx := (x1 - x0) / nx; var bz := (z1 - z0) / nz; var d := ziel * lerpf(1.35, 0.55, j / maxf(1, nz - 1))
 			for k in int(bx * bz * d): var p := Vector3(x0 + (i + randf()) * bx, 0, z0 + (j + randf()) * bz); if frei.is_null() or frei.call(p): var W := T * p; p.y = Geo.ground(W.x, W.z) - T.origin.y; l.append(p)
 			if l.is_empty(): continue
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = netz; mm.instance_count = l.size()
-			for k in l.size(): mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * randf_range(0.7, 0.88)), l[k])); mm.set_instance_custom_data(k, Color(randi() % 10, randf(), float(randf() < 0.62), float(randf() < 0.12)))
-			var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = menge_mat; o.visibility_range_end = [130.0, 240.0, 420.0][stufe]; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
+			var wo: Array[Transform3D] = []; var was: Array[Color] = []
+			for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * randf_range(0.7, 0.88)), l[k])); was.append(Color(randi() % 10, randf(), float(randf() < 0.62), float(randf() < 0.12)))
+			var nah: float = [18.0, 30.0, 70.0][stufe]
+			for e in 2: # nah das feinere, fern das leichte Netz
+				var f := fan_netz("n3" if e else "n2"); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = l.size()
+				for k in l.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
+				var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_begin = nah if e else 0.0; o.visibility_range_end = [130.0, 240.0, 420.0][stufe] if e else nah; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and e == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
 func _riesenrad() -> void:
 	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-62, 0, 66); r.scale = Vector3.ONE * 1.35; r.rotation.y = 0.9; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
 	for i in 84: var w := i / 84.0 * TAU; l.append([Vector3(cos(w) * 14, sin(w) * 14, 0.95), Bau.ROT if i % 3 else Bau.WEISS, i / 6.0])
