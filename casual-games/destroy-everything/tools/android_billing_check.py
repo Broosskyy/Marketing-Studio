@@ -92,6 +92,10 @@ with tempfile.TemporaryDirectory() as place:
         check(not trouble, "no crash and no script error")
         for line in trouble[:20]: print("   " + line[:240])
         for line in [l for l in lines if re.search(r"Billing|Google Play:|godot *:", l) and "ShaderGLES3" not in l][:50]: print("LOG " + line[:240])
-    finally: server.terminate()
+    finally:
+        # The server still writes to its database while it stops: the folder may only go afterwards.
+        server.terminate()
+        try: server.wait(20)
+        except subprocess.TimeoutExpired: server.kill(); server.wait()
 print("Android billing check: %d failures" % bad)
 sys.exit(1 if bad else 0)
