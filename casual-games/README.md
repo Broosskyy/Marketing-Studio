@@ -7,6 +7,7 @@ Standalone Godot 4 / GDScript / Compatibility 2D portfolio. Existing Marketing-S
 | Title (working name) | Status |
 | --- | --- |
 | Destroy Everything | First source prototype; untested in Godot |
+| [Affenkäfig](affenkaefig/) | Playable first version, browser 3D (three.js) |
 | Dig to Hell | Planned |
 | Fat Duck | Planned |
 | Trash to Cash | Planned |
