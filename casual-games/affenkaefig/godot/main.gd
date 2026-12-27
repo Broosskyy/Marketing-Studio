@@ -75,6 +75,12 @@ func neu(t: String, x: float, z: float, a: float) -> Auto: var c := Auto.new(t);
 func hin(x: float, z: float, a := 0.0) -> void:
 	auto = null; mit = false; schwebt = false; me.merge({x = x, y = 0.0, z = z, vx = 0.0, vz = 0.0, vy = 0.0, a = a}, true); blick.x = a; auge = Vector3.INF; _raus(0.6); if Geo.solid(me.x, me.z, 1) or Geo.water(me.x, me.z): var n := Geo.P[Geo.near(x, z, true)]; me.x = n.x; me.z = n.y
 func reise(id: String) -> void:
+	_reise(id); var a := blick.x; auge = Vector3(me.x, Geo.alt(me.x, me.z, me.y) + 1.7, me.z); var frei := _sicht(0.28, 6.5)
+	for d: float in [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]: # steht hinter der Figur eine Wand, etwas drehen, damit die Kamera Platz hat
+		if frei >= 5.0: break
+		blick.x = a + d; var f := _sicht(0.28, 6.5); if f > frei + 0.5: frei = f; me.a = a + d
+	blick.x = me.a; auge = Vector3.INF
+func _reise(id: String) -> void:
 	if Geo.tief: Geo.tief.hinauf()
 	if laden.tueren.has(id): var t: Dictionary = laden.tueren[id]; var v: Vector2 = t.p + t.n * 5.0; hin(v.x, v.y, t.w + PI); stadt.update(_p3(), 4); setz_ziel(null); return
 	if Einsatz.ORTE.has(id): var e: Vector2 = Einsatz.ORTE[id].ort; hin(e.x, e.y + 3, PI); stadt.update(_p3(), 4); setz_ziel(null); return
@@ -282,11 +288,12 @@ func _kamera(dt: float) -> void: # klebt waagerecht fest an der Figur, nur Hoehe
 	if eng > 0.3 and hochziel < 0.5: # dauerhaft eng: von weiter oben schauen, wenn das wirklich mehr zeigt
 		eng = 0.0; for up: float in [0.3, 0.55]: if up > hochziel and _sicht(minf(1.1, blick.y + up), dist) > frei + 1.0: hochziel = up; break
 	if hochziel > 0: luft_t = luft_t + dt if _sicht(blick.y, dist) > dist * 0.9 else 0.0; if luft_t > 0.7: hochziel = 0.0; luft_t = 0.0
-	hoch += (hochziel - hoch) * (1 - exp(-dt * 2.2)); frei = maxf(1.7, frei)
+	hoch += (hochziel - hoch) * (1 - exp(-dt * 2.2)); frei = maxf(0.6, frei)
 	if frei < kd: kd += (frei - kd) * (1 - exp(-dt * 14)); weit_t = 0.35 if frei < dist * 0.95 else weit_t
 	else:
 		weit_t -= dt
 		if weit_t <= 0: kd += (frei - kd) * (1 - exp(-dt * 3))
+	if not auto and not mit and kd < 1.25: affe.visible = false # mit dem Ruecken zur Wand: durch die eigenen Augen
 	var w := minf(1.1, blick.y + hoch); var vor := Vector3(sin(blick.x), 0, cos(blick.x)); var k := auge + (vor * -cos(w) + Vector3(0, sin(w), 0)) * kd
 	k += Vector3(sin(beb_t * 61) + sin(beb_t * 37), 0.6 * sin(beb_t * 53), cos(beb_t * 47)) * 0.06 * beben; k.y = maxf(k.y, Geo.ground(k.x, k.z) + 0.45); cam.position = k
 	var a := (auge + vor * 3 * (1 - hoch) + Vector3(0, 0.25 - (blick.y - 0.28) * 1.2, 0) - k).normalized(); var b := (auge + vor * 14 - Vector3(0, tan(clampf(blick.y - 0.22, -1.2, 1.1)) * 14.0, 0) - k).normalized(); cam.look_at(k + a.lerp(b, sm)); auge = Vector3(auge.x, fest_y, auge.z)

@@ -41,10 +41,13 @@ func zeige() -> void:
 	if spiel.kaefig.an: knopf.hupe.setze("Tritt"); knopf.feuer.setze("Schlag"); knopf.sprung.setze("Springen")
 	elif spiel.schwebt: knopf.sprung.setze("Landen")
 	elif not a and spiel.kampf.hand == "kraft" and spiel.me.y > 0.5: knopf.sprung.setze("Fliegen")
-	texte.hilfe.text = hilfe(a); mini.visible = not spiel.kaefig.an
+	var ht := hilfe(a).get_slice("  ·  ", 0); if ht != hilfe_art: hilfe_art = ht; hilfe_t = 22.0 # Tastenhilfe blendet aus, bis sich die Lage aendert
+	if not menu: hilfe_t -= get_process_delta_time()
+	texte.hilfe.modulate.a = clampf(hilfe_t, 0, 1); texte.hilfe.text = hilfe(a); mini.visible = not spiel.kaefig.an
 	for w: String in ["links", "alarm", "ziel", "strasse"]: texte[w].visible = not spiel.kaefig.an
 	for k: String in ["sprung", "feuer"]: knopf[k].visible = touch and not menu
 	bremse = Input.is_key_pressed(KEY_SPACE) or touch and a != null and knopf.feuer.finger != LEER and (a.fly or knopf.sprung.finger != LEER)
+var hilfe_art := ""; var hilfe_t := 0.0
 func hilfe(a: Auto) -> String:
 	if spiel.kaefig.an: return "A D bewegen, weg vom Gegner = Block  ·  F oder Maus Schlag (3x = Kombo)  ·  R Tritt  ·  Leertaste springen  ·  E Spezial, wenn die Kraft voll ist"
 	var m := "Maus schauen" if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else "Maus gedrückt ziehen: umsehen"
@@ -236,9 +239,9 @@ class Anzeige extends Control: # Leben, Waffen, Fadenkreuz, Einsatztext
 	var ui: Oberflaeche; var zahlen := []; var zusatz := ["", 0.0]; var gross := ["", "", 0.0]; const F := 74.0
 	func _init() -> void: set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	func waffen() -> Array: return Kampf.REIHE.filter(func(w: String) -> bool: return ui.spiel.kampf.hat.has(w))
-	func platz(i: int, n: int) -> Rect2: # hochkant links untereinander, sonst unten in der Mitte
+	func platz(i: int, n: int) -> Rect2: # hochkant links untereinander, am PC unten rechts, damit die Figur frei steht
 		if size.y > size.x: return Rect2(20, 360 + i * (F + 8), F, F)
-		var g := minf(F, (size.x - (600.0 if ui.touch else 40.0)) / n - 6); return Rect2(size.x / 2 - n * (g + 6) / 2 + i * (g + 6), size.y - g - (18.0 if ui.touch else 74.0), g, g)
+		var g := minf(F, (size.x - (600.0 if ui.touch else 40.0)) / n - 6); return Rect2(size.x / 2 - n * (g + 6) / 2 + i * (g + 6), size.y - g - 18, g, g) if ui.touch else Rect2(size.x - 24 - (n - i) * (g + 6), size.y - g - 66, g, g)
 	func tippe(p: Vector2) -> bool:
 		if ui.spiel.aufgabe.dialog.size() and feld().has_point(p): ui.spiel.aufgabe.klick(); return true
 		if ui.spiel.auto or ui.spiel.kaefig.an or not ui.spiel.spielt: return false

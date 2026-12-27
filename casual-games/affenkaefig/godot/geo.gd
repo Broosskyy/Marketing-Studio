@@ -39,8 +39,9 @@ static func load_height() -> void:
 	RenderingServer.global_shader_parameter_set("hmap", ImageTexture.create_from_image(im)); var m := Image.new(); m.load_png_from_buffer(file("maske")); m.convert(Image.FORMAT_RGB8); mb = m.get_data(); RenderingServer.global_shader_parameter_set("maske", ImageTexture.create_from_image(m))
 	karte = Image.new(); karte.load_webp_from_buffer(file("karte")); karte.convert(Image.FORMAT_RGB8); var k := karte.duplicate() as Image; k.generate_mipmaps(); RenderingServer.global_shader_parameter_set("karte", ImageTexture.create_from_image(k))
 
-static func load_houses() -> void:
-	B = file("haeuser").to_float32_array(); var o := 0; var s := B.size(); bo.clear(); bb.clear()
+static func load_houses(roh := false) -> void: # roh: ohne die nachtraeglich ergaenzten Anbauten
+	B = file("haeuser").to_float32_array(); if not roh: B.append_array(file("anbauten").to_float32_array())
+	var o := 0; var s := B.size(); bo.clear(); bb.clear()
 	while o < s:
 		var c := int(B[o + 4]); var x := B[o]; var z := B[o + 1]; var a := 1e9; var b := -1e9; var d := 1e9; var e := -1e9
 		for i in range(o + 5, o + 5 + c * 2, 2):
@@ -160,8 +161,9 @@ static func versperrt(x: float, z: float, y: float) -> bool: # nimmt der Kamera 
 	for id in cells.get(Vector2i(floori(x / CS), floori(z / CS)), PackedInt32Array()):
 		var q: int = id * 4
 		if x < bb[q] or x > bb[q + 1] or z < bb[q + 2] or z > bb[q + 3] or maxf(bb[q + 1] - bb[q], bb[q + 3] - bb[q + 2]) < 1.8: continue
+		var flach := minf(bb[q + 1] - bb[q], bb[q + 3] - bb[q + 2]) > 1.6 # Haus, Container, Wagen: knapp ueber dem Dach laege es quer im Bild
 		var o: int = bo[id]
-		if B[o + 2] > 2.8 and y <= B[o + 3] + B[o + 2] and inside(o, x, z): return true
+		if (B[o + 2] > 2.8 or flach and B[o + 2] > 1.3) and y <= B[o + 3] + B[o + 2] + (0.7 if flach else 0.0) and inside(o, x, z): return true
 	return false
 
 static func near(x: float, z: float, drive := false) -> int: return (fahr if drive else weg).get_closest_point(Vector2(x, z))
@@ -179,6 +181,6 @@ static func edge(q: int, lo: int, hi: int, but := -1) -> Vector2i: # zufaellige 
 static func street(x: float, z: float) -> String:
 	var q := near(x, z, true); if q < 0 or P[q].distance_squared_to(Vector2(x, z)) > 1600: return ""
 	var e := E[q]
-	for k in range(0, e.size(), 3): if e[k + 1] < 5 and names[e[k + 2]]: return names[e[k + 2]]
+	for k in range(0, e.size(), 3): if e[k + 1] < 5 and e[k + 2] >= 0 and names[e[k + 2]]: return names[e[k + 2]]
 	return ""
 static func ort(id: String) -> Vector2: return Vector2(ORTE[id][1], ORTE[id][2])

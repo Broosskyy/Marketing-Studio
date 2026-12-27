@@ -39,6 +39,8 @@ GODOT=/pfad/zu/godot tools/app.sh android   # oder windows, linux; Ergebnis in d
 Android braucht Java, das Android-SDK (Build-Tools 36.1.0) und einen Signaturschlüssel in `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` und `_PASSWORD`.
 Der Schlüssel gehört nicht ins Repo. Updates lassen sich nur mit demselben Schlüssel installieren.
 
+Fehlende Kollisionskörper für Anbauten baut `godot/tools/anbauten.gd`, `godot/tools/dachluecken.gd` misst nach, wie viel Dachfläche noch keinen hat.
+
 Figuren entstehen mit `tools/form/*.py` (Blender als Python-Modul), Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
 
 **Frei erfunden oder geschätzt:** Lage der Kartbahn draußen und des Driftplatzes, Aufbau der Bühnen, das Innere der Hallen und Märkte.
