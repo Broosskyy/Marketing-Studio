@@ -73,6 +73,48 @@ void fragment() {
 	} else if (k==4) {
 		float n = noise(p*2.4+kind.z*13.0);
 		a *= 1.0-smoothstep(0.25,1.0,d+(0.5-n)*0.6);
+	} else if (k>5) {
+		// Solid little shapes for looks. x stays, y points up.
+		vec2 q = vec2(p.x,-p.y);
+		vec2 m = abs(q);
+		float e = fwidth(q.x)+fwidth(q.y);
+		float far = 1.0;
+		if (k==6) { far = m.x/0.42+m.y-1.0; c *= q.x>0.0 ? 1.25 : 0.70; }
+		else if (k==7) {
+			float hex = max(m.x*0.866+m.y*0.5,m.y);
+			far = hex-0.92;
+			c *= q.y>m.x*0.58 ? 1.35 : q.x>0.0 ? 0.95 : 0.65;
+			if (hex<0.42) c = pow(tone.rgb,vec3(2.2))*1.5;
+			if (hex>0.74) c = vec3(1.0,0.75,0.18);
+		} else if (k==8) far = sqrt(m.x)+sqrt(m.y)-1.0;
+		else if (k==9) {
+			float turn = atan(q.y,q.x);
+			turn = abs(mod(turn+0.5236,1.0472)-0.5236);
+			vec2 arm = vec2(cos(turn),sin(turn))*d;
+			far = max(arm.y-0.085,arm.x-0.95);
+			far = min(far,max(abs(arm.y-(arm.x-0.42))-0.09,max(0.42-arm.x,arm.x-0.72)));
+		} else if (k==10) {
+			far = m.x-0.60*sqrt(max(0.0,1.0-q.y*q.y))*(0.62+0.38*q.y);
+			far = max(far,q.y-0.72-m.x*0.9);
+			c *= 0.78+0.28*q.y;
+		} else if (k==11) {
+			float y = q.y-kind.y*m.x*0.5;
+			far = max(y-(0.30-0.22*m.x*m.x),-0.34*(1.0-m.x)+0.20*abs(sin(m.x*6.2832))-0.04-y);
+			far = max(far,m.x-0.97);
+			far = min(far,max(abs(m.x-0.10)-0.05,max(q.y-0.52,-q.y)));
+		} else if (k==12) {
+			float edge = max(m.x,m.y);
+			far = max(edge-0.95,0.89-edge);
+			a *= max(1.0-smoothstep(-e,e,far),0.35*max(0.0,1.0-abs(edge-0.90)*9.0));
+			far = -1.0;
+			add = 0.5;
+		} else if (k==13) {
+			float tip = 0.80-1.0*abs(fract(q.x/0.8+0.5)-0.5)*2.0;
+			far = max(m.x-0.84,max(q.y-max(tip,-0.30),-0.70-q.y));
+			if (q.y<-0.42) c *= 0.7;
+		} else if (k==14) { far = d-0.92; c = mix(c*(1.1-0.6*d),vec3(1.0),smoothstep(0.30,0.12,length(q-vec2(-0.30,0.35)))); }
+		else { far = max(m.x-0.92,m.y-0.60); c = mix(c*0.62,vec3(1.0),smoothstep(0.35,0.0,abs(q.x+q.y*0.5-kind.y))); }
+		a *= 1.0-smoothstep(-e*0.5,e*0.5,far);
 	} else {
 		// spark: pointed at both ends
 		float body = max(0.0,1.0-abs(p.y)/max(0.05,1.0-abs(p.x)));
@@ -452,6 +494,16 @@ func lane(from: Vector2, to: Vector2, width: float, tone: Color, soft: float = 0
 func glow(at: Vector3, r: float, tone: Color) -> void:
 	_quad(at,side*r,up*r,tone,2.0,0.0,0.0,0.0)
 
+# Part of a ring that may start anywhere.
+func arc(at: Vector2, r: float, start: float, part: float, tone: Color, rim: float, height: float = 1.6) -> void:
+	var x := Vector3(cos(start),0,sin(start))*r*U
+	var y := Vector3(sin(start),0,-cos(start))*r*U
+	_quad(at3(at,height)+Vector3(0,used*0.00025,0),x,y,tone,0.0,clampf(rim/r,0.0,1.0),0.0,part)
+
+# A small solid shape that faces you: 6 crystal, 7 cut stone, 8 star, 9 snowflake, 10 petal, 11 bat, 13 crown, 14 ball, 15 plate.
+func shape(kind: int, at: Vector3, size: float, tone: Color, turn: float = 0.0, extra: float = 0.0) -> void:
+	_quad(at,(side*cos(turn)+up*sin(turn))*size,(up*cos(turn)-side*sin(turn))*size,tone,float(kind),extra,0.0,0.0)
+
 # A line through the room that always shows its broad side.
 func ray(from: Vector3, to: Vector3, width: float, tone: Color, soft: float = 1.0, add: float = 0.9) -> void:
 	var way := (to-from)*0.5
@@ -504,6 +556,31 @@ func explode(at: Vector3, r: float, tone: Color, smoke: bool = true) -> void:
 		flash_light.light_color = tone
 		flash_light.light_energy = minf(5.0,1.6+r*1.6)
 
+# Every explosion look throws its own shapes: [shape, colours, how many, size, fall, speed].
+const BURSTS := {"plasma":[5,["#8cebff","#ffffff"],9,1.0,0.0,1.6],"frost":[6,["#9fdcff","#dbf7ff"],8,1.0,5.0,1.0],
+	"fireworks":[5,["#ff5a6e","#ffd24a","#5affa0","#5ab4ff","#d07aff"],16,1.0,5.0,1.7],"crystal":[6,["#8ff7e6","#cc80ff"],10,1.0,4.0,1.0],
+	"emerald":[7,["#2ee08c"],7,0.85,6.0,0.9],"neon":[12,["#ff2bd6","#2bf5ff"],5,1.3,0.0,0.7],"void":[14,["#a86bff","#dcbcff"],10,0.55,0.0,-1.0],
+	"royal":[8,["#ffe173","#fff3c0"],9,1.25,0.0,1.0],"magma":[14,["#ff5a14","#ffc23c"],10,0.65,10.0,1.1],"chrome":[15,["#d5e4f5","#aebfd2"],9,0.9,7.0,1.0],
+	"solar":[5,["#ffdb59","#ff9a3a"],15,1.3,0.0,1.9],"winter":[9,["#c4ecff","#f2fcff"],9,1.15,2.0,0.8],"blossom":[10,["#ffa8d1","#ffdced"],12,0.8,1.6,0.8],
+	"summer":[14,["#33dbdb","#ffc25c"],11,0.6,7.0,1.0],"halloween":[11,["#8a3fd8","#ff8c1a"],7,1.6,-3.0,1.0]}
+var blast_look := "original"
+var blast_tone := Color("#ff9a3a")
+
+func burst(at: Vector3, r: float, much: float = 1.0) -> void:
+	var how: Variant = BURSTS.get(blast_look)
+	if how==null or calm:
+		return
+	var count := maxi(3,int(float(how[2])*much*(0.6 if lite else 1.0)))
+	var size := clampf(r*0.20,0.13,0.55)*float(how[3])
+	for i in range(count):
+		var a := TAU*(float(i)+dice.randf()*0.6)/float(count)
+		var way := Vector3(cos(a),dice.randf_range(0.35,1.0),sin(a))
+		var speed := float(how[5])*(1.0+r*1.6)*dice.randf_range(1.6,2.4)
+		var start := at+way*r*(0.35 if speed>0.0 else 1.9)
+		var tone := Color(how[1][i%how[1].size()])
+		if int(how[0])==5: _bit(5,start,way*speed*1.1,dice.randf_range(0.55,0.9),size*0.5,tone,0.0,float(how[4]))
+		else: _bit(int(how[0]),start,way*speed,dice.randf_range(0.65,1.05),size*dice.randf_range(0.8,1.2),tone,0.0,float(how[4]))
+
 func splinter(at: Vector3, r: float, count: int, colors: Array) -> void:
 	if calm: count = mini(count,3)
 	for i in range(count):
@@ -531,10 +608,11 @@ func _destroy(entry: Dictionary) -> void:
 		for i in range(6): _bit(5,at,_any()*4.0,0.4,0.12,Color("#ffe27a"))
 		return
 	splinter(at,r,4 if kind==0 else 9 if kind==1 else 20,_tones(entry.made.id))
+	burst(at,r,0.4 if kind==0 else 0.9 if kind==1 else 2.0)
 	if kind==0:
 		for i in range(3): _bit(4,at+_any()*r*0.5,Vector3(0,0.8,0)+_any()*0.6,0.6,r*0.8,Color(0.55,0.52,0.48,0.40),r)
 	else:
-		explode(at,r*(0.9 if kind==1 else 1.2),Color("#ff8a2e"))
+		explode(at,r*(0.9 if kind==1 else 1.2),blast_tone if blast_look!="original" else Color("#ff8a2e"))
 	if kind==2:
 		for i in range(7): later.append([0.12*float(i),at+_any()*r*1.4,r*0.8])
 	if kind in [1,2] and not calm:
@@ -575,6 +653,7 @@ func event(e: Dictionary, blast: Color) -> void:
 				splinter(at,r*0.6,6,[Color("#c8f2ff"),Color("#7fcdf5")])
 			else:
 				explode(at,r*0.62,Color("#ff6a1e") if fx=="magma_blast" else blast)
+				if fx!="magma_blast": burst(at,r*0.62)
 		3:
 			for i in range(7): _bit(5,at3(run.pos,run.radius*1.3),_any()*5.5,0.32,0.09,Color("#ff7a4a"),0.0,8.0)
 		5:
@@ -594,6 +673,8 @@ func show_run(view, delta: float) -> void:
 	run = view.run
 	calm = view.reduced
 	if view.fx_lite: lite = true
+	blast_look = String(view.look_blast).trim_prefix("blast_")
+	blast_tone = view._blast_color()
 	var region := clampi(run.region,0,MOOD.size()-1)
 	var wanted := "%d %d %s %s %d %s" % [run.get_instance_id(),run.region,run.map_size,run.stations.map(func(s): return s.p),run.vent_centers.size(),str(calm)]
 	if wanted!=key:
@@ -848,12 +929,24 @@ func _player(view, delta: float) -> void:
 	var look := String(view.look_mech).trim_prefix("mech_")
 	var id := "mech:%s:%d" % [look,clampi(run.form,0,3)]
 	var kept := 0.0
-	if player.is_empty() or player.made.id!=id:
+	var kit := int(run.loadout) if run.running or view.result_card.visible else maxi(0,view.loadout_picker.selected)
+	if kit>=view.Career.KIT_COUNT: kit = 0
+	if player.is_empty() or player.made.id!=id or player.kit!=kit or player.shiny!=view.look_shiny:
 		if not player.is_empty():
 			kept = player.made.root.rotation.y
 			player.made.root.queue_free()
 			_bit(2,at3(run.pos,run.radius),Vector3.ZERO,0.4,run.radius*U*4.0,Color("#9dfff0"))
-		player = {"made":_put(id,run.pos,run.radius),"last":run.pos,"step":0.0,"much":0.0,"recoil":0.0,"r":run.radius,"face":kept}
+		var worn := _put(id,run.pos,run.radius)
+		if kit>0:
+			for part in Models.get_model("kit_%d" % kit):
+				var gear := MeshInstance3D.new()
+				gear.mesh = part[1]
+				gear.position = part[2]
+				gear.material_override = Kit.material(not calm)
+				worn.top.add_child(gear)
+				worn.meshes.append(gear)
+				if String(part[0]).begins_with("spin"): worn.spins.append([gear,3.0])
+		player = {"made":worn,"kit":kit,"shiny":view.look_shiny,"last":run.pos,"step":0.0,"much":0.0,"recoil":0.0,"r":run.radius,"face":kept}
 	var made: Dictionary = player.made
 	var root: Node3D = made.root
 	var moved: Vector2 = run.pos-Vector2(player.last)
@@ -879,11 +972,18 @@ func _player(view, delta: float) -> void:
 	player.recoil = move_toward(player.recoil,0.0,delta*7.0)
 	for gun in made.guns: gun[0].position = gun[1]-Vector3(0,0,0.22*player.recoil)
 	var hurt: float = clampf(view.damage_flash,0.0,1.0)
-	_tint(made,Color(1.0,1.0-0.5*hurt,1.0-0.5*hurt),hurt*0.35 if not calm else 0.0,1.0+0.9*float(run.overdrive_left>0.0)+0.4*float(view.look_shiny)*(0.5+0.5*sin(clock*4.0)))
+	_tint(made,Color(1.0,1.0-0.5*hurt,1.0-0.5*hurt),hurt*0.35 if not calm else 0.0,1.0+0.9*float(run.overdrive_left>0.0))
+	if view.look_shiny:
+		# A band of light runs up the machine every few seconds, stars twinkle on it.
+		var sweep := fmod(clock,2.6)/1.0
+		var band := root.position.y+r*U*(-0.3+3.6*sweep) if sweep<1.0 and not calm else -99.0
+		for mesh in made.meshes: mesh.set_instance_shader_parameter("shine",Vector2(band,r*U*0.24))
+		for i in range(5):
+			var beat := 0.8 if calm else maxf(0.0,sin(clock*2.6+float(i)*1.9))
+			shape(8,at3(run.pos,r*(0.5+0.42*float(i)))+side*sin(float(i)*2.3+0.4)*r*U*0.85+eye.basis.z*r*U*0.9,r*U*0.34*beat,Color(1.0,1.0,0.88,beat))
 	# Rings on the ground around you.
 	disc(run.pos,r*1.18,Color("#82e9ca"),3.0,0.12)
-	var kit := int(run.loadout) if run.running or view.result_card.visible else maxi(0,view.loadout_picker.selected)
-	if kit>0 and kit<view.Career.KIT_COUNT: disc(run.pos,r*1.38,view.KIT_COLORS[kit],4.0)
+	if kit>0: disc(run.pos,r*1.38,view.KIT_COLORS[kit],4.0)
 	if view.look_aura!="aura_original": _aura(view,r)
 	if run.overdrive_left>0:
 		disc(run.pos,r*1.75,Color("#edb2ff"),7.0,0.16,0.82)
@@ -898,10 +998,87 @@ func _player(view, delta: float) -> void:
 
 func _aura(view, r: float) -> void:
 	var tone: Color = Look.color(view.look_aura)
-	disc(run.pos,r*(1.55+0.05*sin(clock*3.0)),tone,4.0,0.10)
-	for i in range(5):
-		var a := clock*1.8+TAU*float(i)/5.0
-		glow(at3(run.pos+Vector2.from_angle(a)*r*1.55,r*(0.8+0.4*sin(a*2.0))),r*U*0.34,tone)
+	var t := 0.0 if calm else clock
+	var big := r*U
+	disc(run.pos,r*1.55,Color(tone,0.55),2.0,0.14)
+	# A point on the circle around the mech: angle, distance and height in body sizes.
+	var spot := func(a: float, far: float, tall: float) -> Vector3: return at3(run.pos+Vector2.from_angle(a)*r*far,r*tall)
+	match String(view.look_aura).trim_prefix("aura_"):
+		"ember":
+			for i in range(12):
+				var rise := fmod(t*0.5+float(i)*0.37,1.0)
+				glow(spot.call(float(i)*2.4+t*0.5,1.35-0.35*rise,0.1+2.6*rise),big*0.52*(1.0-rise)+0.05,Color(1.0,0.45+0.4*(1.0-rise),0.15,minf(1.0,1.6*(1.0-rise))))
+		"ice":
+			disc(run.pos,r*1.45,Color(tone,0.8),3.0)
+			for i in range(6): shape(6,spot.call(t*0.7+float(i)*TAU/6.0,1.5,0.7+0.12*sin(t*2.0+i)),big*0.36,Color("#e2f8ff"))
+		"storm":
+			for i in range(3):
+				var start := t*2.2+float(i)*TAU/3.0
+				var last: Vector3 = spot.call(start,1.45,0.5)
+				for k in range(1,5):
+					var next: Vector3 = spot.call(start+float(k)*0.26,1.45+0.2*sin(float(k)*2.7+floorf(t*12.0)+i),0.5+0.45*sin(float(k)*3.1+floorf(t*14.0)+i))
+					ray(last,next,big*0.24,Color(tone,0.6))
+					ray(last,next,big*0.06,Color.WHITE,0.3)
+					last = next
+		"hero":
+			for i in range(12):
+				var a := t*0.35+float(i)*TAU/12.0
+				ray(spot.call(a,0.9,0.05),spot.call(a,1.95 if i%2==0 else 1.6,0.05),big*0.24,Color(tone,0.55))
+			_pillar(run.pos,r*1.25,r*2.6,Color(tone,0.20))
+		"master":
+			for i in range(8): shape(15,spot.call(t*0.8+float(i)*TAU/8.0,1.6,0.7),big*0.24,tone if i%2==0 else Color("#ffd45a"),0.0,sin(t*2.0+i)*1.6)
+			for i in range(6): arc(run.pos,r*1.3,-t*1.2+float(i)*TAU/6.0,0.10,tone,3.0)
+		"crystal":
+			for i in range(8): shape(6,spot.call(t*0.55+float(i)*TAU/8.0,1.5+0.1*sin(t*2.2+i*PI),0.8+0.3*sin(t*1.7+i*1.3)),big*0.38,tone if i%2==0 else Color("#c77aff"))
+		"emerald":
+			disc(run.pos,r*1.5,Color("#ffd96b"),3.0)
+			for i in range(6): shape(7,spot.call(t*0.6+float(i)*TAU/6.0,1.5,0.75),big*0.26,tone,sin(t+i)*0.3)
+		"crown":
+			disc(run.pos,r*1.5,tone,3.0)
+			for i in range(5): shape(8,spot.call(-t*1.1+float(i)*TAU/5.0,1.5,0.8),big*0.40,Color("#ffe680"),0.0)
+		"void":
+			for i in range(3):
+				for k in range(7): shape(14,spot.call(-t*1.5+float(i)*TAU/3.0-float(k)*0.20,1.62-0.05*k,0.7+0.12*k),big*(0.20-0.022*k),Color(tone.lightened(0.07*k),0.95-0.09*k))
+		"neon":
+			for i in range(2):
+				var a := t*(0.9 if i==0 else -0.9)+float(i)*0.4
+				_quad(at3(run.pos,3.0+18.0*i),Vector3(cos(a),0,sin(a))*big*1.35,Vector3(sin(a),0,-cos(a))*big*1.35,tone if i==0 else Color("#ff2bd6"),12.0,0.0,0.0,0.0)
+		"magma":
+			disc(run.pos,r*1.45,tone,7.0)
+			disc(run.pos,r*1.42,Color("#ffdb66"),2.0)
+			for i in range(7):
+				var at: Vector3 = spot.call(t*0.4+float(i)*TAU/7.0,1.45,0.35+0.25*sin(t*2.0+i*2.0))
+				glow(at,big*0.36,Color("#ff6a1e"))
+				shape(14,at,big*0.19,Color("#5a2014"))
+		"chrome":
+			for i in range(3): arc(run.pos,r*1.6,t*0.7+float(i)*TAU/3.0,0.24,tone,r*0.18,r*0.4)
+			arc(run.pos,r*1.6,-t*2.6,0.06,Color.WHITE,r*0.18,r*0.42)
+			for i in range(3): shape(8,spot.call(t*0.7+float(i)*TAU/3.0,1.55,0.5),big*0.3*absf(sin(t*2.0+i)),Color.WHITE)
+		"solar":
+			for i in range(16):
+				var a := t*0.25+float(i)*TAU/16.0
+				ray(spot.call(a,1.1,0.05),spot.call(a,1.6+(0.32 if i%2==0 else 0.12)+0.12*sin(t*4.0+i*1.7),0.05),big*0.26,tone if i%2==0 else Color("#ffeb8c"))
+			disc(run.pos,r*1.24,Color("#fff0a8"),4.0)
+			for i in range(3): shape(8,spot.call(-t*0.9+float(i)*TAU/3.0,1.7,0.9),big*0.34,Color("#ffffdb"))
+		"royal":
+			disc(run.pos,r*1.45,Color("#5c9bff"),4.0)
+			for i in range(6): shape(13,spot.call(t*0.5+float(i)*TAU/6.0,1.5,0.7),big*0.24,tone)
+		"winter":
+			for i in range(6): shape(9,spot.call(t*0.45+float(i)*TAU/6.0,1.5,0.8+0.2*sin(t+i)),big*0.32,tone,t*0.8)
+			for i in range(8):
+				var drop := fmod(t*0.3+float(i)*0.29,1.0)
+				glow(spot.call(float(i)*2.1,1.2,2.6-2.6*drop),big*0.13,Color(1,1,1,sin(drop*PI)))
+		"blossom":
+			for i in range(10): shape(10,spot.call(t*0.6+float(i)*TAU/10.0,1.45+0.18*sin(t*1.6+i*2.4),0.6+0.5*sin(t*1.1+i*1.9)),big*(0.24 if i%2==0 else 0.17),tone if i%2==0 else Color("#ffe6f2"),t*1.3+i*1.9)
+		"summer":
+			for i in range(5):
+				arc(run.pos,r*1.6,t*0.9+float(i)*TAU/5.0,0.14,tone,r*0.22)
+				arc(run.pos,r*1.64,t*0.9+float(i)*TAU/5.0,0.14,Color("#f0fffa"),3.0,3.0)
+				shape(14,spot.call(t*0.9+float(i)*TAU/5.0+0.9,1.55,0.25+0.4*absf(sin(t*2.4+i))),big*0.12,Color("#7ff0ee"))
+			for i in range(4): shape(8,spot.call(float(i)*TAU/4.0+0.5,1.7,0.8),big*0.3*maxf(0.0,sin(t*2.4+i*1.6)),Color("#ffdb73"))
+		"halloween":
+			disc(run.pos,r*1.35,Color("#ff8c1a"),3.0)
+			for i in range(5): shape(11,spot.call(t*1.1+float(i)*TAU/5.0,1.55,1.0+0.25*sin(t*3.0+i)),big*0.44,tone,0.0,0.4 if calm else sin(t*9.0+i*1.4))
 
 func _skills(view, r: float) -> void:
 	if run.orbit_blades:
@@ -1136,6 +1313,13 @@ func _move_bits(delta: float) -> void:
 			2: glow(b[1],size,Color(tone,left))
 			3: _quad(b[1],side*size,up*size,Color(tone.lerp(Color("#7a2a12"),1.0-left),minf(1.0,left*1.8)),3.0,1.0-left,b[9],0.0)
 			4: _quad(b[1],side*size,up*size,Color(tone,tone.a*minf(1.0,left*1.6)),4.0,0.0,b[9],0.0)
+			6,7,8,9,10,11,13,14,15:
+				# Shapes tumble while they fly; bats beat their wings instead.
+				var spin: float = 0.0 if b[0] in [11,13,14] else (b[9]-0.5)*9.0*(b[4]-b[3])+b[9]*TAU
+				shape(b[0],b[1],size*minf(1.0,left*2.5),Color(tone,minf(1.0,left*3.0)),spin,sin(b[3]*24.0+b[9]*6.0) if b[0]==11 else sin(b[3]*9.0+b[9]*6.0)*1.6)
+			12:
+				var open: float = size*(1.0+3.2*(1.0-left))
+				_quad(b[1],side.rotated(eye.basis.z,b[9]*TAU+left*2.0)*open,up.rotated(eye.basis.z,b[9]*TAU+left*2.0)*open,Color(tone,left),12.0,0.0,0.0,0.0)
 			_:
 				var way: Vector3 = b[2]*0.055
 				if way.length()<0.12: way = way.normalized()*0.12 if way.length()>0.001 else up*0.12

@@ -170,6 +170,38 @@ static func _rotor(list: Array, name: String, at: Vector3, r: float, tone: Color
 static func _build(name: String) -> Array:
 	var list: Array = []
 	match name:
+		# ------------------------------------------------ gear of the six kits, worn on the back and shoulders
+		"kit_1":
+			_part(list,"body",Vector3(0,1.7,-0.55),func(k):
+				k.both(func(_s): k.box(Vector3(0.46,0.30,-0.10),Vector3(0.80,0.07,0.34),Color("#69cfff"),Vector3(0.2,0.35,0.55),0.03,0.5))
+				k.tube(Vector3(0,0.2,0),Vector3(0,1.15,-0.12),0.03,0.02,STEEL,5)
+				k.ball(Vector3(0,1.18,-0.12),Vector3.ONE*0.13,glow(Color("#69cfff")),Vector3.ZERO,6,4))
+		"kit_2":
+			_part(list,"body",Vector3(0,1.75,0),func(k):
+				k.both(func(_s):
+					k.box(Vector3(1.10,0.05,0.10),Vector3(0.12,0.95,0.86),Color("#e6bd77"),Vector3(0,0,-0.14),0.04,0.8)
+					k.box(Vector3(1.18,0.08,0.10),Vector3(0.08,0.50,0.16),glow(Color("#ffe2a0")),Vector3(0,0,-0.14))))
+		"kit_3":
+			_part(list,"body",Vector3(0,1.75,-0.62),func(k):
+				k.box(Vector3.ZERO,Vector3(0.74,0.62,0.30),Color("#91e4aa"))
+				k.box(Vector3(0,0.0,-0.17),Vector3(0.46,0.12,0.05),STEEL)
+				k.box(Vector3(0,0.0,-0.17),Vector3(0.12,0.40,0.05),STEEL)
+				k.tube(Vector3(0.28,0.25,0),Vector3(0.52,0.95,0.05),0.06,0.05,STEEL,6)
+				k.box(Vector3(0.62,1.00,0.16),Vector3(0.36,0.12,0.12),HAZARD,Vector3(0,0,-0.5)))
+		"kit_4":
+			_part(list,"body",Vector3(0,1.85,-0.42),func(k):
+				k.box(Vector3(0,-0.05,-0.12),Vector3(0.5,0.4,0.34),DARK)
+				k.tube(Vector3(0,0.05,-0.20),Vector3(0,0.86,0.20),0.24,0.27,Color("#ff9f69"),8)
+				k.tube(Vector3(0,0.86,0.20),Vector3(0,0.90,0.22),0.20,0.20,glow(Color("#ff6a1e")),8))
+		"kit_5":
+			_part(list,"body",Vector3(0,1.75,-0.66),func(k): k.box(Vector3.ZERO,Vector3(0.56,0.56,0.22),DARK))
+			_part(list,"spin_core",Vector3(0,2.45,-0.62),func(k):
+				k.crystal(Vector3(0,-0.32,0),Vector3(0,0.32,0),0.24,glow(Color("#bba4ff")),6)
+				for i in range(3): k.box(Vector3(cos(TAU*i/3.0),0,sin(TAU*i/3.0))*0.40,Vector3(0.12,0.34,0.12),STEEL))
+		"kit_6":
+			_part(list,"body",Vector3(0,1.75,-0.52),func(k):
+				k.both(func(_s):
+					for i in range(3): k.box(Vector3(0.22+0.20*i,0.05-0.26*i,-0.16-0.05*i),Vector3(0.13,1.0-0.16*i,0.05),Color("#e59ee9") if i%2==0 else Color("#6a3f86"),Vector3(-0.35,0,-0.42-0.14*i),0.02,0.4)))
 		# ------------------------------------------------ enemies
 		"scout":
 			var rust := Color("#b4552c")

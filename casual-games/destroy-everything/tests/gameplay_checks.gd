@@ -5375,6 +5375,32 @@ func _check_3d(game) -> void:
 					if not is_same(shown[i].data,r.actors[i]): missing += 1
 		ends.append(trace)
 	check(ends[0]==ends[1],"3D view: six arenas end exactly as without it")
+	var no_shape: Array[String] = []
+	var source := FileAccess.get_file_as_string("res://ui/arena_3d.gd")
+	for look in Arena.Look.Items.ITEMS:
+		var short := String(look).get_slice("_",1)
+		if short=="original": continue
+		if String(look).begins_with("blast_") and not Arena.BURSTS.has(short): no_shape.append(look)
+		if String(look).begins_with("aura_") and not source.contains("\n\t\t\"%s\":\n" % short): no_shape.append(look)
+	for id in range(1,v.Career.KIT_COUNT):
+		if Arena.Models.get_model("kit_%d" % id).is_empty(): no_shape.append("kit_%d" % id)
+	check(no_shape.is_empty(),"3D view: every explosion, aura and kit has its own shape %s" % [no_shape])
+	var worn: Array = [v.look_mech,v.look_blast,v.look_beam,v.look_aura,v.look_shiny]
+	var kept_kit := [v.loadout_picker.selected,v.run.loadout]
+	v.loadout_picker.select(3)
+	v.run.loadout = 3
+	v.set_looks("mech_frost","blast_emerald","beam_original","aura_royal",true)
+	v.arena_3d.show_run(v,0.02)
+	var with_gear: int = v.arena_3d.player.made.meshes.size()
+	v.arena_3d.event({"kind":2,"p":v.run.pos,"r":90.0,"fx":""},v._blast_color())
+	check(v.arena_3d.bits.any(func(b): return b[0]==7),"3D view: the emerald explosion throws cut stones")
+	v.loadout_picker.select(0)
+	v.run.loadout = 0
+	v.arena_3d.show_run(v,0.02)
+	check(v.arena_3d.player.made.meshes.size()<with_gear,"3D view: the mech wears the gear of its kit")
+	v.loadout_picker.select(kept_kit[0])
+	v.run.loadout = kept_kit[1]
+	v.set_looks(worn[0],worn[1],worn[2],worn[3],worn[4])
 	var blank := Image.create(64,64,false,Image.FORMAT_RGB8)
 	blank.fill(Color("#101d2c"))
 	var drawn: Image = blank.duplicate()

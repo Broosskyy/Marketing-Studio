@@ -8,6 +8,10 @@ instance uniform vec4 tint : source_color, instance_index(0) = vec4(1.0);
 instance uniform float flash : instance_index(1) = 0.0;
 instance uniform float power : instance_index(2) = 1.0;
 instance uniform float fade : instance_index(3) = 0.0;
+// Shiny looks: height and width of a band of light.
+instance uniform vec2 shine : instance_index(4) = vec2(-99.0,1.0);
+varying vec3 place;
+void vertex() { place = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
 void fragment() {
 	if (fade>0.01) {
 		vec2 cell = mod(floor(FRAGCOORD.xy),4.0);
@@ -21,7 +25,8 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.35;
 	float rim = pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.0);
-	EMISSION = base*glow*0.95*power+(base*tint.rgb+0.06)*rim*0.55+vec3(flash);
+	EMISSION = base*glow*0.95*power+(base*tint.rgb+0.06)*rim*0.55+vec3(flash)
+		+vec3(1.0,0.98,0.88)*0.9*max(0.0,1.0-abs(place.y+place.x*0.25-MODEL_MATRIX[3].x*0.25-shine.x)/shine.y);
 }"""
 const SHELL := """shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;

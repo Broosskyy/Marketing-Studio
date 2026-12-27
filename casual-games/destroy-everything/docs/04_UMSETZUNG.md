@@ -1188,7 +1188,7 @@ Anlass: „Eine 3D version bauen." Version bleibt 1.0.0-beta.4. Nicht veröffent
 - **Lesbarkeit:** Warnflächen liegen am Boden, Namen, Balken und Zahlen bleiben flach, Häuser vor dem Mech werden durchscheinend.
 - **Alle Modi von World Eater** nutzen dieselbe Ansicht. Tower Defense, Destroyer Rush, das klassische Spiel und die Live-Arena bleiben 2D.
 - **Langsame Geräte:** weniger Auflösung, keine Schatten. „Partikel und Trefferanimationen" aus gilt auch hier.
-- **Vereinfacht gegenüber 2D:** Kits zeigen nur ihren Farbring, Auren sind Ring und Lichter in der Farbe der Aura, Shiny ist ein Leuchten. Explosions-Looks unterscheiden sich in der Farbe, nicht in der Form.
+- **Looks in 3D:** alle 15 Explosionen werfen eigene Formen (Eissplitter, Edelsteine, Fledermäuse, Blüten …), alle 18 Auren haben eine eigene Gestalt, Shiny ist ein Lichtband mit Sternen. Jede der sechs Ausrüstungen ist als Bauteil am Mech zu sehen (in 2D nur als Farbring). Ein Test prüft, dass kein Look ohne Form bleibt.
 - **Spielstände:** ein neues Feld `view_3d` (Gerätesache, wandert nicht mit).
 - **Android-Emulator, Befund:** die alte Grafiksoftware des Emulators (SwiftShader 4.0) zeichnet gar kein 3D der Engine, auch keinen einfarbigen Würfel. Der erste Test meldete trotzdem „bestanden", weil er das Upgrade-Fenster mitzählte. Jetzt schaut er nur auf die Arena, dazu gibt es ein Testgerät mit moderner Grafiksoftware (ANGLE), das 3D zeigen muss.
 - **Rückfall:** bleibt das 3D-Bild leer, schaltet das Spiel selbst auf 2D und sagt es. Für 3D sind nur noch zwei Lichter reserviert statt 32 (weniger Last für den Grafiktreiber).

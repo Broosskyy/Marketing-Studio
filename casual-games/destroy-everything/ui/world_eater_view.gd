@@ -3358,8 +3358,8 @@ func _no_3d() -> void:
 
 # Colour of explosions in 3D: the look you wear.
 func _blast_color() -> Color:
-	var tones: Variant = Arena3D.Models.SKINS.get(look_blast.trim_prefix("blast_"))
-	return Color(tones[5]) if tones!=null and look_blast!="blast_original" else Color("#ff9a3a")
+	var how: Variant = Arena3D.BURSTS.get(look_blast.trim_prefix("blast_"))
+	return Color(how[1][0]) if how!=null else Color("#ff9a3a")
 
 func _draw_field_3d() -> void:
 	# Sharp on phones with many pixels, but never more than is needed there.
