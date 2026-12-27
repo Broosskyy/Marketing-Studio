@@ -31,12 +31,12 @@ func _ready() -> void:
 func _pause() -> void: await get_tree().process_frame; await get_tree().process_frame
 func _schatten() -> void:
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][stufe], true); var v := get_viewport(); v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]; v.positional_shadow_atlas_size = 0; v.scaling_3d_scale = [0.7, 0.85, 1.0][stufe]; skala = v.scaling_3d_scale
-func _luftbilder() -> void: # Luftbilder kommen erst nach dem Start, damit das Spiel schnell losgeht
-	var h := HTTPRequest.new(); add_child(h); h.download_file = "/tmp/luft.pck"
-	h.request_completed.connect(_luft_fertig); h.request(str(JavaScriptBridge.eval("new URL('luft.pck',location.href).href")))
-func _luft_fertig(r: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
-	if r == 0 and code == 200: _luft_da("/tmp/luft.pck")
-	else: push_warning("Luftbilder fehlen: %d %d" % [r, code])
+func _luftbilder() -> void: # Das zweite Paket holt die Webseite nach dem Start selbst, damit das Spiel schnell losgeht
+	JavaScriptBridge.eval("window.ladeLuft&&ladeLuft()")
+	while true:
+		await get_tree().create_timer(0.5).timeout; var r := str(JavaScriptBridge.eval("window.luft||''"))
+		if r == "da": _luft_da("/tmp/luft.pck"); print("Luftbilder geladen"); return
+		if r == "fehlt": push_warning("Luftbilder fehlen"); return
 func _luft_da(f: String) -> void: if not OS.has_feature("web") or ProjectSettings.load_resource_pack(f): stadt.nachgeladen()
 func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); var p := _p(); stand.set_value("s", "ort", [p.x, p.y]); stand.save("user://stand.cfg")
 func _figur() -> void:
