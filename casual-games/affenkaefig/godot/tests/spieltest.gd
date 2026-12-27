@@ -22,7 +22,10 @@ func _ready() -> void:
 	await warte(6); var weit := 0; for v: Auto in s.verkehr: weit += int(orte.has(v) and v.pos().distance_to(orte[v]) > 8)
 	ok("Verkehr faehrt", weit > 0, weit); s.melde(1.5); await warte(3); ok("Security kommt", s.polizei.size() > 0, s.polizei.size()); s.alarm = 0; s._ruhe()
 	# Karte, Menue, Speichern
-	ui.karte_auf(); await warte(0.2); ui.gross.waehle(ui.size * 0.4); ok("Ziel ueber Karte", s.ziel != null and ui.gross == null); ui.menue(); await warte(0.2); ok("Menue haelt die Figur an", ui.eingabe() == Vector2.ZERO); ui.los(); for id: String in Bau.D.looks: s.neuer_look(id); await warte(0.05)
+	s.setz_ziel(null)
+	for druck: bool in [true, false]: var e := InputEventScreenTouch.new(); e.pressed = druck; e.position = ui.mini.get_rect().get_center(); get_viewport().push_input(e, true); await warte(0.2)
+	ok("Karte bleibt offen", ui.gross != null and s.ziel == null); if ui.gross == null: ui.karte_auf()
+	ui.gross.waehle(ui.size * 0.4); ok("Ziel ueber Karte", s.ziel != null and ui.gross == null); ui.menue(); await warte(0.2); ok("Menue haelt die Figur an", ui.eingabe() == Vector2.ZERO); ui.los(); for id: String in Bau.D.looks: s.neuer_look(id); await warte(0.05)
 	ok("Alle Affen", s.affe != null); s.bananen = 77; s.sichern(); var f := ConfigFile.new(); f.load("user://stand.cfg"); ok("Spielstand", f.get_value("s", "bananen") == 77); for t in 5: s.reise(["fest", "abtei", "see", "bahn", "wand"][t]); await warte(0.6); ok("Reise " + ["fest", "abtei", "see", "bahn", "wand"][t], not Geo.water(s._p().x, s._p().y) and not Geo.solid(s._p().x, s._p().y, 1))
 	# Rechenzeit der Spiellogik
 	s.reise("rathaus"); await warte(3); var t0 := Time.get_ticks_usec(); for i in 200: s._process(1 / 60.0)

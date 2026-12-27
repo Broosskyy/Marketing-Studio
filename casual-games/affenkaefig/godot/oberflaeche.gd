@@ -49,7 +49,7 @@ func _druck(k: String) -> void:
 		"sprung": spiel.springen()
 		"feuer": spiel.feuer()
 		"nutzen": spiel.benutzen()
-		"pause": menue()
+		"pause": get_viewport().set_input_as_handled(); menue()
 func _input(e: InputEvent) -> void:
 	if not spiel.spielt or menu or gross:
 		if e is InputEventKey and e.pressed and not e.echo and spiel.spielt and e.keycode in [KEY_ESCAPE, KEY_M]:
@@ -61,7 +61,7 @@ func _input(e: InputEvent) -> void:
 		touch = true; texte.hilfe.visible = false; var p: Vector2 = e.position
 		if e.pressed:
 			for k: String in knopf: if knopf[k].visible and knopf[k].mitte.distance_to(p) < knopf[k].r * 1.12: knopf[k].finger = e.index; knopf[k].queue_redraw(); _druck(k); return
-			if mini.get_rect().has_point(p): karte_auf()
+			if mini.get_rect().has_point(p): get_viewport().set_input_as_handled(); karte_auf()
 			elif p.x < size.x * 0.48 and knueppel.id < 0: knueppel = {id = e.index, start = p, jetzt = p}; queue_redraw()
 			elif blickId < 0: blickId = e.index
 		else:
@@ -78,8 +78,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and not touch:
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.feuer()
-			elif mini.get_rect().has_point(e.position): karte_auf()
-			elif knopf.pause.mitte.distance_to(e.position) < knopf.pause.r * 1.2: menue()
+			elif mini.get_rect().has_point(e.position): get_viewport().set_input_as_handled(); karte_auf()
+			elif knopf.pause.mitte.distance_to(e.position) < knopf.pause.r * 1.2: get_viewport().set_input_as_handled(); menue()
 			else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.drehen(e.relative * 0.55)
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -146,7 +146,7 @@ class MiniKarte extends Control:
 		draw_circle(rein.call(dr.call(Vector2(0, 20))), 8, Bau.GELB); if s.ziel != null: draw_circle(rein.call(dr.call(s.ziel)), 8, Color("#ff2f4a"))
 		var a: float = w - (s.auto.a if s.auto else s.me.a) + PI; draw_set_transform(m, a); draw_colored_polygon(PackedVector2Array([Vector2(0, -13), Vector2(9, 10), Vector2(0, 5), Vector2(-9, 10)]), Color.WHITE); draw_set_transform(Vector2.ZERO); draw_arc(m, gr - 2, 0, TAU, 64, Color("#f6efe4"), 4, true)
 class GrosseKarte extends Control:
-	var ui: Oberflaeche; var mitte: Vector2; var z := 0.35; var weg := 0.0; var finger := {}
+	var ui: Oberflaeche; var mitte: Vector2; var z := 0.35; var weg := 99.0; var finger := {}
 	func _ready() -> void: mitte = ui.spiel._p(); mouse_filter = MOUSE_FILTER_STOP; var b := ui.taste("Zurück", ui.karte_zu, 26); b.position = Vector2(20, 20); add_child(b); var t := ui.text("Tippe auf die Karte, um ein Ziel zu setzen", 24); t.position = Vector2(200, 32); add_child(t)
 	func bild(q: Vector2) -> Vector2: return size / 2 + (q - mitte) * z
 	func _draw() -> void:
