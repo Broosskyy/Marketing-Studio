@@ -1,5 +1,6 @@
 extends Control
 signal sound(kind: String)
+signal spread(whole: bool)      # the 3D picture fills the page now, or no longer does
 # Live arena: draws what the server sent with the art of the game. Touch anywhere to steer (floating stick).
 # It decides nothing: hits, movement and points are the server's. To feel direct anyway, the own mech moves
 # at once with the same rules and is pulled to the server's position softly; everybody else is shown a tenth
@@ -64,6 +65,55 @@ const Live3D = preload("res://ui/live_3d.gd")
 const Showroom = preload("res://ui/showroom_3d.gd")
 var room: Live3D
 var room_delta := 0.0
+var backdrop: TextureRect       # behind the whole page (set by the page): the 3D fight fills the screen
+var shade: GradientTexture2D
+
+func fills_screen() -> bool:
+	return backdrop!=null and backdrop.visible
+
+# Every frame: does the picture lie behind the whole page or only in the field?
+func _spread() -> void:
+	if backdrop==null:
+		return
+	var whole := room!=null and is_visible_in_tree()
+	if backdrop.visible!=whole:
+		backdrop.visible = whole
+		backdrop.texture = room.get_texture() if whole else null
+		spread.emit(whole)
+	elif whole and backdrop.texture==null:
+		backdrop.texture = room.get_texture()
+	if whole:
+		backdrop.queue_redraw()
+	if room!=null:
+		room.frame = Rect2(get_global_transform().affine_inverse()*backdrop.global_position,backdrop.size) if whole else Rect2()
+
+func show_behind(picture: TextureRect) -> void:
+	backdrop = picture
+	backdrop.draw.connect(_draw_backdrop)
+	visibility_changed.connect(_spread)
+
+func _draw_red(on: Control, area: Vector2, part: float) -> void:
+	for i in range(3):
+		on.draw_rect(Rect2(Vector2.ZERO,area).grow(-7.0*i),Color(HURT,(0.6-0.18*i)*(1.0-part)),false,8.0)
+
+func _draw_backdrop() -> void:
+	var area := backdrop.size
+	# Dark at the top and at the bottom, so that words and numbers stay readable in every hall.
+	if shade==null:
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0,1.0])
+		ramp.colors = PackedColorArray([Color(0.02,0.04,0.08,0.78),Color(0.02,0.04,0.08,0.0)])
+		shade = GradientTexture2D.new()
+		shade.gradient = ramp
+		shade.width = 4
+		shade.height = 64
+		shade.fill_to = Vector2(0,1)
+	backdrop.draw_texture_rect(shade,Rect2(0,0,area.x,minf(130.0,area.y*0.22)),false)
+	var deep := minf(190.0,area.y*0.30)
+	backdrop.draw_texture_rect(shade,Rect2(0,area.y-deep,area.x,-deep),false)
+	for effect in effects:
+		if effect.kind=="red":
+			_draw_red(backdrop,area,clampf(effect.age/effect.life,0.0,1.0))
 var frame_average := 0.016
 
 func _in_3d() -> bool:
@@ -376,6 +426,7 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	room_delta += delta
+	_spread()
 	frame_average = lerpf(frame_average,delta,0.05)
 	quiet += delta
 	for effect in effects:
@@ -462,8 +513,9 @@ func _write(value: String, at: Vector2, points: int, ink: Color, edge: int = 6) 
 	draw_string(font,place,value,HORIZONTAL_ALIGNMENT_LEFT,-1,points,ink)
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO,size),Color("#0f1c28"))
 	var deep := _in_3d()
+	if not deep or not fills_screen():
+		draw_rect(Rect2(Vector2.ZERO,size),Color("#0f1c28"))
 	if snapshot.is_empty() or size.x<60.0 or size.y<60.0:
 		return
 	if deep:
@@ -535,7 +587,7 @@ func _draw_over() -> void:
 		elif snapshot.get("mode")=="coop" and not player.get("left",false):
 			_write(words.help,_screen(place,60.0),20,Color("#ffe39a"))
 	for effect in effects:
-		if effect.kind in ["red","banner","sign","number"]:
+		if effect.kind in ["banner","sign","number"] or (effect.kind=="red" and not fills_screen()):
 			_draw_effect(effect,_view_scale())
 
 func _shadow(at: Vector2, radius: float) -> void:
@@ -734,8 +786,7 @@ func _draw_effect(effect: Dictionary, zoom: float) -> void:
 		"fire":
 			_draw_fire(at,float(effect.size)*zoom,part)
 		"red":
-			for i in range(3):
-				draw_rect(Rect2(Vector2.ZERO,size).grow(-7.0*i),Color(HURT,(0.6-0.18*i)*(1.0-part)),false,8.0)
+			_draw_red(self,size,part)
 		"banner":
 			_write(effect.text,Vector2(size.x*0.5,size.y*0.3),58,Color(1.0,0.89,0.6,minf(1.0,(1.0-part)*2.5)),14)
 		"sign":

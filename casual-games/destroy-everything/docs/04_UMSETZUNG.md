@@ -1268,3 +1268,9 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - Die Kamera folgt dem Mech, dreht sich aber nicht. So bleibt das Lenken gleich, und im Duell sieht niemand durch Drehen mehr als der andere.
 - Der Schalter in den Einstellungen heißt jetzt „3D-Grafik“, weil er für alle Spiele, das Menü und die Garderobe gilt.
 - Namen, Lebensbalken, Zahlen und Zeichen bleiben flach und lesbar. Der 3D-Schalter und der Rückfall auf 2D gelten wie überall.
+
+## Paket 121: Live-Arena im Vollbild (1.0.0-beta.5)
+
+- In 3D füllt der Kampf den ganzen Bildschirm, auch hinter Kamera-Aussparung und Gestenleiste. Punkte, Balken und Knöpfe liegen darüber, oben und unten ist das Bild abgedunkelt.
+- Der rote Rand bei Treffern läuft um den ganzen Bildschirm. In 2D bleibt alles wie vorher.
+- Neue Versionsnummer, weil beta.4 (13) veröffentlicht ist: beta.5 (14).

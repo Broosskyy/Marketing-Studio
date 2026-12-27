@@ -129,6 +129,7 @@ var arena_info: Label
 var arena_pulse: ProgressBar
 var arena_dash: ProgressBar
 var arena_box: VBoxContainer
+var arena_wide: TextureRect       # the fight in 3D, behind the whole page
 var arena_buttons: Dictionary = {}
 var arena_hold: Dictionary = {}
 var arena_signs: Button        # opens the four quick signs
@@ -345,6 +346,13 @@ func _ready() -> void:
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_to_group(SafeArea.BEHIND)
+	arena_wide = TextureRect.new()
+	arena_wide.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arena_wide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arena_wide.hide()
+	add_child(arena_wide)
+	arena_wide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	arena_wide.add_to_group(SafeArea.BEHIND)
 	var frame := MarginContainer.new()
 	add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1322,6 +1330,8 @@ func _build_arena(column: Container) -> void:
 	arena_field.sound.connect(func(kind: String) -> void: sound.emit(kind))
 	arena_field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena_box.add_child(arena_field)
+	arena_field.show_behind(arena_wide)
+	arena_field.spread.connect(_arena_spread)
 	_build_signs()
 	arena_hud = _text(arena_box,"",18)
 	arena_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1351,6 +1361,16 @@ func _build_arena(column: Container) -> void:
 			button.button_down.connect(_arena_hold.bind(key,true))
 			button.button_up.connect(_arena_hold.bind(key,false))
 		controls.add_child(button)
+
+# Words that lie over the 3D picture get an edge.
+func _arena_spread(whole: bool) -> void:
+	for label in [title,arena_info,arena_hud]:
+		if whole:
+			label.add_theme_constant_override("outline_size",7)
+			label.add_theme_color_override("font_outline_color",Color(0.03,0.06,0.1,0.95))
+		else:
+			label.remove_theme_constant_override("outline_size")
+			label.remove_theme_color_override("font_outline_color")
 
 # A small button in the corner of the field; the four signs open above it.
 func _build_signs() -> void:

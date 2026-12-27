@@ -41,13 +41,14 @@ func show_field(field, delta: float) -> void:
 	act(field,delta)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	look_once()
-	field.draw_texture_rect(get_texture(),Rect2(Vector2.ZERO,field.size),false)
+	if not frame.has_area():
+		field.draw_texture_rect(get_texture(),Rect2(Vector2.ZERO,field.size),false)
 
 func act(field, delta: float) -> void:
 	calm = field.calm
 	chase = true
 	delta = clampf(delta,0.0,0.05)
-	var pixels: Vector2 = field.size*field.get_viewport_transform().get_scale().x*(minf(detail,0.62) if lite else detail)
+	var pixels: Vector2 = (frame.size if frame.has_area() else field.size)*field.get_viewport_transform().get_scale().x*(minf(detail,0.62) if lite else detail)
 	pixels *= minf(1.0,1500.0/maxf(1.0,maxf(pixels.x,pixels.y)))
 	var whole := Vector2i(pixels.max(Vector2(8,8)))
 	if size!=whole: size = whole
@@ -132,10 +133,13 @@ func _follow(field, delta: float) -> void:
 	eye.far = 140.0
 	var own: Vector2 = field.display_positions.get(int(field.snapshot.get("you",-1)),HALL*0.5)
 	# Near the edge the camera stays back a little: there is more to see on the other side.
-	var goal := at3(own.lerp(HALL*0.5,0.10).clamp(Vector2(210,250),HALL-Vector2(210,190)),20.0)
+	# With the picture on the whole screen, buttons cover its lower edge and the town has the upper one.
+	var wide := frame.has_area()
+	var goal := at3(own.lerp(HALL*0.5,0.10).clamp(Vector2(210,(320 if tall_picture else 225) if wide else 250),HALL-Vector2(210,120 if wide and not tall_picture else 190)),20.0)
 	focus = focus.lerp(goal,1.0-exp(-delta*12.0)) if focus_set and delta>0.0 else goal
 	focus_set = true
-	var far := 15.5 if tall_picture else 16.5
+	# On the whole screen words and buttons lie over the edges: a little further away.
+	var far := (16.5 if tall_picture else 20.0) if frame.has_area() else 15.5 if tall_picture else 16.5
 	var steep := deg_to_rad(53.0)
 	eye.position = focus+Vector3(0,sin(steep),cos(steep))*far
 	eye.look_at(focus+Vector3(0,0,-0.1 if tall_picture else 0.9))
