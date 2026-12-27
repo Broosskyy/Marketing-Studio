@@ -1252,3 +1252,11 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - **Garderobe und Online-Shop:** Der Mech dreht sich auf einem Podest, schießt mit dem gewählten Laser und sprengt Kisten mit der gewählten Explosion. Ziehen dreht ihn. Alle paar Runden zeigt er eine andere Ausbaustufe.
 - **Hauptmenü:** Der eigene Mech kämpft in 3D gegen den Boss einer freigeschalteten Welt, alle 16 s gegen einen anderen.
 - Beides gibt es nur, wenn 3D in den Einstellungen an ist. Sonst und auf Geräten ohne 3D bleiben die bisherigen Bilder.
+
+## Paket 119: Auswertung, Serverzustand und Buchhaltung im Admin-Bereich
+
+- **Auswertung** (`online/admin_stats.py`, `online/admin/stats.js`): 7, 30 oder 90 Tage mit Vergleich zum Zeitraum davor. Neue und aktive Spieler, Umsatz, Käufer, Rückkehr nach 1, 7 und 30 Tagen, Käufe je Paket.
+- Umsatz zählt nur von Google bestätigte Käufe, vor Googles Anteil und Steuern. Testkäufe zählen nicht mit.
+- **Server:** Laufzeit, Größe und Antwortzeit der Datenbank, letzte Sicherung, gesperrte Anmeldungen, Auslastung der Live-Arena.
+- **Käufe:** Monatsexport als Tabelle für die Buchhaltung, mit Erstattungen als Minusbetrag und ohne Spielernamen. Jeder Export steht im Protokoll.
+- Alle drei Bereiche brauchen die Rolle `admin`.

@@ -99,7 +99,7 @@ async function act(promise, done) {
 }
 
 // ---------- chart ----------
-function barChart(title, series, unit) {
+function barChart(title, series, unit, options = {}) {
   const W = 560, H = 190, padL = 34, padB = 24, padT = 10;
   const max = Math.max(1, ...series.map((d) => d.value));
   const nice = max <= 5 ? 5 : Math.ceil(max / 5) * 5;
@@ -125,12 +125,13 @@ function barChart(title, series, unit) {
     const bar = hgt > 0 ? mk("path", { class: "bar", d: `M${x},${padT + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${padT + plotH} Z` }) : null;
     hit.addEventListener("mousemove", (ev) => { tip.textContent = `${d.date}: ${fmtNum(d.value)} ${unit}`; tip.hidden = false; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY - 30 + "px"; if (bar) bar.classList.add("hover"); });
     hit.addEventListener("mouseleave", () => { tip.hidden = true; if (bar) bar.classList.remove("hover"); });
-    if (i % 3 === series.length % 3 || i === series.length - 1) mk("text", { x: x + barW / 2, y: H - 6, "text-anchor": "middle", class: "axis-text" }, d.date);
+    const every = Math.max(1, Math.ceil(series.length / 6));
+    if ((series.length - 1 - i) % every === 0) mk("text", { x: x + barW / 2, y: H - 6, "text-anchor": "middle", class: "axis-text" }, d.date);
   });
   const total = series.reduce((a, d) => a + d.value, 0);
   const table = h("table", { hidden: true }, h("thead", {}, h("tr", {}, h("th", {}, "Tag"), h("th", { class: "num" }, unit))), h("tbody", {}, series.map((d) => h("tr", {}, h("td", {}, d.date), h("td", { class: "num" }, fmtNum(d.value))))));
   const toggle = h("button", { class: "ghost", type: "button", onclick: () => { table.hidden = !table.hidden; svg.style.display = table.hidden ? "" : "none"; toggle.textContent = table.hidden ? "Tabelle" : "Diagramm"; } }, "Tabelle");
-  return h("div", { class: "card chart" }, h("div", { class: "chart-head" }, h("div", {}, h("h2", {}, title), h("span", { class: "total" }, `Summe 14 Tage: ${fmtNum(total)}`)), toggle), svg, table);
+  return h("div", { class: "card chart" }, h("div", { class: "chart-head" }, h("div", {}, h("h2", {}, title), h("span", { class: "total" }, options.note || `Summe ${series.length} Tage: ${fmtNum(total)}`)), toggle), svg, table);
 }
 
 function tile(label, value, note) {
@@ -147,12 +148,12 @@ function table(headers, rows, onRow) {
 // ---------- views ----------
 // Shop, vouchers, gifts, support, reports, events and score boards are in business.js.
 const VIEWS = {
-  overview: ["Übersicht", "support"],
+  overview: ["Übersicht", "support"], stats: ["Auswertung", "admin"],
   players: ["Spieler", "support", "Spieler & Hilfe"], support: ["Support", "support"], reports: ["Meldungen", "support"],
   community: ["Gilden & Ranglisten", "support"], scores: ["Bestenlisten", "support"],
   products: ["Shop-Pakete", "support", "Shop & Aktionen"], vouchers: ["Gutscheine", "support"], gifts: ["Geschenke & Post", "support"],
   events: ["Live-Events", "support"], orders: ["Käufe", "support"], ads: ["Werbung", "support"],
-  settings: ["Einstellungen", "support", "Betrieb"], admins: ["Admins", "owner"], audit: ["Protokoll", "support"], account: ["Mein Konto", "support"],
+  settings: ["Einstellungen", "support", "Betrieb"], admins: ["Admins", "owner"], audit: ["Protokoll", "support"], system: ["Server", "admin"], account: ["Mein Konto", "support"],
 };
 const SUBVIEW = { player: "players", product: "products", ticket: "support" };
 function renderNav() {
@@ -295,7 +296,7 @@ const RENDER = {
     return [
       h("h1", {}, "Käufe"),
       h("p", { class: "muted" }, "„Test“-Käufe entstehen nur, wenn der Server mit --test-payments läuft, und kosten kein Geld. „Spielwährung“ wurde mit Münzen oder Kristallen bezahlt. Eine Erstattung hier entzieht nur die Items: Das Geld eines Google-Kaufs erstattest du in der Play Console."),
-      h("div", { class: "row" }, filter),
+      h("div", { class: "row" }, filter), can("admin") ? booksExport() : null,
       table(["Bestellung", "Spieler", "Produkt", "#Preis", "Anbieter", "Status", "Zeit", ""], data.orders.map((o) => ({ cells: [o.id, h("a", { href: "#", onclick: (e) => { e.preventDefault(); go("player", o.player); } }, o.name), o.title || o.product, price(o), PROVIDER[o.provider] || o.provider, o.status === "paid" ? badge("bezahlt", "good") : o.status === "refunded" ? badge("erstattet", "serious") : badge("offen"), fmtTime(o.created),
         o.status === "paid" && o.currency === "EUR" && can("admin") ? h("button", { type: "button", onclick: async () => { const v = await ask("Kauf erstatten?", [{ node: h("p", {}, "Die freigeschalteten Items werden entzogen, falls kein anderer Kauf sie abdeckt.") }], "Erstatten", true); if (v && await act(api("order/refund", { id: o.id }), "Erstattet")) go("orders"); } }, "Erstatten") : ""] }))),
     ];

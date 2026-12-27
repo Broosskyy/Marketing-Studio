@@ -50,6 +50,11 @@ function totp(secret, step) {
   for (const [id, marker] of [['orders', 'Google-Kaufs'], ['ads', 'Meiste Belohnungen'], ['community', 'Weltboss diese Woche'], ['scores', 'meldet das Spiel selbst'], ['events', 'Münz-Bonus'], ['reports', 'Gemeldet von'], ['settings', 'Älteste erlaubte Version'], ['admins', 'Admin anlegen'], ['audit', 'Jede Admin-Aktion'], ['account', 'Passwort ändern']]) {
     await open(id, marker); await shot(id);
   }
+  await open('stats', 'Wer kommt wieder?'); await page.click('button:text("7 Tage")'); await page.waitForSelector('button[aria-pressed=true]:text("7 Tage")'); await page.click('button:text("90 Tage")'); await page.waitForSelector('button[aria-pressed=true]:text("90 Tage")');
+  expect((await page.locator('.chart').count()) === 3 && !/null|NaN|undefined/.test(await page.textContent('#view')), 'statistics for 7 and 90 days'); await shot('stats');
+  await open('system', 'Letzte Sicherung'); expect(!/null|NaN|undefined/.test(await page.textContent('#view')), 'state of the server'); await shot('system');
+  await open('orders', 'Buchhaltung'); await page.click('button:text("Als Tabelle laden")'); await page.waitForSelector('#toast:has-text("keine echten Käufe")');
+  expect(true, 'export for the books says when there is nothing');
   // shop: build a package, see it in the list, change it, switch it off, delete it
   const stamp = String(Date.now()).slice(-6);
   await open('products', 'Neues Paket'); await shot('products');

@@ -263,6 +263,39 @@ class ServiceTests(unittest.TestCase):
         overview=self.admin("/admin/api/overview")
         self.assertEqual((overview["players"],overview["deleted"],overview["new_today"],len(overview["series_new"])),(1,1,2,14))
 
+    def test_admin_statistics(self):
+        day=86400; a,b=self.pid(self.a),self.pid(self.b); today=self.now//day
+        with self.game.connect() as db:
+            db.execute("DELETE FROM activity")
+            db.execute("UPDATE players SET created=?",(self.now-8*day,))
+            for pid,ago in ((a,8),(b,8),(a,7),(b,7),(a,1),(a,0)): db.execute("INSERT INTO activity(day,player) VALUES(?,?)",(today-ago,pid))
+            def order(name,provider,status,ago,cents=399,refunded=None):
+                db.execute("INSERT INTO orders(id,player,product,price_cents,currency,provider,status,created,completed,refunded,provider_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?)",(name,a,"supporter_pack",cents,"EUR",provider,status,self.now-ago*day,self.now-ago*day,refunded,"GPA."+name))
+            order("o1","google","paid",0); order("o2","google","paid",2,199); order("o3","google","paid",9,100)
+            order("o4","google","refunded",3,500,self.now); order("o5","test","paid",0); order("o6","google_test","paid",0)
+        s=self.admin("/admin/api/stats",query={"days":["7"]})
+        self.assertEqual((s["now"]["income_cents"],s["now"]["orders"],s["now"]["buyers"],s["now"]["refunded"]),(598,2,1,1))
+        self.assertEqual((s["before"]["income_cents"],s["before"]["new"],s["now"]["new"]),(100,2,0))
+        self.assertEqual((s["now"]["active"],len(s["series_income"]),s["series_income"][-1]["value"],s["series_income"][-3]["value"]),(1,7,399,199))
+        self.assertEqual([(r["day"],r["players"],r["returned"]) for r in s["returning"]],[(1,2,2),(7,2,1),(30,0,0)])
+        self.assertEqual([(p["id"],p["count"],p["total"]) for p in s["products"]],[("supporter_pack",2,598)])
+        self.assertEqual(self.code(self.admin,"/admin/api/stats",None,None,{"days":["8"]}),400)
+        # the books: real money only, no names, and it is noted who took them
+        import time
+        month=time.strftime("%Y-%m",time.gmtime(self.now))
+        books=self.admin("/admin/api/orders/export",{"month":month})
+        self.assertEqual({o["id"] for o in books["orders"]},{"o1","o2","o3","o4"})
+        self.assertNotIn("Alice",str(books))
+        self.assertEqual(self.admin("/admin/api/orders/export",{"month":"2027-12"})["orders"],[])
+        for bad in ("2027","x",None,5): self.assertEqual(self.code(self.admin,"/admin/api/orders/export",{"month":bad}),400)
+        self.assertIn("orders_export",str(self.admin("/admin/api/audit")))
+        state=self.admin("/admin/api/system")
+        self.assertEqual((state["rows"]["players"],state["rows"]["orders"]),(2,6))
+        self.assertGreater(state["database_bytes"],0)
+        helper=self.post("/admin/api/login",{"name":"helper","password":"helper-password-123"})["token"]
+        for path in ("stats","system"): self.assertEqual(self.code(self.admin,"/admin/api/"+path,None,helper),403)
+        self.assertEqual(self.code(self.admin,"/admin/api/orders/export",{"month":month},helper),403)
+
     def test_admin_guild_and_world_boss_moderation(self):
         gid=self.post("/guild/create",{"name":"Bad Name"},self.a)["guild_id"]
         self.post("/worldboss/hit",{"damage":2000},self.a)

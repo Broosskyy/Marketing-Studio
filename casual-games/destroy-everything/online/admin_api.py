@@ -7,6 +7,7 @@ Roles: support  read everything, answer support requests, handle reports, suspen
        admin    + shop catalogue, vouchers, gifts, live events, items, refunds, cloud save restore, password reset, delete,
                   guild moderation, world boss moderation, settings and news
        owner    + manage admin accounts
+Statistics, the state of the server and the export for the books (admin_stats.py) need the role admin.
 """
 import base64
 import hashlib
@@ -17,6 +18,7 @@ import re
 import secrets
 import struct
 import time
+import admin_stats
 import community
 import google_api
 import services
@@ -432,6 +434,17 @@ def dispatch(game,db,method,path,body,token,now,query):
         audit(db,admin,"password_change","admin:%d" % admin["id"])
         return {"ok":True}
     if method=="GET" and path=="/admin/api/overview": return dict(overview(db,now),checklist=checklist(game,db,now),live=game.arena.numbers() if game.realtime else None)
+    if method=="GET" and path=="/admin/api/stats":
+        _need(admin,"admin")
+        return admin_stats.stats(db,int(q("days","30")) if q("days","30").isdigit() else 0,now)
+    if method=="GET" and path=="/admin/api/system":
+        _need(admin,"admin")
+        return admin_stats.system(game,db,now)
+    if method=="POST" and path=="/admin/api/orders/export":
+        _need(admin,"admin")
+        result=admin_stats.month_orders(db,body.get("month"))
+        audit(db,admin,"orders_export","month:"+result["month"],"%d orders" % len(result["orders"]))
+        return result
     result=_business(game,db,method,path,body,admin,now,q)
     if result is not None: return result
     # ----- players -----

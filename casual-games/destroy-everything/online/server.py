@@ -660,7 +660,7 @@ class Game:
             fail(404,"Unknown endpoint")
 ADMIN_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),"admin")
 ADMIN_FILES={"/admin":("index.html","text/html; charset=utf-8"),"/admin/":("index.html","text/html; charset=utf-8"),
-    "/admin/app.js":("app.js","text/javascript; charset=utf-8"),"/admin/business.js":("business.js","text/javascript; charset=utf-8"),"/admin/style.css":("style.css","text/css; charset=utf-8")}
+    "/admin/app.js":("app.js","text/javascript; charset=utf-8"),"/admin/business.js":("business.js","text/javascript; charset=utf-8"),"/admin/stats.js":("stats.js","text/javascript; charset=utf-8"),"/admin/style.css":("style.css","text/css; charset=utf-8")}
 ADMIN_CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 SITE_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),"site")
 SITE_TYPES={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",
