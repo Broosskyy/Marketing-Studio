@@ -1,5 +1,6 @@
 // Eigene, live erzeugte Musik. Keine fremden Samples, also keine Musikrechte noetig.
 // Der Takt (music.beat) steuert auch das Spiel: Hindernisse, Licht, Publikum.
+export const PHRASE = 48; // Schlaege bis zum naechsten Drop
 const root = [0, 0, 3, -2];
 const acid = [0, 0, 12, 0, 3, 0, 12, 10, 0, 0, 15, 0, 12, 3, 0, 7];
 
@@ -61,10 +62,10 @@ class Music {
   }
   play(s, t) {
     const q = ((s % 16) + 16) % 16, bar = Math.floor(s / 16), b = s / 4;
-    const inBreak = this.mode === 'run' && b >= 0 && b % 64 >= 56;
+    const inBreak = this.mode === 'run' && b >= 0 && b % PHRASE >= PHRASE - 8;
     const note = 41.2 * 2 ** (root[((bar >> 2) % 4 + 4) % 4] / 12);
     if (inBreak) {
-      const p = (b % 64 - 56) / 8;
+      const p = (b % PHRASE - PHRASE + 8) / 8;
       if (p < 0.5 ? q % 2 === 0 : true) this.hit(t, 0.06, 1500 + p * 3000, 0.1 + p * 0.25);
       this.tone(t, note * 4 * 2 ** (acid[q] / 12), 0.12, 0.09, 400 + p * 5000);
       return;
@@ -112,6 +113,8 @@ class Music {
     if (name === 'hurt') { this.blip(320, 70, 0.3, 0.25, 'sawtooth'); this.hit(t, 0.2, 500, 0.3, this.out); }
     if (name === 'smash') { this.blip(140, 40, 0.22, 0.5, 'sine'); this.hit(t, 0.25, 700, 0.35, this.out); }
     if (name === 'build') { this.blip(300, 600, 0.12, 0.15); this.hit(t, 0.08, 1500, 0.2, this.out); }
+    if (name === 'super') { this.blip(90, 900, 0.6, 0.35, 'sawtooth'); this.hit(t, 0.7, 1200, 0.4, this.out); }
+    if (name === 'tick') this.blip(1500, 1500, 0.05, 0.12);
     if (name === 'drop') { this.blip(120, 32, 0.9, 0.6, 'sine'); this.hit(t, 0.8, 3000, 0.25, this.out); }
   }
 }

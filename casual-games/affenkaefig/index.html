@@ -9,22 +9,24 @@
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="3D-Spielansicht"></canvas>
-<div id="flash"></div>
 <div id="bar"><div id="stats"></div><div id="purse"><span id="wallet">0</span> <small>Bananen</small></div><button id="pause" aria-label="Menü"><i></i><i></i></button></div>
 <div id="lives" role="img"></div><div id="hint"></div><div id="pulse"></div>
 <nav id="guides" aria-label="Orte auf dem Gelände"></nav>
 <div id="stick"><div id="knob"></div></div>
 <button id="smash">Smash</button>
+<button id="super" disabled><i id="superBar"></i><span>Super</span></button>
+<button id="emote">Tanzen</button>
 <button id="zone" hidden><b id="zoneT"></b><span id="zoneS"></span></button>
 <div id="pop"></div><div id="toast" role="status"></div>
 <section id="panel" hidden></section>
 <div id="title"><div><h1>Affenkäfig</h1><p>Das Spiel. Der Käfig ist offen, das Festival gehört dir.</p></div><button id="start" class="btn main">Käfig öffnen</button></div>
 
 <div class="box" id="menuBox" hidden><div class="card"><h2>Menü</h2>
-<button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="runner">Rave Runner</button><button class="btn" data-do="arena">Affen-Arena</button><button class="btn" data-do="fest">Festival-Büro</button><button class="btn" data-do="shop">Garderobe</button><button class="btn quiet mute"></button></div></div>
-<div class="box" id="pauseBox" hidden><div class="card"><h2>Pause</h2><button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="hub">Zurück zum Gelände</button><button class="btn quiet mute"></button></div></div>
+<button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="runner">Rave Runner</button><button class="btn" data-do="arena">Affen-Arena</button><button class="btn" data-do="fest">Festival-Büro</button><button class="btn" data-do="shop">Garderobe</button><button class="btn quiet gfx"></button><button class="btn quiet mute"></button></div></div>
+<div class="box" id="pauseBox" hidden><div class="card"><h2>Pause</h2><button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="hub">Zurück zum Gelände</button><button class="btn quiet gfx"></button><button class="btn quiet mute"></button></div></div>
 <div class="box" id="endBox" hidden><div class="card"><h2 id="endT"></h2><div class="num" id="endScore"></div><p id="endInfo"></p><p id="endCoins"></p><button class="btn main" data-do="again">Nochmal</button><button class="btn" data-do="hub">Zurück zum Gelände</button><button class="btn quiet" data-do="tickets">Zum echten Festival</button></div></div>
 <div class="box" id="shopBox" hidden><div class="card wide"><h2>Garderobe</h2><div class="items" id="looks"></div><button class="btn main" data-do="close">Fertig</button></div></div>
+<div class="box" id="worldBox" hidden><div class="card wide"><h2>Wähle deine Welt</h2><div class="items" id="worlds"></div><button class="btn quiet" data-do="close">Zurück</button></div></div>
 <div class="box" id="ticketsBox" hidden><div class="card"><h2>Affenkäfig Festival 2027</h2><p>11. und 12. Juni 2027, Flugplatz Mendig</p><a class="btn main" href="https://affenkaefig-festival.de/" target="_blank" rel="noopener">Zur Festivalseite</a><button class="btn" data-do="hub">Zurück zum Gelände</button></div></div>
 <div id="fade"></div>
 <script type="module" src="/src/main.js"></script>

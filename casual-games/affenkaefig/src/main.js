@@ -4,25 +4,27 @@ import '@fontsource/barlow/latin-700.css';
 import './style.css';
 import * as T from 'three';
 import { music } from './audio.js';
-import { LOOKS, crowdTick } from './kit.js';
+import { LOOKS, RARE, SHELLS, crowdTick } from './kit.js';
+import { Gfx } from './gfx.js';
+import { WORLDS } from './worlds.js';
 import { makeHub } from './hub.js';
 import { makeRunner } from './runner.js';
 import { makeArena } from './arena.js';
 import { makeFest } from './fest.js';
 
 const $ = id => document.getElementById(id), KEY = 'affenkaefig-v1';
-const fresh = { bananas: 0, best: { runner: 0, arena: 0 }, found: [], look: 'classic', owned: ['classic'], fest: null, muted: false };
+const fresh = { bananas: 0, best: { runner: 0, arena: 0 }, found: [], look: 'classic', owned: ['classic'], fest: null, muted: false, q: 'auto', tier: 2 };
 let save = structuredClone(fresh);
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, best: { ...save.best, ...s.best } }; } catch { /* privater Modus: ohne Speicherstand spielen */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* s. o. */ } };
 
-const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-let started = false, ratio = Math.min(devicePixelRatio || 1, 2);
+const gfx = new Gfx($('view')), renderer = gfx.r, forced = new URLSearchParams(location.search).get('q');
+let started = false;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 let toastT, popT, statSig = '';
 const ui = {
-  hud(m) { document.body.dataset.mode = m; statSig = ''; $('stats').replaceChildren(); $('lives').replaceChildren(); $('hint').textContent = ''; $('panel').hidden = m !== 'fest'; ui.zone(null); ui.flash(0); $('wallet').textContent = save.bananas; },
+  hud(m) { document.body.dataset.mode = m; statSig = ''; $('stats').replaceChildren(); $('lives').replaceChildren(); $('hint').textContent = ''; $('panel').hidden = m !== 'fest'; ui.zone(null); gfx.flash = gfx.kick = 0; $('wallet').textContent = save.bananas; },
   stats(list, lives) {
     const sig = JSON.stringify([list, lives]); if (sig === statSig) return; statSig = sig;
     $('stats').replaceChildren(...list.map(([k, v]) => { const d = el('div'); d.append(el('b', '', v), el('span', '', k)); return d; }));
@@ -42,7 +44,7 @@ const ui = {
   },
   toast(t, ms = 2200, big = false) { const e = $('toast'); e.textContent = t; e.className = big ? 'on big' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => { e.className = ''; }, ms); },
   pop(t, n) { const e = $('pop'); e.textContent = n > 1 ? `${t} ${n}` : t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(popT); popT = setTimeout(() => e.classList.remove('on'), 500); },
-  flash(v) { $('flash').style.opacity = v * 0.7; },
+  energy(v) { $('superBar').style.transform = `scaleX(${v})`; $('super').classList.toggle('on', v >= 1); $('super').disabled = v < 1; },
   pulse(b) { $('pulse').style.transform = `scale(${0.55 + (1 - (b - Math.floor(b))) * 0.45})`; },
   hint(t) { if ($('hint').textContent !== t) $('hint').textContent = t; },
   panel(v, money, cb) {
@@ -56,7 +58,8 @@ const ui = {
 const app = {
   save, ui, persist, running: () => started, look: () => LOOKS.find(l => l.id === save.look) || LOOKS[0],
   earn(n) { save.bananas += n; $('wallet').textContent = save.bananas; persist(); },
-  go(m) { if (m === 'shop') return shop(); if (m === 'tickets') return open('ticketsBox'); switchTo(m); },
+  startWorld: 0, fx(f, k) { gfx.flash = f * 0.75; gfx.kick = k; },
+  go(m) { if (m === 'runner' && !$('worldBox').contains(document.activeElement)) return worlds(); if (m === 'shop') return shop(); if (m === 'tickets') return open('ticketsBox'); switchTo(m); },
   finish(m, r) {
     const rec = r.score > save.best[m]; if (rec) save.best[m] = r.score; app.earn(r.coins); music.setMode('hub');
     setTimeout(() => { if (cur !== modes[m]) return; $('endT').textContent = rec ? 'Neuer Rekord!' : m === 'arena' ? 'Zeit ist um' : 'Raus aus dem Takt'; $('endScore').textContent = r.score.toLocaleString('de-DE'); $('endInfo').textContent = r.info; $('endCoins').textContent = `+${r.coins} Bananen · Rekord ${save.best[m].toLocaleString('de-DE')}`; open('endBox'); }, 900);
@@ -66,14 +69,17 @@ const modes = {}, makers = { hub: makeHub, runner: makeRunner, arena: makeArena,
 let cur, curName, paused = false;
 function switchTo(m) {
   $('fade').classList.add('on');
-  setTimeout(() => { closeAll(); modes[m] ||= makers[m](app); cur = modes[m]; curName = m; resize(); cur.enter(); last = performance.now(); $('fade').classList.remove('on'); }, 180);
+  setTimeout(() => { closeAll(); const isNew = !modes[m]; modes[m] ||= makers[m](app); cur = modes[m]; curName = m; resize(); gfx.flash = gfx.kick = 0; cur.enter(); if (isNew) setTier(gfx.tier); last = performance.now(); $('fade').classList.remove('on'); }, 180);
 }
 function open(id) { closeAll(); $(id).hidden = false; $(id).querySelector('button,a')?.focus({ preventScroll: true }); if (id === 'pauseBox') { paused = true; music.pause(true); } }
 function closeAll() { document.querySelectorAll('.box').forEach(b => { b.hidden = true; }); if (paused) { paused = false; music.pause(false); } }
+function worlds() {
+  $('worlds').replaceChildren(...WORLDS.map((w, i) => { const b = el('button', 'item world'); const c = x => '#' + (x ?? 0x3a1420).toString(16).padStart(6, '0'); b.style.background = `linear-gradient(150deg, ${c(w.sky.top ?? 0x080a1c)}, ${c(w.sky.hor)} 62%, ${c(w.a)} 63%, ${c(w.a)} 69%, #17151b 70%)`; b.append(el('b', '', w.n)); b.onclick = () => { app.startWorld = i; switchTo('runner'); }; return b; })); open('worldBox');
+}
 function shop() {
   $('looks').replaceChildren(...LOOKS.map(l => {
     const own = save.owned.includes(l.id), b = el('button', 'item' + (save.look === l.id ? ' sel' : '')), sw = el('i', 'fur'); sw.style.background = '#' + l.fur.toString(16).padStart(6, '0');
-    b.append(sw, el('b', '', l.name), el('span', '', save.look === l.id ? 'Angezogen' : own ? 'Anziehen' : `${l.cost} Bananen`)); b.disabled = !own && save.bananas < l.cost;
+    const rar = el('small', '', RARE[l.r][0]); rar.style.color = RARE[l.r][1]; b.style.borderBottom = `5px solid ${RARE[l.r][1]}`; b.append(sw, rar, el('b', '', l.name), el('span', '', save.look === l.id ? 'Angezogen' : own ? 'Anziehen' : `${l.cost} Bananen`)); b.disabled = !own && save.bananas < l.cost;
     b.onclick = () => { if (!own) { save.bananas -= l.cost; save.owned.push(l.id); } save.look = l.id; app.earn(0); music.sfx('beat'); modes.hub.enter(); shop(); }; return b;
   })); open('shopBox');
 }
@@ -98,11 +104,13 @@ addEventListener('pointerup', release); addEventListener('pointercancel', releas
 const DIR = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
 addEventListener('keydown', e => {
   if (e.repeat || !started) return; if (e.code === 'Escape' && cur) { if (!$('endBox').hidden) return; busy() ? closeAll() : curName !== 'hub' && open('pauseBox'); return; }
-  if (busy() || !cur) return; const d = DIR[e.code]; if (d) { keys.add(d); if (curName === 'runner') cur.swipe(d); e.preventDefault(); }
+  if (busy() || !cur) return; if (e.code === 'KeyQ' || e.code === 'KeyF') { cur.super?.(); return; } if (e.code === 'KeyT' && curName === 'hub') { $('emote').click(); return; } const d = DIR[e.code]; if (d) { keys.add(d); if (curName === 'runner') cur.swipe(d); e.preventDefault(); }
   if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') && !(document.activeElement?.closest('#panel'))) { cur.action(); e.preventDefault(); }
 });
 addEventListener('keyup', e => keys.delete(DIR[e.code])); addEventListener('blur', () => keys.clear());
 $('smash').addEventListener('pointerdown', e => { e.preventDefault(); music.unlock(); if (!busy()) cur?.action(); });
+$('super').addEventListener('pointerdown', e => { e.preventDefault(); cur?.super?.(); });
+$('emote').onclick = () => { const n = modes.hub.emote(); if (n) ui.toast(n, 900); $('emote').blur(); };
 $('zone').onclick = () => cur?.action();
 $('start').onclick = () => { music.unlock(); started = true; $('title').classList.add('gone'); setTimeout(() => { $('title').hidden = true; }, 400); ui.hud('hub'); $('start').blur(); ui.toast('Lauf los: Finger ziehen oder Pfeiltasten', 3500); };
 $('pause').onclick = () => { curName === 'hub' ? open('menuBox') : open('pauseBox'); };
@@ -112,20 +120,26 @@ document.querySelectorAll('.mute').forEach(b => { b.onclick = () => { save.muted
 document.addEventListener('visibilitychange', () => { if (document.hidden) { persist(); if (!cur || !started) return; if (curName !== 'hub' && !busy()) open('pauseBox'); else music.pause(true); } else { last = performance.now(); if (!paused) music.pause(false); } });
 
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-  if (cur) { cur.cam.aspect = w / h; cur.cam.userData.fov ||= cur.cam.fov; cur.cam.fov = cur.cam.userData.fov + (w < h ? 8 : 0); cur.cam.updateProjectionMatrix(); }
+  const w = innerWidth, h = innerHeight; if (gfx.w !== w || gfx.h !== h) gfx.resize(w, h);
+  if (cur) { const c = cur.cam; c.aspect = w / h; c.userData.fov ||= c.fov; c.fov = c.userData.base = c.userData.fov + (w < h ? 8 : 0); c.updateProjectionMatrix(); }
 }
+// Grafikstufe: automatisch passend zum Geraet, im Menue fest waehlbar
+const NAMES = ['Niedrig', 'Mittel', 'Hoch'];
+function setTier(t) { SHELLS.n = [0, 8, 14][t]; gfx.setTier(t); Object.values(modes).forEach(m => m.scene.traverse(o => { if (o.isDirectionalLight) o.castShadow = t > 0; if (o.geometry?.attributes.shell) { o.visible = t > 0; o.geometry.instanceCount = Math.max(1, SHELLS.n); } })); }
+function gfxUi() { document.querySelectorAll('.gfx').forEach(b => { b.textContent = save.q === 'auto' ? `Grafik: Automatisch (${NAMES[gfx.tier]})` : `Grafik: ${NAMES[save.q]}`; }); }
+document.querySelectorAll('.gfx').forEach(b => { b.onclick = () => { save.q = { auto: 2, 2: 1, 1: 0, 0: 'auto' }[save.q]; gfx.scale = 1; setTier(save.q === 'auto' ? save.tier : save.q); persist(); gfxUi(); }; });
 addEventListener('resize', resize);
 let last = performance.now(), slow = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000), raw = now - last; last = now;
   if (!cur || paused) return;
-  if (raw > 26 && raw < 200) slow++; else slow = Math.max(0, slow - 0.5); // schwache Handys: Aufloesung senken statt ruckeln
-  if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; resize(); }
+  // Schwache Geraete: erst Aufloesung, dann Stufe senken, statt zu ruckeln
+  if (raw > 25 && raw < 250) slow += raw > 45 ? 3 : 1; else slow = Math.max(0, slow - 0.6);
+  if (slow > 80 && save.q === 'auto' && forced === null) { slow = 0; if (gfx.scale > 0.75) { gfx.scale -= 0.18; gfx.resize(innerWidth, innerHeight); } else if (gfx.tier > 0) { gfx.scale = 1; save.tier = gfx.tier - 1; setTier(save.tier); gfxUi(); } }
   const kx = keys.has('right') - keys.has('left'), ky = keys.has('down') - keys.has('up'), kl = Math.hypot(kx, ky) || 1, off = busy() || !started;
   inp.x = off ? 0 : stick?.vx ?? kx / kl; inp.y = off ? 0 : stick?.vy ?? ky / kl;
-  music.update(dt); crowdTick(); cur.update(dt, inp); renderer.render(cur.scene, cur.cam);
+  music.update(dt); crowdTick(dt); cur.update(dt, inp); gfx.render(cur.scene, cur.cam);
 }
 setInterval(persist, 10000); addEventListener('pagehide', persist);
-modes.hub = makeHub(app); cur = modes.hub; curName = 'hub'; resize(); cur.enter(); document.body.dataset.mode = 'title'; muteUi(); requestAnimationFrame(frame);
-window.__game = { app, music, modes, renderer, switchTo, get mode() { return curName; } };
+modes.hub = makeHub(app); cur = modes.hub; curName = 'hub'; resize(); cur.enter(); setTier(forced !== null ? +forced : save.q === 'auto' ? save.tier : save.q); gfxUi(); document.body.dataset.mode = 'title'; muteUi(); requestAnimationFrame(frame);
+window.__game = { app, music, modes, renderer, gfx, switchTo, step(n = 1) { for (let i = 0; i < n; i++) { music.beat += music.bpm / 3600; crowdTick(1 / 60); cur.update(1 / 60, inp); } gfx.render(cur.scene, cur.cam); }, hold(p) { paused = p; }, get mode() { return curName; } };

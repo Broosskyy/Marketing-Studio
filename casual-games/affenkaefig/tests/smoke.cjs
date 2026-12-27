@@ -1,18 +1,19 @@
 // Spielt das gebaute Spiel im Browser an: node tests/smoke.cjs <runner|modes> [Bildordner]
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert');
+const errs = [];
 (async () => {
   const part = process.argv[2] || 'runner', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, deviceScaleFactor: 1 }), errs = [];
+  const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, deviceScaleFactor: 1 });
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   const shot = n => out && p.screenshot({ path: path.join(out, n + '.png') }), wait = ms => p.waitForTimeout(ms);
   const to = async m => { await p.evaluate(x => __game.switchTo(x), m); await p.waitForFunction(x => __game.mode === x, m); await wait(500); };
-  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html')); await wait(1500); await shot('1-titel');
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html') + '?q=0'); await wait(1500); await shot('1-titel');
   await p.click('#start'); await wait(1500); await shot('2-gelaende');
   if (part === 'runner') {
   await p.evaluate(() => __game.modes.hub.pos.set(-13, 0, 3)); await p.waitForSelector('#zone:not([hidden])'); await wait(900); await shot('3-tor');
   const ov = await p.evaluate(() => { const r = [...document.querySelectorAll('#guides button:not([hidden])')].map(b => b.getBoundingClientRect()); return r.some((a, i) => r.some((c, j) => j > i && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom)); });
   assert(!ov, 'Wegweiser ueberlappen');
-  await p.click('#zone'); await p.waitForFunction(() => __game.mode === 'runner');
+  await p.click('#zone'); await p.click('#worlds .item:first-child'); await p.waitForFunction(() => __game.mode === 'runner');
 
   // Autopilot: haelt nur die als sicher markierte Spur ein. Verliert er ein Leben, ist die Strecke unfair.
   // Feste Schrittweite, damit der langsame Test-Renderer das Ergebnis nicht verfaelscht.
@@ -25,7 +26,8 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
     }
     const s = g.state; return { min, beat: s.beat, score: s.score, coins: s.coins, bpm: m.bpm };
   });
-  console.log('Runner', run); assert.equal(run.min, 3, 'Strecke nicht schaffbar'); assert(run.coins > 50);
+  console.log('Runner', run); assert.equal(run.min, 3, 'Strecke nicht schaffbar'); assert(run.beat > 48 * 6, 'Nicht alle Welten durchlaufen');
+  const sup = await p.evaluate(() => { const g = __game.modes.runner, m = __game.music; m.pause(true); g.enter(); g.charge(1); g.super(); let n = 0; for (let i = 0; i < 60 * 9; i++) { m.beat += m.bpm / 3600; if (m.beat < 14) g.update(1 / 60); n = g.state.lives; } return n; }); assert.equal(sup, 3, 'Super-Affe muss unverwundbar sein'); assert(run.coins > 50);
   await p.evaluate(() => { const m = __game.music; m.pause(false); __game.modes.runner.enter(); m.beat = 6.2; m.sync(); }); await wait(300); await shot('4-runner');
   const over = await p.evaluate(() => { const g = __game.modes.runner, m = __game.music; for (let i = 0; i < 60 * 120 && !g.state.over; i++) { m.beat += m.bpm / 3600; g.update(1 / 60); } return g.state.over; });
   assert(over, 'Ohne Eingabe muss die Runde enden'); await p.waitForSelector('#endBox:not([hidden])'); await wait(300); await shot('5-ende');
@@ -43,4 +45,4 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
   await p.reload(); await wait(800); assert.equal(await p.evaluate(() => __game.app.save.look), 'shades', 'Spielstand fehlt nach Neustart');
   }
   assert.deepEqual(errs, []); console.log('OK'); await b.close();
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e.message.split('\n')[0], errs); process.exit(1); });
