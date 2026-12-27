@@ -3362,19 +3362,9 @@ func _blast_color() -> Color:
 	return Color(how[1][0]) if how!=null else Color("#ff9a3a")
 
 func _draw_field_3d() -> void:
-	# Sharp on phones with many pixels, but never more than is needed there.
-	var sharp := get_viewport_transform().get_scale().x
-	var wanted := field.size*sharp*(0.62 if arena_3d.lite else 1.0)
-	wanted *= minf(1.0,1500.0/maxf(1.0,maxf(wanted.x,wanted.y)))
-	var pixels := Vector2i(wanted.max(Vector2(2,2)))
-	if arena_3d.size!=pixels:
-		arena_3d.size = pixels
-	arena_3d.show_run(self,arena_3d_delta)
+	arena_3d.paint_field(self,arena_3d_delta)
 	arena_3d_delta = 0.0
-	arena_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
-	arena_3d.look_once()
 	visible_world = arena_3d.seen()
-	field.draw_texture_rect(arena_3d.get_texture(),Rect2(Vector2.ZERO,field.size),false)
 	# Bars, names and numbers stay flat so that they can always be read.
 	for a in run.actors:
 		var kind := int(a.kind)

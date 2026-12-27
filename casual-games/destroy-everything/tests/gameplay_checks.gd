@@ -2354,6 +2354,7 @@ func _run() -> void:
 	dv.region_picker.select(0)
 	dv._preview_region(0)
 	_check_3d(game)
+	_check_tower_3d(game)
 	# Automatic effect level: slow frames switch the glow layers off, smooth frames back on.
 	var fxv = game.eater_view
 	fxv.fx_lite = false
@@ -5421,3 +5422,79 @@ func _check_3d(game) -> void:
 	v.view_3d_button.pressed.emit()
 	check(not game.data.view_3d and v.arena_3d==null and not game.view_3d_toggle.button_pressed,"3D view: the same button switches back")
 	game._toggle_view_3d(kept_3d)
+
+# Tower Defense in 3D: another picture of the same round, and a finger hits what it points at.
+func _check_tower_3d(game) -> void:
+	var v = game.td_view
+	var kept: Dictionary = game.data.duplicate(true)
+	game.data.tower_defense = {"stars":[3,3,3,3,3,3],"open":6,"endless":[0,0,0,0,0,0]}
+	game.data.view_3d = false
+	game._open_tower_defense()
+	check(v.tower_3d==null and v.view_3d_button.text=="3D","3D towers: off until the player switches it on")
+	v.view_3d_button.pressed.emit()
+	check(v.tower_3d!=null and game.data.view_3d and game.view_3d_toggle.button_pressed and v.view_3d_button.text=="2D","3D towers: the button, the settings and World Eater share one switch")
+	# The same steps with and without the picture must end in the same state.
+	var ends: Array = []
+	var wrong := 0
+	var missed: Array = []
+	for with_picture in [false,true]:
+		var trace: Array = []
+		for map in range(6):
+			v.map_pick = map
+			v._begin(false)
+			v.set_process(false)
+			var r = v.run
+			r.money = 9000
+			for i in range(700):
+				if i%3==0 and r.can_call_wave(): r.call_wave()
+				if i%25==0: r.build((i/25)%r.towers.size(),(i/25)%4)
+				if i%40==0: r.upgrade((i/40)%r.towers.size())
+				if i==300: r.sell(1)
+				if i==400 and not r.enemies.is_empty(): r.strike(r.enemies[0].p)
+				r.step(0.05)
+				if with_picture and i%5==0:
+					v._consume_events()
+					v.tower_3d.show_run(v,0.05)
+				elif not with_picture:
+					r.take_events()
+			trace.append([r.lives,r.money,r.wave,r.enemies.size(),r.shells.size(),r.towers.map(func(t): return [t.type,t.level,t.cd,t.aim])])
+			if with_picture:
+				v.tower_3d.show_run(v,0.05)
+				if v.tower_3d.foes.size()!=r.enemies.size(): wrong += 1
+				for i in range(r.towers.size()):
+					if (v.tower_3d.board[i].head!=null)!=(int(r.towers[i].type)>=0): wrong += 1
+				# Every spot and the whole board lie on the picture, tall and wide (once the ground stops shaking).
+				v.shake = 0.0
+				for shape in [Vector2i(360,560),Vector2i(840,280)]:
+					v.tower_3d.size = shape
+					v.tower_3d.show_run(v,0.05)
+					for i in range(r.towers.size()):
+						var finger: Vector2 = v.tower_3d.spot(r.towers[i].p,22.0,Vector2(shape))
+						var there: Vector2 = v.tower_3d.ground(finger,Vector2(shape),22.0)
+						if there.distance_to(r.towers[i].p)>2.0 or not Rect2(Vector2.ZERO,shape).has_point(finger): missed.append([map,i])
+						v.selected = -1
+						r.running = true
+						v.tap_world(there)
+						if v.selected!=i: missed.append([map,i,"tap"])
+					for corner in [Vector2.ZERO,Vector2(720,0),Vector2(0,1200),Vector2(720,1200)]:
+						if not Rect2(Vector2.ZERO,shape).grow(1).has_point(v.tower_3d.spot(corner,0.0,Vector2(shape))): missed.append([map,corner])
+			v.selected = -1
+		ends.append(trace)
+	check(ends[0]==ends[1],"3D towers: six maps end exactly as without it")
+	check(wrong==0,"3D towers: every tower and enemy of the rules has exactly one model")
+	check(missed.is_empty(),"3D towers: the whole board is visible and a finger hits every spot %s" % [missed.slice(0,4)])
+	var bare: Array = []
+	for type in range(v.Rules.TOWERS.size()):
+		for level in range(1,v.Rules.MAX_LEVEL+1):
+			for part in ["base","head"]:
+				if v.tower_3d.Models.get_model("tower_%s_%d_%d" % [part,type,level]).is_empty(): bare.append([part,type,level])
+	check(bare.is_empty(),"3D towers: every tower has a model on every level %s" % [bare])
+	v.tower_3d.picture_empty.emit()
+	check(v.tower_3d==null and not game.data.view_3d and v.banner!="","3D towers: a device that cannot draw it goes back to 2D and says so")
+	v.run.running = false
+	v.fx.clear()
+	v.hide()
+	v.closed.emit()
+	game.data = kept
+	game._toggle_view_3d(bool(kept.view_3d))
+	game._refresh()

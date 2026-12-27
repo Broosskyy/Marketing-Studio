@@ -208,7 +208,7 @@ const GERMAN = {
 	"Settings • V0.8": "Einstellungen • V0.8",
 	"Done": "Fertig",
 	"Close": "Schließen",
-	"World Eater in 3D": "World Eater in 3D",
+	"World Eater and Tower Defense in 3D": "World Eater und Tower Defense in 3D",
 	"Particles and impact animations": "Partikel und Trefferanimationen",
 	"Sound effects": "Soundeffekte",
 	"Music": "Musik",

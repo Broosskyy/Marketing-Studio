@@ -1192,3 +1192,18 @@ Anlass: „Eine 3D version bauen." Version bleibt 1.0.0-beta.4. Nicht veröffent
 - **Spielstände:** ein neues Feld `view_3d` (Gerätesache, wandert nicht mit).
 - **Android-Emulator, Befund:** die alte Grafiksoftware des Emulators (SwiftShader 4.0) zeichnet gar kein 3D der Engine, auch keinen einfarbigen Würfel. Der erste Test meldete trotzdem „bestanden", weil er das Upgrade-Fenster mitzählte. Jetzt schaut er nur auf die Arena, dazu gibt es ein Testgerät mit moderner Grafiksoftware (ANGLE), das 3D zeigen muss.
 - **Rückfall:** bleibt das 3D-Bild leer, schaltet das Spiel selbst auf 2D und sagt es. Für 3D sind nur noch zwei Lichter reserviert statt 32 (weniger Last für den Grafiktreiber).
+
+## Paket 113 · Tower Defense in 3D (27.12.2026)
+
+Anlass: „Weitermachen." Version bleibt 1.0.0-beta.4. Nicht veröffentlicht.
+
+- **Ein Schalter für beide Spiele:** Der Knopf „3D"/„2D" neben „Endlos", der Knopf in World Eater und der Schalter in den Einstellungen („World Eater und Tower Defense in 3D") sind dasselbe. Ab Werk bleibt 2D.
+- **Dieselben Regeln:** `ui/tower_3d.gd` erbt von `ui/arena_3d.gd` und liest nur die laufende Runde (`core/tower_defense.gd`). Der Spieltest spielt alle sechs Karten mit und ohne 3D-Bild: gleicher Endstand.
+- **Neue Modelle:** vier Türme in je drei Ausbaustufen (die Lichter am Sockel zeigen die Stufe), Eingangstor und Kern. Gegner und Bosse kommen aus World Eater.
+- **Das ganze Spielfeld ist immer zu sehen,** im Hoch- und im Querformat. Der Test prüft Ecken und Bauplätze auf jeder Karte.
+- **Tippen:** Der Finger wird auf den Boden umgerechnet, auf Höhe der Türme. Der Test trifft jeden Bauplatz.
+- **Balken, Geld und Texte bleiben flach.** Geldbeträge, Wellenvorschau und Meldungen sind wie in 2D.
+- **Leistung:** Bis zu 60 Gegner zugleich. Nur Bosse werfen echte Schatten, die anderen einen runden Fleck. Auf langsamen Geräten weniger Auflösung und keine Schatten.
+- **Rückfall:** Zeichnet das Gerät kein 3D, wechselt das Spiel auf 2D und sagt es.
+- **Weiter 2D:** Destroyer Rush, das klassische Spiel und die Live-Arena.
+- **Nicht geprüft:** ein echtes Handy.

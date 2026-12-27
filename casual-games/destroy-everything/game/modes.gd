@@ -673,6 +673,7 @@ func _build_tower_defense() -> void:
 	td_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	td_view.closed.connect(_close_tower_defense)
 	td_view.round_ended.connect(_settle_tower_defense)
+	td_view.view_3d_changed.connect(_toggle_view_3d)
 	td_view.hide()
 
 
@@ -687,6 +688,7 @@ func _open_tower_defense() -> void:
 	menu_layer.hide()
 	td_view.sound_on = sound_enabled
 	td_view.haptics = bool(data.get("vibration",true))
+	td_view.set_view_3d(bool(data.get("view_3d",false)))
 	td_view.enter(data.get("tower_defense",{}),not data.effects,str(data.get("language","en"))=="de")
 
 
@@ -698,6 +700,7 @@ func _close_tower_defense() -> void:
 	else:
 		menu_layer.show()
 	menu_layer.scroll_vertical = 0
+	td_view.set_view_3d(false)
 	_refresh()
 
 

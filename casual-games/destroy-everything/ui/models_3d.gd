@@ -52,7 +52,7 @@ static func names() -> Array[String]:
 		"colossus","sentinel","leviathan","warden","titan","tyrant","overlord",
 		"crate","tire","soda","explosive","toolbox","engine","barrel","dumpster","battery","gears","scrap","console","coolant","plasma","hazard","reactor","cables","emitter","containment","wall","pillar","cargo","bollard","tank","buoy","ice",
 		"shack","crusher","workshop","container_blue","container_red","warehouse","frost_tower","frost_relay","magma_tower","neon_tower",
-		"vault","core","truck","vent","pad","drone","turret","tesla","grid"]
+		"vault","core","truck","vent","pad","drone","turret","tesla","grid","td_gate","td_core"]
 
 static func _part(list: Array, name: String, pivot: Vector3, draw: Callable) -> void:
 	var kit := Kit.new()
@@ -169,7 +169,31 @@ static func _rotor(list: Array, name: String, at: Vector3, r: float, tone: Color
 
 static func _build(name: String) -> Array:
 	var list: Array = []
+	if name.begins_with("tower_"): return _tower(int(name.get_slice("_",2)),int(name.get_slice("_",3)),name.begins_with("tower_base"))
 	match name:
+		"td_core":
+			_part(list,"body",Vector3.ZERO,func(k):
+				k.tube(Vector3.ZERO,Vector3(0,0.26,0),1.20,1.10,DARK,8)
+				k.tube(Vector3(0,0.26,0),Vector3(0,0.34,0),0.98,0.94,CYAN,8)
+				k.tube(Vector3(0,0.34,0),Vector3(0,0.60,0),0.80,0.62,STEEL,8)
+				for i in range(4):
+					var a := TAU*i/4.0+0.78
+					k.box(Vector3(cos(a)*1.00,0.62,sin(a)*1.00),Vector3(0.34,1.24,0.40),HAZARD,Vector3(0,-a,0),-1.0,0.7)
+					k.tube(Vector3(cos(a)*0.96,1.20,sin(a)*0.96),Vector3(cos(a)*0.62,1.62,sin(a)*0.62),0.12,0.07,STEEL,6))
+			_part(list,"spin_ring",Vector3(0,0.66,0),func(k):
+				k.crystal(Vector3(0,0,0),Vector3(0,1.55,0),0.52,glow(Color("#5fd4ff")),6)
+				for i in range(3):
+					var a := TAU*i/3.0
+					k.crystal(Vector3(cos(a)*0.5,0.25,sin(a)*0.5),Vector3(cos(a)*0.62,0.80,sin(a)*0.62),0.16,glow(Color("#c9f6ff")),5))
+		"td_gate":
+			_part(list,"body",Vector3.ZERO,func(k):
+				k.both(func(_s):
+					k.box(Vector3(1.15,0.16,0),Vector3(0.62,0.32,0.86),DARK)
+					k.box(Vector3(1.15,1.05,0),Vector3(0.40,1.70,0.52),STEEL,Vector3(0,0,0.06))
+					k.box(Vector3(1.10,1.10,0.28),Vector3(0.12,1.20,0.05),glow(Color("#ff4f7a")),Vector3(0,0,0.06))
+					k.box(Vector3(0.62,2.04,0),Vector3(0.96,0.34,0.50),STEEL,Vector3(0,0,0.30)))
+				k.box(Vector3(0,2.24,0),Vector3(0.52,0.44,0.62),HAZARD)
+				k.box(Vector3(0,2.24,0.32),Vector3(0.28,0.18,0.05),glow(Color("#ff4f7a"))))
 		# ------------------------------------------------ gear of the six kits, worn on the back and shoulders
 		"kit_1":
 			_part(list,"body",Vector3(0,1.7,-0.55),func(k):
@@ -455,6 +479,66 @@ static func _giant(list: Array, tone: Color, second: Color, dark: Color, light: 
 			for f in range(3): k.tube(Vector3(s*0.07+(f-1)*0.18,-1.06,0.34),Vector3(s*0.07+(f-1)*0.20,-1.36,0.62),0.11,0.03,dark,5))
 
 # Everything that stands still.
+# Tower defense: a base with one light per level and a head that looks more dangerous with every level.
+const TOWER_TONES := ["#ff9d3c","#7fb4ff","#8ff0ff","#ff4f7a"]
+
+static func _tower(type: int, level: int, base: bool) -> Array:
+	var list: Array = []
+	var tone := Color(TOWER_TONES[type])
+	if base:
+		_part(list,"body",Vector3.ZERO,func(k):
+			k.tube(Vector3.ZERO,Vector3(0,0.22,0),1.08,1.00,DARK,8)
+			k.tube(Vector3(0,0.22,0),Vector3(0,0.30,0),0.90,0.86,tone,8)
+			k.tube(Vector3(0,0.30,0),Vector3(0,0.62,0),0.72,0.54,STEEL,8)
+			for i in range(4):
+				var a := TAU*i/4.0+0.78
+				k.box(Vector3(cos(a)*0.86,0.24,sin(a)*0.86),Vector3(0.30,0.34,0.30),STEEL,Vector3(0,-a,0))
+			for i in range(3): k.box(Vector3((i-1)*0.32,0.13,1.00),Vector3(0.22,0.16,0.14),glow(Color("#ffd24d")) if i<level else COAL))
+		return list
+	var big := 0.92+0.12*level
+	match type:
+		0:
+			_part(list,"body",Vector3(0,0.86,0),func(k):
+				k.box(Vector3(0,0.06,-0.06),Vector3(0.96,0.62,0.96)*big,tone,Vector3.ZERO,0.12,0.84)
+				k.box(Vector3(0,0.42,-0.16),Vector3(0.52,0.18,0.52)*big,STEEL)
+				k.both(func(_s): k.box(Vector3(0.52*big,0.02,0.02),Vector3(0.16,0.46,0.70)*big,DARK))
+				if level>=2: k.both(func(_s): k.box(Vector3(0.40*big,0.12,0.50),Vector3(0.40,0.62,0.12)*big,STEEL,Vector3(0,0.35,0)))
+				if level>=3: k.box(Vector3(0,0.56,-0.42),Vector3(0.70,0.12,0.12),glow(tone)))
+			_part(list,"gun",Vector3(0,0.92,0.36),func(k):
+				for x in ([-0.22,0.22] if level>=3 else [0.0]):
+					var r := 0.17 if level>=3 else 0.17+0.03*level
+					k.tube(Vector3(x,0,0),Vector3(x,0,0.80+0.12*level),r,r*0.86,STEEL)
+					k.tube(Vector3(x,0,0.72+0.12*level),Vector3(x,0,0.98+0.12*level),r*1.35,r*1.35,DARK)
+					k.tube(Vector3(x,0,0.98+0.12*level),Vector3(x,0,1.00+0.12*level),r*0.9,r*0.9,HOT))
+		1:
+			_part(list,"body",Vector3(0,0.60,0),func(k):
+				k.tube(Vector3.ZERO,Vector3(0,0.90+0.22*level,0),0.30,0.20,STEEL)
+				for i in range(2+level): k.tube(Vector3(0,0.14+0.26*i,0),Vector3(0,0.26+0.26*i,0),0.56-0.05*i,0.56-0.05*i,Color("#c77b3a"),10))
+			_part(list,"spin_ring",Vector3(0,1.72+0.22*level,0),func(k):
+				k.ball(Vector3.ZERO,Vector3.ONE*(0.62+0.10*level),glow(tone))
+				for i in range(level+1):
+					var a := TAU*i/float(level+1)
+					k.box(Vector3(cos(a),0,sin(a))*0.62,Vector3(0.30,0.12,0.12),STEEL,Vector3(0,-a,0)))
+		2:
+			_part(list,"body",Vector3(0,0.60,0),func(k): k.tube(Vector3.ZERO,Vector3(0,0.24,0),0.56,0.70,Color("#4f7ea6"),8))
+			_part(list,"spin_ring",Vector3(0,0.80,0),func(k):
+				k.crystal(Vector3(0,0,0),Vector3(0,1.20+0.26*level,0),0.36+0.04*level,glow(tone),6)
+				for i in range(2+level):
+					var a := TAU*i/float(2+level)
+					k.crystal(Vector3(cos(a),0,sin(a))*0.34,Vector3(cos(a)*0.78,0.62+0.12*level,sin(a)*0.78),0.18,Color("#c9f3ff"),5))
+		3:
+			_part(list,"body",Vector3(0,0.94,0),func(k):
+				k.ball(Vector3.ZERO,Vector3(0.94,0.86,0.94)*big,Color("#4a4f63"))
+				k.box(Vector3(0,0.40,-0.10),Vector3(0.30,0.24,0.80)*big,tone)
+				if level>=2: k.both(func(_s): k.box(Vector3(0.54*big,0.06,-0.16),Vector3(0.12,0.70,0.60)*big,tone,Vector3(0,0,-0.35)))
+				if level>=3: k.both(func(_s): k.tube(Vector3(0.30,0.40,-0.40),Vector3(0.46,1.10,-0.62),0.07,0.02,glow(tone),5)))
+			_part(list,"gun",Vector3(0,0.98,0.34),func(k):
+				var long := 0.80+0.16*level
+				k.both(func(_s): k.box(Vector3(0.17,0,long*0.5),Vector3(0.12,0.22,long),STEEL))
+				k.tube(Vector3(0,0,0),Vector3(0,0,long*0.92),0.08,0.08,glow(tone),6)
+				k.ball(Vector3(0,0,long),Vector3.ONE*0.24,glow(Color("#fff0f4")),Vector3.ZERO,6,4))
+	return list
+
 static func _still(k, name: String) -> void:
 	match name:
 		"crate","cargo":

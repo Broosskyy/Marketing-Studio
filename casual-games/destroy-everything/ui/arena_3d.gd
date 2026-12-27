@@ -319,37 +319,10 @@ func _build(floors: Array) -> void:
 	# Everything that can appear later is made now, so that nothing stutters in the middle of a fight.
 	for id in ENEMIES+[BOSSES[clampi(run.region,0,5)],"vault","core","drone"]: Models.get_model(id)
 	var region := clampi(run.region,0,MOOD.size()-1)
-	var mood: Array = MOOD[region]
-	var haze := Color(mood[0])
-	sky.background_color = haze
-	sky.fog_light_color = haze
-	sky.ambient_light_color = Color(mood[1])
-	sky.ambient_light_energy = 1.05
-	sun.light_color = Color(mood[2])
-	sun.light_energy = mood[3]*1.45
 	var size: Vector2 = run.map_size*U
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = size
-	ground.mesh = plane
-	ground.position = Vector3(size.x*0.5,0,size.y*0.5)
-	var floor_look := StandardMaterial3D.new()
-	var picture: Texture2D = floors[clampi(run.region,0,floors.size()-1)]
-	floor_look.albedo_texture = picture
-	floor_look.albedo_color = Color(mood[4])
-	floor_look.uv1_scale = Vector3(run.map_size.x/picture.get_width(),run.map_size.y/picture.get_height(),1)
-	floor_look.roughness = 0.9
-	floor_look.metallic_specular = 0.2
-	floor_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	ground.material_override = floor_look
-	stage.add_child(ground)
-	var paint := Kit.new()
-	paint.flat(Rect2(-90,-90,size.x+180,90),-0.02,haze.darkened(0.45))
-	paint.flat(Rect2(-90,size.y,size.x+180,90),-0.02,haze.darkened(0.45))
-	paint.flat(Rect2(-90,0,90,size.y),-0.02,haze.darkened(0.45))
-	paint.flat(Rect2(size.x,0,90,size.y),-0.02,haze.darkened(0.45))
+	var paint = _land(floors,region,run.map_size)
 	_roads(paint,region)
-	_scatter(paint,region)
+	_scatter(paint,region,run.map_size)
 	_static(paint,false,false)
 	var solid := Kit.new()
 	_border(solid,region,size)
@@ -362,6 +335,39 @@ func _build(floors: Array) -> void:
 		station_nodes.append(_put(STATIONS[region],station.p,30.0,stage,0.35))
 	if run.defense:
 		_put("reactor",run.defense_core,Rules.DEFENSE_CORE_RADIUS*0.8,stage)
+
+# Light, fog, ground picture and the dark land around it.
+func _land(floors: Array, region: int, area: Vector2):
+	var mood: Array = MOOD[region]
+	var haze := Color(mood[0])
+	sky.background_color = haze
+	sky.fog_light_color = haze
+	sky.ambient_light_color = Color(mood[1])
+	sky.ambient_light_energy = 1.05
+	sun.light_color = Color(mood[2])
+	sun.light_energy = mood[3]*1.45
+	var size: Vector2 = area*U
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = size
+	ground.mesh = plane
+	ground.position = Vector3(size.x*0.5,0,size.y*0.5)
+	var floor_look := StandardMaterial3D.new()
+	var picture: Texture2D = floors[clampi(region,0,floors.size()-1)]
+	floor_look.albedo_texture = picture
+	floor_look.albedo_color = Color(mood[4])
+	floor_look.uv1_scale = Vector3(area.x/picture.get_width(),area.y/picture.get_height(),1)
+	floor_look.roughness = 0.9
+	floor_look.metallic_specular = 0.2
+	floor_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ground.material_override = floor_look
+	stage.add_child(ground)
+	var paint := Kit.new()
+	paint.flat(Rect2(-90,-90,size.x+180,90),-0.02,haze.darkened(0.45))
+	paint.flat(Rect2(-90,size.y,size.x+180,90),-0.02,haze.darkened(0.45))
+	paint.flat(Rect2(-90,0,90,size.y),-0.02,haze.darkened(0.45))
+	paint.flat(Rect2(size.x,0,90,size.y),-0.02,haze.darkened(0.45))
+	return paint
 
 func _static(kit, outline: bool, shade: bool) -> void:
 	var node := MeshInstance3D.new()
@@ -409,12 +415,12 @@ func _roads(k, region: int) -> void:
 			put.call(1247,0,5,h,"#ff4fd9",0.015,true)
 
 # Flat plates, tracks and stains so that the ground does not look empty. Nothing here can be hit.
-func _scatter(k, region: int) -> void:
+func _scatter(k, region: int, area: Vector2, amount: int = 70) -> void:
 	var own := RandomNumberGenerator.new()
 	own.seed = 900+region
 	var tone := Color(MOOD[region][0])
-	for i in range(70):
-		var at := Vector2(own.randf_range(40,run.map_size.x-40),own.randf_range(40,run.map_size.y-40))*U
+	for i in range(amount):
+		var at := Vector2(own.randf_range(40,area.x-40),own.randf_range(40,area.y-40))*U
 		k.place = Transform3D(Basis(Vector3.UP,own.randf_range(0,TAU)),Vector3(at.x,0,at.y))
 		var r := own.randf_range(0.3,0.9)
 		if i%3==0:
@@ -426,7 +432,8 @@ func _scatter(k, region: int) -> void:
 			k.box(Vector3(0,0.05,0),Vector3(0.22,0.14,0.18)*(0.8+r),tone.lightened(0.25),Vector3(0.2,0,0.1))
 	k.place = Transform3D.IDENTITY
 
-func _border(k, region: int, size: Vector2) -> void:
+# gaps: places in the wall that stay open for a road.
+func _border(k, region: int, size: Vector2, gaps: Array = []) -> void:
 	var own := RandomNumberGenerator.new()
 	own.seed = 40+region
 	var haze := Color(MOOD[region][0])
@@ -439,6 +446,7 @@ func _border(k, region: int, size: Vector2) -> void:
 		var flat_way := absf(way.x)>0.5
 		for i in range(count):
 			var at := from+way*(float(i)+0.5)*each
+			if gaps.any(func(gap): return Vector3(gap).distance_to(at)<2.4): continue
 			k.box(at+Vector3(0,0.42,0),Vector3(each*0.94,0.84,0.45) if flat_way else Vector3(0.45,0.84,each*0.94),wall,Vector3.ZERO,0.06)
 			k.box(at+Vector3(0,0.88,0),Vector3(each*0.70,0.10,0.24) if flat_way else Vector3(0.24,0.10,each*0.70),light if i%2==0 else trim,Vector3.ZERO,0.02)
 			var post := from+way*float(i)*each
@@ -669,6 +677,19 @@ func event(e: Dictionary, blast: Color) -> void:
 				_bit(3,at+way*r*0.35,way*r*1.5,0.5,0.55,Color("#ff9a3a"),0.4)
 
 # ---------------------------------------------------------------- every picture
+# Draws one picture and puts it into the field: sharp on phones with many pixels, never more than is needed there.
+func paint_field(view, delta: float) -> void:
+	var field: Control = view.field
+	var wanted: Vector2 = field.size*view.get_viewport_transform().get_scale().x*(0.62 if lite else 1.0)
+	wanted *= minf(1.0,1500.0/maxf(1.0,maxf(wanted.x,wanted.y)))
+	var pixels := Vector2i(wanted.max(Vector2(2,2)))
+	if size!=pixels:
+		size = pixels
+	show_run(view,delta)
+	render_target_update_mode = SubViewport.UPDATE_ONCE
+	look_once()
+	field.draw_texture_rect(get_texture(),Rect2(Vector2.ZERO,field.size),false)
+
 func show_run(view, delta: float) -> void:
 	run = view.run
 	calm = view.reduced
