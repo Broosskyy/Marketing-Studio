@@ -1,7 +1,7 @@
 class_name Festival extends Node3D
-# Festivalgelaende auf dem Flugplatz: vier Buehnen, Menschenmenge, Essensmeile, Riesenrad, Feuerwerk
+# Festivalgelaende auf dem Flugplatz: sieben Buehnen, Menschenmenge, Essensmeile, Riesenrad, Feuerwerk
 const FEST := [[-62, 66, 6.0], [0, -34, 3.4]] # runde Hindernisse: Riesenrad, Technikturm
-const SZENEN := {"kaefig": [Vector2(0, -82), 0.0, "KÄFIG STAGE"], "zirkus": [Vector2(-128, 6), PI / 2, "ZIRKUS FLOOR"], "container": [Vector2(124, -36), -PI / 2, "CONTAINER YARD"], "hangar": [Vector2(-74.95, -422.43), 0.0, "TECHNO HANGAR"]}
+const SZENEN := {"kaefig": [Vector2(0, -82), 0.0, "KÄFIG STAGE"], "zirkus": [Vector2(-128, 6), PI / 2, "ZIRKUS FLOOR"], "container": [Vector2(124, -36), -PI / 2, "CONTAINER YARD"], "hangar": [Vector2(-74.95, -422.43), 0.0, "MUSIK DIE MICH ANTREIBT"], "jubel": [Vector2(-240, 28), PI / 2, "JUBILÄUM 2027"], "rhein": [Vector2(-104, -138), PI / 2, "RHEINAUDIO STAGE"], "bunker": [Vector2(88, -162), -PI / 2, "BUNKER"]}
 var stufe := 1; var fern: Array[MeshInstance3D] = []; var szenen := {}; var rad := Node3D.new(); var kabinen: Array[MeshInstance3D] = []; var knall := -9.0; var tor: MeshInstance3D; var raketen: Array[Dictionary] = []; var naechste := 0.0; var fahnen: Array[Node3D] = []
 static var fan := {}
 func _init(st: int) -> void:
@@ -79,13 +79,13 @@ func _szene(id: String) -> void:
 				for k in 3: for j in 2: var p := T * Vector3(x * 21, 0, 6 + k * 13.5); c.call(Vector3(x * 21, Geo.ground(p.x, p.z) - T.origin.y + 1.32 + j * 2.62, 6 + k * 13.5), PI / 2, (k + j * 2 + (3 if x > 0 else 0)) % 6)
 				block(T, x * 21 - 1.3, x * 21 + 1.3, -0.5, 39.5, 5.2); _boxen(qq, Vector3(x * 10.5, 7.6, -1.2), 6); for k in 2: qq.kiste(Vector3(2.6, 1.3, 1.2), Vector3(x * 9, 0.65 + k * 1.32, -0.9), "141418", 0.8)
 				for k in 4: qq.stab(Vector3(x * 19.6, 5.6, 1 + k * 10), Vector3(x * 19.6, 5.6, 9 + k * 10), 0.12, "18e8ff" if k % 2 else "ff2a9a", 0.3, -4.5)
-			qq.kiste(Vector3(9, 1.8, 4), Vector3(0, 0.9, 0.4), "26282c", 0.7, 0, 1); block(T, -4.5, 4.5, -1.7, 2.4, 1.8); _dj(s, qq, Vector3(0, 1.8, 0.1), "cyber"); _wand(s, Vector3(0, 6.6, -1.6), Vector2(11, 3.6), 3.0)
+			qq.kiste(Vector3(9, 1.8, 4), Vector3(0, 0.9, 0.4), "26282c", 0.7, 0, 1); block(T, -4.5, 4.5, -1.7, 2.4, 1.8); _dj(s, qq, Vector3(0, 1.8, 0.1), "nova"); _wand(s, Vector3(0, 6.6, -1.6), Vector2(11, 3.6), 3.0)
 			for i in 5: qq.stab(Vector3(-12 + i * 6, 10.6, -1.7), Vector3(-9 + i * 6, 5.2, -1.7), 0.14, "ff2a9a" if i % 2 else "18e8ff", 0.3, -5.0)
 			for i in 8: _licht(s, Vector3(-11 + i * 3.1, 10.7, -2.6), [Color("#18e8ff"), Color("#ff2a9a")][i % 2], i > 3, 1.1)
 			_laser(s, Vector3(0, 10.9, -2), 12, Color("#18e8ff"), 2.0, 0.22, 4); for x: float in [-7, 7]: _flamme(s, Vector3(x, 1.8, 1.5), 0.8)
 			_menge(s, -17, 17, 5, 36, 0.9, Callable())
 		"hangar":
-			var h: Dictionary = Hallen.L[10]; var b: float = h.breit; var t: float = h.tief; var hinten: float = -t + 6; block(T, -13, 13, -t + 1, hinten + 2.6, 8); qq.kiste(Vector3(26, 1.3, 7), Vector3(0, 0.65, -t + 5), "121216", 0.6); _dj(s, qq, Vector3(0, 1.3, -t + 6), "tactic"); _wand(s, Vector3(0, 5.2, -t + 1.3), Vector2(24, 6.6), 4.0)
+			var h: Dictionary = Hallen.L[10]; var b: float = h.breit; var t: float = h.tief; var hinten: float = -t + 6; block(T, -13, 13, -t + 1, hinten + 2.6, 8); qq.kiste(Vector3(26, 1.3, 7), Vector3(0, 0.65, -t + 5), "121216", 0.6); _dj(s, qq, Vector3(0, 1.3, -t + 6), "rave"); _wand(s, Vector3(0, 5.2, -t + 1.3), Vector2(24, 6.6), 4.0)
 			for x: float in [-1.0, 1.0]:
 				_wand(s, Vector3(x * (b - 1.0), 3.4, 0), Vector2(t * 1.5, 2.2), 1.0, -x * PI / 2); for k in 4: for j in 3: qq.kiste(Vector3(1.5, 1.3, 1.2), Vector3(x * (14.4 + k % 2 * 1.6), 0.65 + j * 1.32, -t + 5.6 + (k / 2) * 1.3), "101013", 0.8); qq.kiste(Vector3(1.1, 1.0, 0.03), Vector3(x * (14.4 + k % 2 * 1.6), 0.65 + j * 1.32, -t + 5.6 + (k / 2) * 1.3 + 0.62), "2c2c32", 0.95)
 				block(T, x * 15.2 - 1.8, x * 15.2 + 1.8, -t + 4.8, -t + 7.6, 4)
@@ -95,12 +95,55 @@ func _szene(id: String) -> void:
 			for x: float in [-10, 0, 10]: _laser(s, Vector3(x, 6.6, -t + 3), 7, Color.RED if x else Color("#18ff9a"), 1.6, 0.12, 0)
 			for i in 3: var l := OmniLight3D.new(); l.omni_range = 26; l.light_color = Color(1, 0.12, 0.08); l.position = Vector3((i - 1) * 16, 6, 2); g.add_child(l); s.licht.append(l)
 			_menge(s, -b * 0.72, b * 0.72, -t + 10, t - 9, 0.95, func(p: Vector3) -> bool: return absf(p.x) > 2.0)
-	var schild := Bau.schild(SZENEN[id][2], {"kaefig": 20.0, "zirkus": 12.0, "container": 11.0, "hangar": 1.0}[id], Color("#8a1218") if id != "container" else Color("#14141c"), false); schild.position = {"kaefig": Vector3(0, 17.3, 6.6), "zirkus": Vector3(0, 10.2, -6.4), "container": Vector3(0, 9.2, -1.6), "hangar": Vector3(0, 9.2, 0)}[id]; if id != "hangar": g.add_child(schild)
+		"jubel": # Jubilaeumsbuehne: Strahlenkranz, goldener Gorilla, runde Leinwand
+			block(T, -24, 24, -9, 6, 10); qq.kiste(Vector3(48, 1.8, 15), Vector3(0, 0.9, -1.5), "141418", 0.7); qq.kiste(Vector3(48, 1.4, 0.06), Vector3(0, 0.9, 6.04), "8a1218", 0.6, -1.0); qq.kiste(Vector3(48.4, 0.12, 15.4), Vector3(0, 1.8, -1.5), "2b2b30", 0.5)
+			for i in 25:
+				var w := (i - 12) / 12.0 * 1.5; var r0 := 9.0; var r1 := 19.0 + 3.0 * float(i % 2); var c := Vector3(0, 3.5, -7.5); qq.stab(c + Vector3(sin(w) * r0, cos(w) * r0, 0), c + Vector3(sin(w) * r1, cos(w) * r1, 0), 0.34, "ffb80a" if i % 2 else "ff3018", 0.3, -4.5)
+			for k in 18:
+				var a := (k - 9) / 9.0 * PI / 2; var b := (k - 8) / 9.0 * PI / 2
+				for r: Array in [[21.0, 4.5, 0.8], [9.0, -7.3, 0.5]]: qq.traverse(Vector3(sin(a) * r[0], 2.2 + cos(a) * r[0], r[1]), Vector3(sin(b) * r[0], 2.2 + cos(b) * r[0], r[1]), r[2], "d8a020" if r[0] < 10 else "9aa0a6")
+				if k % 3 == 0: qq.traverse(Vector3(sin(a) * 21, 2.2 + cos(a) * 21, 4.5), Vector3(sin(a) * 21, 2.2 + cos(a) * 21, -7.3), 0.5)
+			_wand(s, Vector3(0, 7.6, -7.6), Vector2(16, 11), 2.0); for x: float in [-1.0, 1.0]: _wand(s, Vector3(x * 16.5, 6.4, -4.4), Vector2(7, 9), 1.0 + x, -x * 0.35); _boxen(qq, Vector3(x * 22, 13.5, 6.2), 12); _boxen(qq, Vector3(x * 12, 17.0, 5.4), 7)
+			var st := Affe.new("gold", false); st.scale = Vector3.ONE * 4.4; st.position = Vector3(0, 1.8, -5.2); st.arms(0, -1.7, 0, -1.7); st.elbow(0.4, 0.4); g.add_child(st); s.statue = st; _dj(s, qq, Vector3(0, 1.8, 2.0), "super"); _dj(s, qq, Vector3(-7, 1.8, 2.4), "lena"); _dj(s, qq, Vector3(7, 1.8, 2.4), "malik")
+			for i in 14: qq.kiste(Vector3(1.4, 1.5, 1.1), Vector3(-21 + i * 3.23, 0.76, 7.4), "101013", 0.8); qq.kiste(Vector3(1.1, 1.1, 0.03), Vector3(-21 + i * 3.23, 0.76, 7.96), "2a2a30", 0.95)
+			_gitter(qq, Vector3(-25, 0, 10.5), Vector3(25, 0, 10.5)); block(T, -25, 25, 10.2, 10.8, 1.2)
+			for i in 14: _licht(s, Vector3(-19.5 + i * 3, 2.0, -6.4), [Bau.GELB, Bau.ROT, Bau.WEISS][i % 3], false, 1.5)
+			for i in 11: var w := (i - 5) / 5.0 * 1.2; _licht(s, Vector3(sin(w) * 21, 1.8 + cos(w) * 21, 4.5), Bau.GELB if i % 2 else Color("#fff0d0"), true, 1.2)
+			for x: float in [-14, 0, 14]: _laser(s, Vector3(x, 2.4 if x else 20.0, 4.8), 9, Color("#ffb020") if x else Color("#18ff9a"), 1.7, -0.25 if x else 0.2, 4 if x else 12)
+			for x: float in [-20, -15, -10, 10, 15, 20]: _flamme(s, Vector3(x, 1.8, 5.0), 1.25)
+			_menge(s, -25, 25, 12, 62, 0.95, func(p: Vector3) -> bool: return absf(p.x) > 1.6)
+		"rhein": # RheinAudio: Pegelwand in Blau
+			block(T, -16, 16, -6, 5, 10); qq.kiste(Vector3(32, 1.6, 11), Vector3(0, 0.8, -0.5), "0c141e", 0.6); qq.kiste(Vector3(32, 1.1, 0.06), Vector3(0, 0.8, 5.04), "1a6aa8", 0.5, -0.9)
+			for i in 33: var x := (i - 16) * 0.96; var h := 3.0 + 6.2 * absf(sin(i * 0.62) * cos(i * 0.23)) + 1.2 * float(i % 3); qq.kiste(Vector3(0.62, h, 0.3), Vector3(x, 1.6 + 5.0, -5.4), "38b8ff" if i % 2 else "c8f0ff", 0.3, -3.2)
+			for x: float in [-15.6, 15.6]: for z: float in [-5.6, 4.6]: qq.traverse(Vector3(x, 0, z), Vector3(x, 12.4, z), 0.6)
+			for z: float in [-5.6, 4.6]: qq.traverse(Vector3(-15.6, 12.4, z), Vector3(15.6, 12.4, z), 0.6)
+			qq.kiste(Vector3(33, 0.14, 12), Vector3(0, 12.9, -0.5), "0e1016", 0.8); for x: float in [-1.0, 1.0]: _wand(s, Vector3(x * 11.4, 6.6, -4.6), Vector2(7, 7.4), 1.0, -x * 0.2); _boxen(qq, Vector3(x * 14.4, 11.6, 5.4), 9); for k in 3: qq.kiste(Vector3(1.7, 1.4, 1.1), Vector3(x * (9.0 + k * 1.9), 0.72, 6.0), "101013", 0.8)
+			_dj(s, qq, Vector3(0, 1.6, 0.6), "storm"); _dj(s, qq, Vector3(5.4, 1.6, 0.8), "mia"); _gitter(qq, Vector3(-17, 0, 9), Vector3(17, 0, 9)); block(T, -17, 17, 8.7, 9.3, 1.2)
+			for i in 10: _licht(s, Vector3(-13.5 + i * 3, 1.8, -4.6), Color("#40b8ff") if i % 2 else Bau.WEISS, false, 1.1)
+			for i in 8: _licht(s, Vector3(-14 + i * 4, 12.0, 4.6), Color("#3090ff") if i % 2 else Bau.WEISS, true, 0.95)
+			for x: float in [-8, 8]: _laser(s, Vector3(x, 11.6, 4.4), 8, Color("#20a0ff"), 1.5, 0.2, 4)
+			for x: float in [-13, 13]: _flamme(s, Vector3(x, 1.6, 4.2), 0.9)
+			_menge(s, -20, 20, 10.5, 48, 0.85, Callable())
+		"bunker": # alter Flugzeugbunker: Betontonne mit Erde drauf
+			var R := 9.5; var len := 24.0
+			for k in 16:
+				var a := (k - 8) / 8.0 * PI / 2; var b := (k - 7) / 8.0 * PI / 2; var p := Vector3(sin(a) * R, cos(a) * 7.6, 0); var n := Vector3(sin(b) * R, cos(b) * 7.6, 0); var m := (p + n) / 2; var w := atan2(n.y - p.y, n.x - p.x)
+				qq.kiste(Vector3(p.distance_to(n) + 0.12, 0.8, len), m + Vector3(0, 0, 4) + Vector3(-sin(w), cos(w), 0) * 0.4, "8a8880", 0.95, 0, 2, Basis(Vector3.BACK, w)); if k % 2 == 0: qq.kiste(Vector3(p.distance_to(n) * 1.8, 0.1, 0.24), m * 0.985 + Vector3(0, 0, 14 - k), "ff2010", 0.3, -3.5, 0, Basis(Vector3.BACK, w))
+			for i in 6: for x: float in [-1.0, 1.0]: qq.kiste(Vector3(0.08, 0.08, 20), Vector3(x * (R - 0.3 - i * 0.08), 0.6 + i * 0.9, 4), "ff2010" if i % 2 else "ffffff", 0.3, -2.6)
+			qq.kiste(Vector3(R * 2, 7.6, 0.7), Vector3(0, 3.8, -7.8), "76746c", 0.95, 0, 2); qq.kiste(Vector3(12, 1.2, 4), Vector3(0, 0.6, -5.2), "17171b", 0.7); _dj(s, qq, Vector3(0, 1.2, -5.0), "rave"); _wand(s, Vector3(0, 4.4, -7.3), Vector2(13, 4.6), 4.0)
+			for x: float in [-1.0, 1.0]: block(T, x * R - 0.9, x * R + 0.9, -8, 16, 7); for k in 3: qq.kiste(Vector3(1.6, 1.3, 1.1), Vector3(x * 7.0, 0.66 + k * 1.32, -4.4), "101013", 0.8); qq.kiste(Vector3(1.2, 1.0, 0.03), Vector3(x * 7.0, 0.66 + k * 1.32, -3.84), "2c2c32", 0.95)
+			block(T, -R, R, -8.4, -7.4, 7); block(T, -6, 6, -7.4, -3.2, 1.2); for i in 6: _licht(s, Vector3(-6 + i * 2.4, 6.4, 1 + (i % 3) * 4), Bau.ROT if i % 2 else Bau.WEISS, true, 0.42)
+			for z: float in [2, 9]: _laser(s, Vector3(0, 6.6, z), 7, Color.RED, 1.8, 0.5, 0)
+			for i in 2: var l := OmniLight3D.new(); l.omni_range = 18; l.light_color = Color(1, 0.12, 0.06); l.position = Vector3(0, 5, 1 + i * 9); g.add_child(l); s.licht.append(l)
+			_menge(s, -7.6, 7.6, -2, 15, 1.1, func(p: Vector3) -> bool: return absf(p.x) > 1.0); _menge(s, -14, 14, 18, 40, 0.35, Callable())
+	if id != "hangar":
+		var schild := Bau.schild(SZENEN[id][2], {"kaefig": 20.0, "zirkus": 12.0, "container": 11.0, "jubel": 17.0, "rhein": 14.0, "bunker": 8.0}[id], {"container": Color("#14141c"), "rhein": Color("#0c2a48"), "bunker": Color("#17171b")}.get(id, Color("#8a1218")), false)
+		schild.position = {"kaefig": Vector3(0, 17.3, 6.6), "zirkus": Vector3(0, 10.2, -6.4), "container": Vector3(0, 9.2, -1.6), "jubel": Vector3(0, 21.6, 5.2), "rhein": Vector3(0, 12.6, 5.6), "bunker": Vector3(0, 9.6, 16.2)}[id]; g.add_child(schild)
 	g.add_child(qq.bau(1100))
 # Menschenmenge: leichte Affen, die im Shader tanzen
-static func fan_netz(st: String) -> Array: # Netz und Material der Stufe
-	if fan.has(st): return fan[st]
-	var F := Form.lade("affe"); var a := F._felder(st); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var c := PackedColorArray(); var n: int = a[Mesh.ARRAY_VERTEX].size(); c.resize(n)
+static func fan_netz(form: String, st: String) -> Array: # Netz und Material je Figur und Stufe
+	if fan.has(form + st): return fan[form + st]
+	var F := Form.lade(form); var a := F._felder(st); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var c := PackedColorArray(); var n: int = a[Mesh.ARRAY_VERTEX].size(); c.resize(n)
 	for i in n:
 		var g := [0.0, 0.0, 0.0, 0.0]
 		for j in 4:
@@ -111,8 +154,8 @@ static func fan_netz(st: String) -> Array: # Netz und Material der Stufe
 			if b in [Affe.LEGL, Affe.LEGR, Affe.SHINL, Affe.SHINR]: g[3] += w
 		c[i] = Color(g[0], g[1], g[2], g[3])
 	a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null; a[Mesh.ARRAY_COLOR] = c; var netz := ArrayMesh.new(); netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	var L: Array[Image] = []; for id: String in Bau.D.looks: if id != "block": var im := F.bild(st + id).get_image(); L.append(im)
-	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); fan[st] = [netz, menge_mat]; return fan[st]
+	var L: Array[Image] = []; for id: String in Bau.D.looks: if F.hat(st + id): var im := F.bild(st + id).get_image(); L.append(im)
+	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); var gl := Affe.gelenke(form); menge_mat.set_shader_parameter("schulter", Vector2(gl[Affe.ARMR].x, gl[Affe.ARMR].y)); menge_mat.set_shader_parameter("haupt", gl[Affe.HEAD].y); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
 func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
 	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
 	for i in nx:
@@ -120,13 +163,19 @@ func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: fl
 			var l := []; var bx := (x1 - x0) / nx; var bz := (z1 - z0) / nz; var d := ziel * lerpf(1.35, 0.55, j / maxf(1, nz - 1))
 			for k in int(bx * bz * d): var p := Vector3(x0 + (i + randf()) * bx, 0, z0 + (j + randf()) * bz); if frei.is_null() or frei.call(p): var W := T * p; p.y = Geo.ground(W.x, W.z) - T.origin.y; l.append(p)
 			if l.is_empty(): continue
-			var wo: Array[Transform3D] = []; var was: Array[Color] = []
-			for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * randf_range(0.7, 0.88)), l[k])); was.append(Color(randi() % 10, randf(), float(randf() < 0.62), float(randf() < 0.12)))
-			var nah: float = [18.0, 30.0, 70.0][stufe]
-			for e in 2: # nah das feinere, fern das leichte Netz
-				var f := fan_netz("n3" if e else "n2"); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = l.size()
-				for k in l.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
-				var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_begin = nah if e else 0.0; o.visibility_range_end = [130.0, 240.0, 420.0][stufe] if e else nah; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and e == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
+			var gr := {}; var arten := ["affe", "frau", "mann"]; if stufe == 0: arten = [["affe", "frau"], ["affe", "mann"], ["frau", "mann"]].pick_random()
+			for p: Vector3 in l:
+				var ar: String = arten.pick_random()
+				if not gr.has(ar): gr[ar] = []
+				gr[ar].append(p)
+			for ar: String in gr: _gruppe(s, ar, gr[ar])
+func _gruppe(s: Dictionary, form: String, l: Array) -> void:
+	var wo: Array[Transform3D] = []; var was: Array[Color] = []; var nah: float = [18.0, 30.0, 70.0][stufe]; var anz: int = fan_netz(form, "n2")[2]
+	for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * (randf_range(0.7, 0.88) if form == "affe" else randf_range(0.76, 0.86))), l[k])); was.append(Color(randi() % anz, randf(), float(randf() < 0.62), float(randf() < 0.12)))
+	for e in 2: # nah das feinere, fern das leichte Netz
+		var f := fan_netz(form, "n3" if e else "n2"); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = l.size()
+		for k in l.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
+		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_begin = nah if e else 0.0; o.visibility_range_end = [130.0, 240.0, 420.0][stufe] if e else nah; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and e == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
 func _riesenrad() -> void:
 	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-62, 0, 66); r.scale = Vector3.ONE * 1.35; r.rotation.y = 0.9; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
 	for i in 84: var w := i / 84.0 * TAU; l.append([Vector3(cos(w) * 14, sin(w) * 14, 0.95), Bau.ROT if i % 3 else Bau.WEISS, i / 6.0])
@@ -138,7 +187,7 @@ func _bude(q: Quader, x: float, z: float, w: float, name_: String, f: String) ->
 	q.kiste(Vector3(5.3, 0.12, 2.8), Vector3(0, 3.0, -0.1), "d8d4cc", 0.6); q.kiste(Vector3(5.2, 1.05, 0.12), Vector3(0, 0.52, 1.15), f, 0.6, 0, 3); q.kiste(Vector3(5.3, 0.08, 0.6), Vector3(0, 1.08, 1.2), "8a5a30", 0.5, 0, 3); q.kiste(Vector3(4.6, 0.1, 0.12), Vector3(0, 2.86, 0.9), "fff0c8", 0.3, 2.4); q.kiste(Vector3(4.6, 0.7, 0.3), Vector3(0, 1.9, -1.15), "3a2a1c", 0.7, 0, 3)
 	for i in 9: q.kiste(Vector3(0.22, 0.32, 0.16), Vector3(-2 + i * 0.5, 2.42, -1.1), ["c01a22", "ffb80a", "2f7fd0", "2f9a58"][i % 4], 0.3)
 	for i in 8: q.kiste(Vector3(0.66, 0.05, 1.5), Vector3(-2.31 + i * 0.66, 2.95, 1.9), f if i % 2 else "f2ead8", 0.7, 0, 0, Basis(Vector3.RIGHT, 0.32))
-	var s := Bau.schild(name_, 4.6, Color(f).darkened(0.35), false); s.position = T * Vector3(0, 3.75, 1.0); s.rotation.y = w; add_child(s); var a := Affe.new(["classic", "bucket", "white", "storm", "shades"].pick_random()); a.scale = Vector3.ONE * 0.82; a.position = T * Vector3(randf_range(-1, 1), 0, 0.1); a.rotation.y = w; a.run(0, 0); add_child(a)
+	var s := Bau.schild(name_, 4.6, Color(f).darkened(0.35), false); s.position = T * Vector3(0, 3.75, 1.0); s.rotation.y = w; add_child(s); var a := Affe.new(Affe.jemand(0.4)); a.scale = Vector3.ONE * 0.82; a.position = T * Vector3(randf_range(-1, 1), 0, 0.1); a.rotation.y = w; a.run(0, 0); add_child(a)
 	for k in 2: # Stehtische davor
 		var p := Vector3(-1.6 + k * 3.2, 0, 4.4 + k * 0.6); q.rohr(p, p + Vector3(0, 1.08, 0), 0.05, 0.05, "3a3d42"); q.rohr(p + Vector3(0, 1.06, 0), p + Vector3(0, 1.12, 0), 0.42, 0.42, "d8d4cc", 0.5, 14); q.rohr(p, p + Vector3(0, 0.04, 0), 0.3, 0.3, "3a3d42", 0.5, 12)
 	q.T = Transform3D()
@@ -148,7 +197,6 @@ func _gelaende() -> void:
 	for i in 14: # Toiletten
 		var x := -40.0 + i * 1.45; var y := Geo.ground(x, 108); q.kiste(Vector3(1.2, 2.3, 1.2), Vector3(x, y + 1.15, 108), "2a6cb0" if i % 7 else "8a8d90", 0.5); q.kiste(Vector3(0.9, 1.9, 0.04), Vector3(x, y + 1.05, 107.38), "e8ecf0", 0.5); q.kiste(Vector3(1.26, 0.12, 1.26), Vector3(x, y + 2.35, 108), "f0f0f0", 0.6)
 	block(Transform3D(Basis(), Vector3(-30, 0, 108)), -10.6, 10.6, -0.7, 0.7, 2.4)
-	for a: Array in [[Vector3(-84, 0, 118), Vector3(-10, 0, 118)], [Vector3(10, 0, 118), Vector3(84, 0, 118)], [Vector3(84, 0, 118), Vector3(100, 0, 0)], [Vector3(-84, 0, 118), Vector3(-104, 0, 40)], [Vector3(-60, 0, -98), Vector3(60, 0, -98)]]: _gitter(q, a[0], a[1], 2.1)
 	# Eingang: Bogen aus Kaefigstaeben
 	for i in 25: var w := i / 24.0 * PI; q.rohr(Vector3(cos(w) * 9.5, 0 if i in [0, 24] else 6 + sin(w) * 4, 118), Vector3(cos(w) * 8.2, 6 + sin(w) * 2.6, 118), 0.11, 0.11, "d8a020", 0.3, 6)
 	for r: float in [8.2, 9.5]: for i in 24: var a := i / 24.0 * PI; var b := (i + 1) / 24.0 * PI; var k := 2.6 if r < 9 else 4.0; q.stab(Vector3(cos(a) * r, 6 + sin(a) * k, 118), Vector3(cos(b) * r, 6 + sin(b) * k, 118), 0.3, "c01a22", 0.4, -1.4)
@@ -171,28 +219,52 @@ static var _ft: Mesh
 static func _fahne() -> Mesh:
 	if not _ft: var p := PlaneMesh.new(); p.size = Vector2(1.1, 3.0); p.subdivide_width = 6; p.subdivide_depth = 6; p.orientation = PlaneMesh.FACE_Z; p.center_offset = Vector3(0.6, 0, 0); _ft = p
 	return _ft
+var laut := Callable(); var bunt := Callable(); var finale := 0.0; var folge := 0.0
 func _feuerwerk() -> void:
-	for i in 5:
+	for i in [6, 10, 16][stufe]:
 		var l := []
 		for k in 90: l.append([Vector3.ZERO, Color.WHITE, 0.0])
-		var m := Bau.birnen(l, 2.6 if i else 2.7); m.custom_aabb = AABB(Vector3(-40, -40, -40), Vector3(80, 80, 80)); m.visible = false; add_child(m); raketen.append({m = m, t = -1.0, c = Color.WHITE, p = Vector3.ZERO})
-func zuende() -> void: # eine Rakete in den Himmel
-	for r in raketen: if r.t < 0: r.t = 0.0; r.p = Vector3(randf_range(-70, 70), randf_range(55, 95), randf_range(-150, -110)); r.c = Bau.lin([Bau.ROT, Bau.GELB, Color("#40c0ff"), Color("#ff60c0"), Color("#60ff80"), Bau.WEISS].pick_random()) * 2.5; r.m.visible = true; return
+		var m := Bau.birnen(l, 2.6 if i else 2.7); m.custom_aabb = AABB(Vector3(-50, -100, -50), Vector3(100, 150, 100)); m.visible = false; add_child(m); raketen.append({m = m, t = -1.0, c = Color.WHITE, c2 = Color.WHITE, p = Vector3.ZERO, art = 0, dreh = Basis()})
+func grosse_show() -> void: finale = 26.0; folge = 0.0
+func zuende(ort := Vector3.INF) -> void: # eine Rakete in den Himmel
+	for r in raketen:
+		if r.t >= 0: continue
+		var F := [Bau.ROT, Bau.GELB, Color("#40c0ff"), Color("#ff60c0"), Color("#60ff80"), Bau.WEISS]; r.t = 0.0; r.p = ort if ort != Vector3.INF else Vector3(randf_range(-90, 90), randf_range(60, 110), randf_range(-190, -110)); r.c = Bau.lin(F.pick_random()) * 2.5; r.c2 = Bau.lin(F.pick_random()) * 2.5; r.art = randi() % 6; r.dreh = Basis.from_euler(Vector3(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6), 0)); r.m.visible = true; r.laut = false
+		if laut.is_valid(): laut.call("rakete", r.p, -8.0)
+		return
+func _funke(k: int, art: int, D: Basis) -> Vector3: # Richtung der Sterne je Art
+	var u := k / 90.0 * TAU; var y := 1 - 2 * (k + 0.5) / 90.0; var w := k * 2.39996; var q := sqrt(1 - y * y); var d := Vector3(cos(w) * q, y, sin(w) * q)
+	match art:
+		1: return D * Vector3(cos(u) * 1.1, 0.12 * sin(u * 9), sin(u) * 1.1)
+		2: return Vector3(pow(sin(u), 3), (13 * cos(u) - 5 * cos(2 * u) - 2 * cos(3 * u) - cos(4 * u)) / 16.0, 0) * 1.05
+		3: return Vector3(d.x * 0.55, 0.55 + absf(d.y) * 0.75, d.z * 0.55)
+		4: return d * (1.15 if k % 2 else 0.5)
+		5: var a := floorf(k / 11.25) * TAU / 8; return D * Vector3(cos(a), sin(a), 0) * (0.35 + fmod(k, 11.25) / 11.25 * 0.95)
+	return d * (0.8 + 0.4 * fmod(k * 0.37, 1.0))
 func _raketen(dt: float, nacht: float) -> void:
-	naechste -= dt; if naechste <= 0: naechste = randf_range(0.5, 2.2) if fmod(knall, 64) < 32 else randf_range(3, 7); if nacht > 0.5: zuende()
+	naechste -= dt
+	if naechste <= 0:
+		naechste = randf_range(0.5, 2.2) if fmod(knall, 64) < 32 else randf_range(3, 7)
+		if nacht > 0.5: zuende()
+	if finale > 0:
+		finale -= dt; folge -= dt
+		if folge <= 0: folge = randf_range(0.12, 0.4) if finale < 6 else randf_range(0.35, 0.9); zuende()
 	for r in raketen:
 		if r.t < 0: continue
-		r.t += dt; var mm: MultiMesh = r.m.multimesh; r.m.position = r.p
+		r.t += dt; var mm: MultiMesh = r.m.multimesh; r.m.position = r.p; var steig: float = r.t / 0.9; var t: float = r.t - 0.9; var h := maxf(0, 1 - t / 2.6); var fl := 0.55 + 0.45 * float(randf() < 0.6) if t > 1.5 else 1.0
+		if steig >= 1 and not r.laut:
+			r.laut = true; if laut.is_valid(): laut.call("boeller", r.p, 2.0)
 		for k in 90:
-			var y := 1 - 2 * (k + 0.5) / 90.0; var w := k * 2.39996; var q := sqrt(1 - y * y); var d := Vector3(cos(w) * q, y, sin(w) * q) * (0.8 + 0.4 * fmod(k * 0.37, 1.0)); var steig: float = r.t / 0.9
-			if steig < 1: mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 0.35), Vector3(0, -(1 - steig) * r.p.y - k * 0.05, 0))); mm.set_instance_custom_data(k, Color(2, 1.4, 0.6, 0))
-			else: var t: float = r.t - 0.9; var h := maxf(0, 1 - t / 2.4); mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * (0.3 + h * 0.7)), d * 26 * (1 - exp(-t * 2.2)) - Vector3(0, t * t * 2.4, 0))); mm.set_instance_custom_data(k, Color(r.c.r * h, r.c.g * h, r.c.b * h, 0))
-		if r.t > 3.4: r.t = -1.0; r.m.visible = false
+			if steig < 1: mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 0.35), Vector3(sin(k * 1.7) * 0.02 * k, -(1 - steig) * r.p.y - k * 0.16, cos(k * 2.1) * 0.02 * k))); mm.set_instance_custom_data(k, Color(2, 1.4, 0.6, 0) * maxf(0.0, 1 - k / 90.0))
+			else: var c: Color = r.c.lerp(r.c2, 1.0 if r.art == 4 and k % 2 else clampf(t - 0.6, 0, 1)); mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * (0.3 + h * 0.8)), _funke(k, r.art, r.dreh) * 28 * (1 - exp(-t * 2.2)) - Vector3(0, t * t * (4.5 if r.art == 3 else 2.4), 0))); mm.set_instance_custom_data(k, Color(c.r * h * fl, c.g * h * fl, c.b * h * fl, 0))
+		if r.t > 3.6: r.t = -1.0; r.m.visible = false
 func tick(b: float, nacht: float, nah: bool) -> void:
 	var dt := get_process_delta_time(); var k := pow(1 - fposmod(b, 1), 2.2); _raketen(dt, nacht)
 	for i in fern.size(): fern[i].rotation = Vector3(sin(b * 0.12 + i * 1.7) * 0.4, 0, cos(b * 0.1 + i) * 0.4); fern[i].set_instance_shader_parameter("a", (0.1 + k * 0.22) * minf(1, nacht)); fern[i].visible = nacht > 0.02
-	var kam := get_viewport().get_camera_3d(); var kp := Vector2(kam.global_position.x, kam.global_position.z) if kam else Vector2.ZERO; var ph := fposmod(b, 32)
-	if fposmod(ph, 16) < 0.1 and b - knall > 8: knall = b
+	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null; var kp := Vector2(kam.global_position.x, kam.global_position.z) if kam else Vector2.ZERO; var ph := fposmod(b, 32)
+	if fposmod(ph, 16) < 0.1 and b - knall > 8:
+		knall = b
+		for id: String in szenen: var w: Dictionary = szenen[id]; if bunt.is_valid() and kp.distance_to(w.o) < 95 and id != "bunker": bunt.call(w.g.global_transform * Vector3(0, 9, 14))
 	for id: String in szenen:
 		var s: Dictionary = szenen[id]; var d := kp.distance_to(s.o); s.g.visible = d < 1100; if d > (90 if id == "hangar" else 330): continue
 		var hell := (0.3 + 0.7 * minf(1, nacht)) if id != "hangar" else 0.9; for j in s.dj.size(): s.dj[j].dance(b, 0 if floori(b / 16) % 2 else 1); s.dj[j].position.y = s.dj[j].position.y

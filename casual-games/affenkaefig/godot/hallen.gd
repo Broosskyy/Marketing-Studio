@@ -1,7 +1,8 @@
 class_name Hallen extends Node3D
 # Die 14 Hangars des Flugplatzes: Schiebetore, Schilder und zwei begehbare Hallen
 static var L: Array = []
-const OFFEN := {10: "TECHNO HANGAR", 9: "FLUGMUSEUM"}
+const OFFEN := {10: "MUSIK DIE MICH ANTREIBT", 9: "FLUGMUSEUM", 7: "KARTBAHN"}
+const NR := [6, 0, 6, 7, 8, 10, 11, 9, 0, 4, 5, 3, 2, 1] # Nummern wie auf dem echten Platz, 0: ohne Schild
 const DICK := 0.6
 static func lade() -> void: L = JSON.parse_string(FileAccess.get_file_as_string("res://data/hallen.json")).hallen
 static func rahmen(i: int) -> Transform3D: # Hallenmitte auf Bodenhoehe, +z zeigt zum Tor
@@ -50,7 +51,7 @@ func _halle(i: int) -> void:
 	q.kiste(Vector3(h.breit * 1.94, 0.35, 0.7), Vector3(0, t.y + 0.25, z + 0.2), "4a5054", 0.45); q.kiste(Vector3(h.breit * 1.94, 0.06, 0.5), Vector3(0, 0.02, z + 0.25), "2a2c2e", 0.4)
 	for s: float in [-1.0, 1.0]: q.kiste(Vector3(0.35, 1.3, 0.35), Vector3(s * (t.x - 0.1 if not auf else t.x + 0.3), 0.65, z + 0.75), "e8b000", 0.6, 0, 4)
 	for k in 5: var x: float = (k - 2) * h.breit * 0.38; q.kiste(Vector3(0.5, 0.18, 0.5), Vector3(x, t.y + 1.0, z + 0.4), "2a2c2e", 0.5); q.kiste(Vector3(0.4, 0.04, 0.4), Vector3(x, t.y + 0.9, z + 0.4), "fff0cc", 0.3, 3.5)
-	var nr := Bau.schild("HANGAR %d" % (i + 1), 5.0, Color("#2a3238"), false); nr.position = Vector3(-h.breit * 0.6, t.y + 1.75, z + 0.3); g.add_child(nr)
+	if NR[i]: var nr := Bau.schild("HANGAR %d" % NR[i], 5.0, Color("#2a3238"), false); nr.position = Vector3(-h.breit * 0.6, t.y + 1.75, z + 0.3); g.add_child(nr)
 	if auf: var s := Bau.schild(OFFEN[i], 13.0, Color("#8a1218") if i == 10 else Color("#17367a"), false); s.position = Vector3(h.breit * 0.12, t.y + 1.9, z + 0.35); g.add_child(s); _innen(g, h, t)
 	g.add_child(q.bau(900))
 func _innen(g: Node3D, h: Dictionary, t: Vector2) -> void:

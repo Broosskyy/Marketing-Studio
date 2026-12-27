@@ -7,7 +7,7 @@ const ROT := Color("#e0262c")
 const GELB := Color("#ffb80a")
 const WEISS := Color("#f6efe4")
 static var schrift: Font
-static func load_all() -> void: D = load("res://data/models.res").get_meta("d"); schrift = load("res://schrift/bowlby.woff2"); foto("res://data/")
+static func load_all() -> void: D = load("res://data/models.res").get_meta("d"); schrift = load("res://schrift/bowlby.woff2"); foto("res://data/"); Affe.melde_an()
 static var farbe: Texture2DArray; static var relief: Texture2DArray
 static func foto(ordner: String) -> void: # Material-Ebenen: 512er im Startpaket, 1024er kommen am PC nach
 	for n: String in ["farbe", "relief"]:

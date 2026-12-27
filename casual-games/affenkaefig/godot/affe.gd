@@ -6,17 +6,32 @@ var sk := Skeleton3D.new()
 var fell: MeshInstance3D
 var AL := Vector3(-0.68, 0.73, 0).normalized()
 var AR := Vector3(-0.68, -0.73, 0).normalized()
-static var haut_teile: Skin
+static var haeute := {}
+# Menschen teilen Knochenfolge und Posen mit den Affen, haben aber eigene Gelenke (data/form/mann.bin, frau.bin)
+const MENSCH := {"lena": ["frau", "Lena"], "jonas": ["mann", "Jonas"], "aylin": ["frau", "Aylin"], "emre": ["mann", "Emre"], "zoe": ["frau", "Zoe"], "malik": ["mann", "Malik"], "mia": ["frau", "Mia"], "finn": ["mann", "Finn"], "nova": ["frau", "Nova"], "rave": ["mann", "Raver"], "ida": ["frau", "Ida"], "security": ["mann", "Crew"]}
+var art := "affe"; var G: Array[Vector3] = []; var HY := 0.85
+static func melde_an() -> void: # als waehlbare Figuren eintragen
+	for id: String in MENSCH: Bau.D.looks[id] = {"wear": {}, "info": {"id": id, "name": MENSCH[id][1], "cost": 0.0, "mensch": true}}
+static func jemand(affen := 0.35) -> String: # gemischtes Volk
+	return ["classic", "shades", "bucket", "tactic", "circus", "storm", "white", "cyber"].pick_random() if randf() < affen else MENSCH.keys().pick_random()
+static func gelenke(a: String) -> Array[Vector3]:
+	var L: Array[Vector3] = []
+	if a == "affe":
+		for b: Array in K: L.append(b[2])
+	else:
+		var j: Dictionary = Form.lade(a).kopf.gelenke; var v := func(k: String, s: float) -> Vector3: return Vector3(j[k][0] * s, j[k][1], j[k][2])
+		L.assign([v.call("hips", 1), v.call("chest", 1), v.call("head", 1), v.call("arm", -1), v.call("fore", -1), v.call("arm", 1), v.call("fore", 1), v.call("leg", -1), v.call("shin", -1), v.call("leg", 1), v.call("shin", 1)])
+	return L
 func _init(id := "classic", held := false) -> void:
-	var L: Dictionary = Bau.D.looks[id]; var i: Dictionary = L.info; add_child(sk)
+	var L: Dictionary = Bau.D.looks[id]; var i: Dictionary = L.info; add_child(sk); art = MENSCH[id][0] if MENSCH.has(id) else "affe"; G = gelenke(art); HY = G[0].y
 	for b: Array in K: var n := sk.add_bone(b[0]); if b[1] >= 0: sk.set_bone_parent(n, b[1]); 
-	for n in K.size(): var p: Vector3 = K[n][2] - (K[K[n][1]][2] if K[n][1] >= 0 else Vector3.ZERO); sk.set_bone_rest(n, Transform3D(Basis(), p)); sk.set_bone_pose_position(n, p)
+	for n in K.size(): var p: Vector3 = G[n] - (G[K[n][1]] if K[n][1] >= 0 else Vector3.ZERO); sk.set_bone_rest(n, Transform3D(Basis(), p)); sk.set_bone_pose_position(n, p)
 	if not i.get("block", false):
-		if not haut_teile:
-			haut_teile = Skin.new()
-			for n in K.size(): haut_teile.add_bind(n, Transform3D(Basis(), -K[n][2]))
-		var F := Form.lade("affe"); id_ = id; _netz(F.netze[0 if held else 1], "affe", 0 if held else 1)
-		if held: fell = _netz(F.pelz(9), "fell", 0); fell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not haeute.has(art):
+			haeute[art] = Skin.new()
+			for n in K.size(): haeute[art].add_bind(n, Transform3D(Basis(), -G[n]))
+		var F := Form.lade(art); id_ = id; _netz(F.netze[0 if held else 1], "affe", 0 if held else 1)
+		if held and art == "affe": fell = _netz(F.pelz(9), "fell", 0); fell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for b: String in L.wear:
 		var a := BoneAttachment3D.new(); a.bone_name = b; sk.add_child(a)
 		if b != "head" and not i.get("block", false): continue
@@ -25,13 +40,13 @@ func _init(id := "classic", held := false) -> void:
 	if held and i.get("aura", false): var l := OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.1); l.light_energy = 2; l.omni_range = 5; l.position.y = 1.4; add_child(l)
 var id_ := ""; static var stoffe := {}
 func _netz(m: Mesh, s: String, stufe: int) -> MeshInstance3D:
-	var k := s + id_ + str(stufe); if not stoffe.has(k): var q := ShaderMaterial.new(); var F := Form.lade("affe"); q.shader = load("res://shaders/%s.gdshader" % s); q.set_shader_parameter("farbe", F.bild("n%d%s" % [stufe, id_])); q.set_shader_parameter("relief", F.bild("n%drel" % stufe)); stoffe[k] = q
-	var o := MeshInstance3D.new(); o.mesh = m; o.skin = haut_teile; o.material_override = stoffe[k]; sk.add_child(o); o.skeleton = NodePath(".."); o.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); return o
+	var k := s + id_ + str(stufe); if not stoffe.has(k): var q := ShaderMaterial.new(); var F := Form.lade(art); q.shader = load("res://shaders/%s.gdshader" % s); q.set_shader_parameter("farbe", F.bild("n%d%s" % [stufe, id_])); q.set_shader_parameter("relief", F.bild("n%drel" % stufe)); stoffe[k] = q
+	var o := MeshInstance3D.new(); o.mesh = m; o.skin = haeute[art]; o.material_override = stoffe[k]; sk.add_child(o); o.skeleton = NodePath(".."); o.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); return o
 func r(n: int, x := 0.0, y := 0.0, z := 0.0) -> void: sk.set_bone_pose_rotation(n, Quaternion(Basis.from_euler(Vector3(x, y, z), EULER_ORDER_XYZ)))
 func elbow(l: float, q: float) -> void: sk.set_bone_pose_rotation(FOREL, Quaternion(AL, l)); sk.set_bone_pose_rotation(FORER, Quaternion(AR, q))
 func arms(a: float, b: float, c: float, d: float) -> void: r(ARML, a, 0, b); r(ARMR, c, 0, -d)
 func legs(a: float, b: float, c: float, d: float) -> void: r(LEGL, a); r(LEGR, b); r(SHINL, c); r(SHINR, d)
-func hip(x: float) -> void: sk.set_bone_pose_position(HIPS, Vector3(x, 0.85, 0))
+func hip(x: float) -> void: sk.set_bone_pose_position(HIPS, Vector3(x, HY, 0))
 func reset(bx := 0.0, y := 0.0) -> void: r(HIPS); r(CHEST); r(HEAD); hip(0); sk.rotation = Vector3(bx, 0, 0); sk.position.y = y
 func run(p: float, a := 1.0) -> void:
 	reset(0.2 * a, absf(cos(p) * a) * 0.14); var s := sin(p) * a; var c := cos(p) * a; arms(s * 1.05, 0.62 - 0.1 * a, -s * 1.05, 0.62 - 0.1 * a); elbow(0.25 + a * (0.8 - s * 0.35), 0.25 + a * (0.8 + s * 0.35)); legs(-s * 0.95 - 0.12 * a, s * 0.95 - 0.12 * a, a * (0.65 + 0.65 * maxf(0, -c)), a * (0.65 + 0.65 * maxf(0, c))); r(CHEST, 0, s * 0.28); r(HIPS, 0, -s * 0.22); r(HEAD, -0.14 * a, -s * 0.2)
@@ -42,7 +57,8 @@ func dance(b: float, st := 0) -> void:
 		1: var q := floori(b) % 2 != 0; arms(-1.2 if q else 0.4, 0.4, 0.4 if q else -1.2, 0.4); elbow(1.7, 1.7); hip(s * 0.16); r(HIPS, 0, s * 0.5); r(CHEST, 0, -s * 0.8); sk.position.y = k * 0.08; legs(-0.3 + s * 0.3, -0.3 - s * 0.3, 0.6, 0.6); r(HEAD, 0, s * 0.4)
 		2: arms(-0.6 + k * 0.3, 0.1, -0.6 + k * 0.3, 0.1); elbow(2 + s * 0.5, 2 - s * 0.5); sk.position.y = -0.05; legs(-0.6, -0.6, 1.1, 1.1); r(CHEST, 0.3 - k * 0.25); r(HEAD, -0.2)
 		3: var w := b * PI / 2; sk.rotation.y = w * 2 if floori(b / 4) % 2 else -w * 2; arms(0, -0.8 + sin(w * 2) * 0.5, 0, -0.8 - sin(w * 2) * 0.5); elbow(0.2, 0.2); legs(-0.5 * k, 0, 0.9 * k, 0); sk.position.y = k * 0.15; r(HEAD, 0, 0, s * 0.2)
-func sit() -> void: reset(0, -0.45); arms(-1, 0.55, -1, 0.55); elbow(0.4, 0.4); legs(-1.45, -1.45, 1.2, 1.2)
+func kart(st: float) -> void: reset(-0.12, 0.4 - HY); arms(-1.05 - st * 0.22, 0.82, -1.05 + st * 0.22, 0.82); elbow(0.45, 0.45); legs(-1.42, -1.42, 0.3, 0.3)
+func sit() -> void: reset(0, 0.4 - HY); arms(-1, 0.55, -1, 0.55); elbow(0.4, 0.4); legs(-1.45, -1.45, 1.2, 1.2)
 func aim(p: float, a: float) -> void: run(p, a); r(ARMR, -1.5, 0, -0.62); sk.set_bone_pose_rotation(FORER, Quaternion(AR, 0.05)); r(ARML, -1.25, 0.5, 0.62); sk.set_bone_pose_rotation(FOREL, Quaternion(AL, 0.6)); sk.rotation.x = 0.05
 func air() -> void: reset(0.12); arms(-0.3, -1.2, -0.3, -1.6); elbow(0.5, 0.5); legs(-1.25, -0.5, 1.4, 0.9); r(HEAD, -0.15)
 
