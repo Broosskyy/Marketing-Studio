@@ -9,6 +9,12 @@ const HITS_YOU := [0.34,0.55,0.80]     # by level: how hard computer fighters hi
 const HARDER := [-0.12,0.0,0.15]
 const PAYS := [0.6,1.0,1.5]
 const TRAFFIC := 7
+# Last one standing, five against five, one against one, building without enemies.
+enum { LAST, TEAM, DUEL, FREE }
+const TEAM_GOAL := 20
+const TEAM_TIME := 240.0
+const DUEL_ROUNDS := 2
+const BACK_AFTER := 3.0
 const PEACE := 6.0            # seconds at the start in which nobody attacks you, unless you do
 const HEADINGS := [Vector3(0,0,-1),Vector3(1,0,0),Vector3(0,0,1),Vector3(-1,0,0)]
 const TALL := 1.78
@@ -47,6 +53,9 @@ class Fighter:
 	var yaw := 0.0
 	var pitch := 0.0
 	var hp := 100.0
+	var full := 100.0
+	var team := -1               # -1: everybody for themselves
+	var back := 0.0              # seconds until it returns
 	var armor := 0.0
 	var energy := 40.0
 	var alive := true
@@ -147,6 +156,10 @@ var material := 40
 var broken := 0
 var best_combo := 0
 var score := 0
+var mode := LAST
+var points := [0,0]              # teams or duel: yours, theirs
+var duel_round := 1
+var break_left := 0.0            # between two rounds of a duel
 var level := 1                   # 0 easy, 1 normal, 2 hard
 var hour := 0                    # 0 day, 1 evening, 2 night
 var ego := false                 # view through the eyes
@@ -184,7 +197,8 @@ func start(seed_number: int) -> void:
 		var keep: Vector3 = spots[i]
 		spots[i] = spots[j]
 		spots[j] = keep
-	for i in BOTS+1:
+	points = [0,0]; duel_round = 1; break_left = 0.0
+	for i in 1+[BOTS,9,1,0][mode]:
 		var man := Fighter.new()
 		man.id = i
 		man.bot = i>0
@@ -201,7 +215,7 @@ func start(seed_number: int) -> void:
 	me = men[0]
 	# Nobody else starts within sight of you.
 	for man in men:
-		if man!=me and man.pos.distance_to(me.pos)<24.0:
+		if mode==LAST and man!=me and man.pos.distance_to(me.pos)<24.0:
 			var free := spots.slice(BOTS+1).filter(func(p: Vector3) -> bool: return p.distance_to(me.pos)>=24.0 and not men.any(func(other: Fighter) -> bool: return other.pos.distance_to(p)<6.0))
 			if not free.is_empty():
 				man.pos = free[dice.randi_range(0,free.size()-1)]+Vector3(0,0.01,0)
@@ -212,7 +226,107 @@ func start(seed_number: int) -> void:
 	want.yaw = me.yaw
 	zone_step = 0; zone_time = 0.0; zone_r = 110.0; zone_old = 110.0
 	zone_at = middle; zone_from = middle
-	_next_zone()
+	if mode==LAST: _next_zone()
+	else: _set_up_mode()
+
+func _set_up_mode() -> void:
+	zone_step = ZONES.size()
+	zone_r = 400.0
+	match mode:
+		TEAM:
+			for man in men:
+				man.team = 0 if man.id<5 else 1
+				man.pos = _base(man)
+				man.goal = Vector3.ZERO
+		DUEL:
+			zone_at = _crossing(Vector2i(dice.randi_range(1,3),dice.randi_range(1,3)))
+			zone_r = 27.0
+			men[1].skill = [0.45,0.72,0.95][level]
+			for man in men:
+				man.team = man.id
+				man.full = 160.0
+				man.has = [true,false,false,false,false,true]
+			_place_duel()
+		FREE:
+			for gun in 6: me.has[gun] = true
+	want.yaw = atan2(me.pos.x-zone_at.x,me.pos.z-zone_at.z)
+	me.yaw = want.yaw
+
+func _place_duel() -> void:
+	for man in men:
+		var side := 9.0 if man.id==0 else -9.0
+		man.pos = Vector3(zone_at.x,0,zone_at.z+side)
+		man.pos.y = world.floor_below(man.pos+Vector3(0,World.H-1,0))+0.01
+		man.yaw = 0.0 if man.id==0 else PI
+		man.gun = FISTS
+		man.energy = 40.0
+		_revive(man)
+	want.yaw = 0.0
+	want.pitch = 0.0
+
+func _revive(man: Fighter) -> void:
+	man.alive = true
+	man.hp = man.full
+	man.armor = 0.0
+	man.vel = Vector3.ZERO
+	man.stun = 0.0; man.flung = 0.0; man.beam = 0.0; man.power = 0.0; man.wait = 0.0; man.reload = 0.0
+	man.flying = false; man.guard = false
+	man.last_hit = -1
+	man.foe = -1
+	man.beam_end = Vector3.ZERO
+
+# Each team returns at its own end of the city, away from the others.
+func _base(man: Fighter) -> Vector3:
+	var best := Vector3.ZERO
+	var most := -1.0
+	for i in 5:
+		var spot := _crossing(Vector2i(i,4 if man.team==0 else 0))+Vector3(dice.randf_range(-2.5,2.5),0.01,dice.randf_range(-2.5,2.5))
+		var near := 60.0+dice.randf()*25.0
+		for other in men:
+			if other==man or not other.alive: continue
+			var far := other.pos.distance_to(spot)
+			near = minf(near,far if other.team!=man.team else far*6.0)
+		if near>most:
+			most = near
+			best = spot
+	if not world.room_for(best,HALF,TALL): best.y = world.floor_below(best+Vector3(0,World.H-4,0))+0.01
+	return best
+
+func friends(a: Fighter, b: Fighter) -> bool:
+	return a!=b and a.team>=0 and a.team==b.team
+
+func _mode_step(delta: float) -> void:
+	match mode:
+		LAST:
+			if me.alive and alive_count()==1: _end(true)
+			elif not me.alive: _end(false)
+		TEAM,FREE:
+			for man in men:
+				if man.alive: continue
+				man.back -= delta
+				if man.back>0.0: continue
+				man.pos = _base(man) if mode==TEAM else _crossing(Vector2i(dice.randi_range(0,4),dice.randi_range(0,4)))+Vector3(0,0.05,0)
+				_revive(man)
+				man.loaded = [0,12,30,6,1,0]
+				man.spare[RIFLE] = maxi(man.spare[RIFLE],60)
+				events.append({"kind":"back","man":man.id})
+			if mode==FREE:
+				material = 999
+				me.energy = maxf(me.energy,60.0)
+				me.spare = SPARE.duplicate()
+			elif points[0]>=TEAM_GOAL or points[1]>=TEAM_GOAL or elapsed>=TEAM_TIME: _end(points[0]>points[1])
+		DUEL:
+			if break_left>0.0:
+				break_left -= delta
+				if break_left<=0.0:
+					if maxi(points[0],points[1])>=DUEL_ROUNDS: _end(points[0]>points[1])
+					else:
+						duel_round += 1
+						_place_duel()
+						events.append({"kind":"round"})
+			elif not me.alive or not men[1].alive:
+				points[0 if me.alive else 1] += 1
+				break_left = 2.2
 
 static func hour_of(seed_number: int) -> int:
 	var luck := posmod(seed_number*7919+31,100)
@@ -269,12 +383,11 @@ func tick(delta: float) -> void:
 	_fly_rockets(delta)
 	_fall_down()
 	_open_chests()
-	if me.alive and alive_count()==1: _end(true)
-	elif not me.alive: _end(false)
+	_mode_step(delta)
 
 func _end(victory: bool) -> void:
 	won = victory
-	place = 1 if victory else alive_count()+1
+	place = 1 if victory else alive_count()+1 if mode==LAST else 2
 	running = false
 	events.append({"kind":"end","won":victory})
 
@@ -443,7 +556,7 @@ func _pull(from: Vector3, way: Vector3, much: float) -> Vector3:
 	var best := much
 	var found := way
 	for man in men:
-		if not man.alive or man==me: continue
+		if not man.alive or man==me or friends(man,me): continue
 		var to: Vector3 = man.pos+Vector3(0,1.15,0)-from
 		var off := way.angle_to(to)
 		if off<best+0.3/maxf(1.0,to.length()) and world.clear_line(from,from+to):
@@ -522,11 +635,15 @@ func _chip(cell: Vector3i, damage: float, at: Vector3, by: Fighter) -> bool:
 	return true
 
 func harm(man: Fighter, much: float, by: int, head: bool, at: Vector3, zone: bool = false) -> void:
-	if not man.alive: return
+	if not man.alive or break_left>0.0: return
+	if by>=0 and friends(man,men[by]): return
+	if mode==FREE and man==me: much = 0.0
+	# A duel takes longer.
+	if mode==DUEL and by>=0: much *= 0.42 if man!=me else [1.5,1.25,1.1][level]
 	if not zone and by>=0:
 		if man.guard: much *= 0.25
 		# Computer fighters hit you less hard than each other.
-		much *= HITS_YOU[level] if man==me else 0.22 if by!=me.id else 1.0
+		much *= HITS_YOU[level] if man==me else (0.22 if mode==LAST else 0.40) if by!=me.id else 1.0
 		if man.power>0.0: much *= 0.6
 	if man.car>=0 and not zone: much *= 0.5
 	if man.armor>0.0 and not zone:
@@ -544,6 +661,7 @@ func harm(man: Fighter, much: float, by: int, head: bool, at: Vector3, zone: boo
 	if man.hp>0.0: return
 	man.alive = false
 	man.hp = 0.0
+	man.back = BACK_AFTER
 	if man.car>=0:
 		cars[man.car].driver = -1
 		man.car = -1
@@ -551,8 +669,9 @@ func harm(man: Fighter, much: float, by: int, head: bool, at: Vector3, zone: boo
 	if killer>=0 and killer!=man.id:
 		men[killer].kills += 1
 		if killer==0: score += 150
+	if mode==TEAM: points[1-man.team] += 1
 	events.append({"kind":"down","man":man.id,"by":killer,"head":head,"p":man.pos})
-	if man.bot: chests.append({"p":man.pos,"open":false,"drop":true})
+	if man.bot and mode!=DUEL: chests.append({"p":man.pos,"open":false,"drop":true})
 
 # ---------------------------------------------------------------- fists: two punches, a kick that throws, an uppercut from a jump
 func _blow(man: Fighter) -> void:
@@ -568,7 +687,7 @@ func _blow(man: Fighter) -> void:
 	var target: Fighter = null
 	var near := 2.9
 	for other in men:
-		if other==man or not other.alive or other.car>=0: continue
+		if other==man or not other.alive or other.car>=0 or friends(other,man): continue
 		var to := other.pos-man.pos
 		var far := to.length()
 		if far<near and (far<0.7 or to.normalized().dot(Vector3(way.x,way.y*0.5,way.z).normalized())>0.45):
@@ -601,7 +720,7 @@ func _push_away(man: Fighter, reach: float, much: float) -> void:
 	for other in men:
 		if other==man or not other.alive: continue
 		var to := other.pos-man.pos
-		if to.length()>reach: continue
+		if to.length()>reach or friends(other,man): continue
 		harm(other,much,man.id,false,other.pos+Vector3(0,1,0))
 		other.vel = Vector3(to.x,0,to.z).normalized()*12.0+Vector3(0,5,0)
 		other.stun = 0.5
@@ -1117,7 +1236,9 @@ func _steer_traffic(car: Car, delta: float) -> Vector2:
 func _way_blocked(car: Car, ahead: Vector3, room: float) -> bool:
 	if car.fear<=0.0:
 		for man in men:
-			if man.alive and man.car<0 and _in_front(car,man.pos,room+1.0,1.5): return true
+			if man.alive and man.car<0 and _in_front(car,man.pos,room+1.0,1.5):
+				if man==me and car.held>1.2: events.append({"kind":"horn","p":car.pos})
+				return true
 	for other in cars:
 		if other!=car and _in_front(car,other.pos,room+2.6,1.9) and not (other.auto and other.speed>1.0 and Vector3(-sin(other.yaw),0,-cos(other.yaw)).dot(ahead)<-0.7): return true
 	for far in [3.0,4.0,5.0]:
@@ -1147,7 +1268,7 @@ func _open_chests() -> void:
 			if me.has[g]: me.spare[g] = mini(SPARE[g],me.spare[g]+GUNS[g][2]*(1 if small else 2))
 		got.append(["ammo",0])
 		if me.hp<95.0:
-			me.hp = minf(100.0,me.hp+(20.0 if small else 45.0))
+			me.hp = minf(me.full,me.hp+(20.0 if small else 45.0))
 			got.append(["heal",0])
 		if not small:
 			me.armor = minf(100.0,me.armor+50.0)
@@ -1167,12 +1288,14 @@ func _think(man: Fighter, delta: float) -> void:
 		_look_around(man)
 	man.guard = false
 	var wish := Vector3.ZERO
+	if mode==DUEL: _duel_mind(man,delta)
 	var foe: Fighter = men[man.foe] if man.foe>=0 else null
 	if foe!=null and foe.alive:
 		var to := foe.pos-man.pos
 		var far := to.length()
 		var aim := foe.pos+Vector3(0,1.1,0)-eyes(man)
-		var slow := 1.0-exp(-delta*lerpf(3.0,8.0,man.skill))
+		# While the beam burns it turns slowly: you can step out of the way.
+		var slow := 1.0-exp(-delta*(1.1 if man.beam>0.0 else lerpf(3.0,8.0,man.skill)))
 		man.yaw = lerp_angle(man.yaw,atan2(-aim.x,-aim.z),slow)
 		man.pitch = lerpf(man.pitch,atan2(aim.y,Vector2(aim.x,aim.z).length()),slow)
 		var flat := Vector3(to.x,0,to.z).normalized()
@@ -1211,7 +1334,28 @@ func _think(man: Fighter, delta: float) -> void:
 		wish = (wish*0.3+Vector3(home.x,0,home.z).normalized()).normalized()
 	man.goal = _around(man,wish,delta)
 
+# The opponent of a duel changes between fists and energy, guards and uses the great beam.
+func _duel_mind(man: Fighter, delta: float) -> void:
+	man.foe = me.id if me.alive else -1
+	if not me.alive: return
+	man.energy = minf(100.0,man.energy+delta*lerpf(3.0,9.0,man.skill))
+	var far := me.pos.distance_to(man.pos)
+	# After a blow it covers itself for a moment, so nobody is beaten without an answer.
+	if man.hurt_time<0.55 and man.last_hit==me.id and man.on_ground and far<4.0:
+		if man.dodge<=0.0:
+			man.dodge = lerpf(1.6,0.8,man.skill)
+			man.burst = 0.35 if dice.randf()<0.35+man.skill*0.5 else -1.0
+		man.guard = man.burst>0.0
+	if man.beam<=0.0: man.gun = ENERGY if far>8.5 or me.pos.y-man.pos.y>2.5 else FISTS
+	if far>5.0 and man.energy>=BEAM_COST and man.on_ground and dice.randf()<delta*lerpf(0.4,1.4,man.skill) and world.clear_line(eyes(man),me.pos+Vector3(0,1.2,0)):
+		man.wait = BEAM_TIME
+		start_beam(man)
+
 func _somewhere(man: Fighter) -> Vector3:
+	if mode==TEAM:
+		# Towards the others, not to a random corner.
+		var list := men.filter(func(other: Fighter) -> bool: return other.alive and other.team!=man.team)
+		if not list.is_empty(): return list[dice.randi_range(0,list.size()-1)].pos
 	var best := zone_at
 	for i in 6:
 		var c: Vector3 = world.crossings[dice.randi_range(0,world.crossings.size()-1)]
@@ -1254,7 +1398,7 @@ func _look_around(man: Fighter) -> void:
 	var near := lerpf(26.0,48.0,man.skill)
 	if man.foe>=0 and not men[man.foe].alive: man.foe = -1
 	for other in men:
-		if other==man or not other.alive or (other==me and _peace()): continue
+		if other==man or not other.alive or friends(other,man) or (other==me and mode==LAST and _peace()): continue
 		var to := other.pos-man.pos
 		var far := to.length()
 		if other.id==man.foe: far *= 0.6
@@ -1270,31 +1414,37 @@ func _look_around(man: Fighter) -> void:
 
 # ---------------------------------------------------------------- the end
 func reward() -> Dictionary:
+	if mode!=LAST:
+		var pay := mini(6000,me.kills*110+broken/2+(1500 if won else 450)) if mode==TEAM else int(points[0])*250+(700 if won else 150)
+		return {"coins":roundi(pay*PAYS[level]),"xp":roundi((mini(260,me.kills*12)+(80 if won else 30))*PAYS[level]),"chest":false,"pass_xp":mini(40,me.kills*2+(12 if won else 4))}
 	var coins := mini(6000,me.kills*180+broken+best_combo*15+(2500 if won else maxi(0,(BOTS+2-place))*45))
 	coins = roundi(coins*PAYS[level])
 	return {"coins":coins,"xp":mini(500,roundi((me.kills*22+(150 if won else maxi(0,BOTS+2-place)*5))*PAYS[level])),"chest":won,"pass_xp":mini(60,me.kills*4+(20 if won else 0))}
 
 func settle(data: Dictionary) -> Dictionary:
-	if running or settled or place<=0: return {}
+	if running or settled or place<=0 or mode==FREE: return {}
 	settled = true
 	var got := reward()
 	data.city = clean(data.get("city",{}))
 	data.city.level = level
+	data.city.mode = mode
 	data.city.games = mini(1000000000,int(data.city.games)+1)
-	data.city.wins = mini(1000000000,int(data.city.wins)+int(won))
-	data.city.kills = maxi(int(data.city.kills),me.kills)
+	var field: String = ["wins","team_wins","duel_wins"][mode]
+	data.city[field] = mini(1000000000,int(data.city[field])+int(won))
+	if mode==LAST: data.city.kills = maxi(int(data.city.kills),me.kills)
 	data.city.broken = maxi(int(data.city.broken),broken)
-	data.city.place = place if int(data.city.place)==0 else mini(int(data.city.place),place)
+	if mode==LAST: data.city.place = place if int(data.city.place)==0 else mini(int(data.city.place),place)
 	data.coins = mini(1000000000000,int(data.coins)+int(got.coins))
 	Hero.earn(data.hero,got.xp,got.chest)
 	Pass.earn(data.destroyer_pass,got.pass_xp)
 	return got
 
 static func clean(value: Variant) -> Dictionary:
-	var kept := {"games":0,"wins":0,"kills":0,"broken":0,"place":0,"level":1}
+	var kept := {"games":0,"wins":0,"kills":0,"broken":0,"place":0,"level":1,"mode":0,"team_wins":0,"duel_wins":0}
 	if value is Dictionary:
 		for key in kept:
 			var raw: Variant = value.get(key,kept[key])
 			if (raw is int or raw is float) and is_finite(float(raw)): kept[key] = clampi(int(raw),0,1000000000)
 	kept.level = mini(kept.level,2)
+	kept.mode = mini(kept.mode,3)
 	return kept

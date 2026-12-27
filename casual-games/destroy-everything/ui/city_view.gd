@@ -14,7 +14,7 @@ const STICK_REACH := 62.0
 const TOUCH_AIM := 0.075     # how far a shot is pulled on a touch screen
 const MOST_PIXELS := 1300.0
 const MAP := 128.0
-enum Page { START, LOADING, FIGHT, PAUSE, END }
+enum Page { START, LOADING, FIGHT, PAUSE, END, HELP }
 const GUN_NAMES := [["Fists","Fäuste"],["Pistol","Pistole"],["Rifle","Gewehr"],["Shotgun","Schrotflinte"],["Rocket launcher","Raketenwerfer"],["Energy","Energie"]]
 const PIECE_NAMES := [["Wall","Wand"],["Ramp","Rampe"],["Floor","Boden"],["Block","Block"]]
 signal closed
@@ -101,6 +101,7 @@ func set_look_speed(step: int) -> void:
 
 func open() -> void:
 	fight.level = clampi(int(stats.get("level",1)),0,2)
+	fight.mode = clampi(int(stats.get("mode",0)),0,3)
 	touch = DisplayServer.is_touchscreen_available()
 	show()
 	_music("menu")
@@ -126,6 +127,7 @@ func leave() -> void:
 # Back key of the phone.
 func back_step() -> void:
 	if page==Page.FIGHT: pause()
+	elif page==Page.HELP: _show_page(Page.START)
 	elif page!=Page.LOADING: leave()
 
 func pause() -> void:
@@ -167,6 +169,56 @@ func _button(text: String, accent: Color, tall: int, action: Callable) -> Button
 
 var play_button: Button
 var level_button: Button
+var mode_buttons: Array[Button] = []
+var motor: AudioStreamPlayer
+var steps := 0.0
+
+func _mode_row() -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",10)
+	grid.add_theme_constant_override("v_separation",10)
+	mode_buttons.clear()
+	for i in 4:
+		var one := _button([say("LAST ONE","LETZTER STEHT"),say("TEAM 5 vs 5","TEAM 5 GEGEN 5"),say("DUEL","DUELL"),say("FREE BUILD","FREI BAUEN")][i],Color("#3d9bff") if fight.mode==i else Color("#34506e"),58,func() -> void:
+			fight.mode = i
+			_show_page(Page.START))
+		column.remove_child(one)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_theme_font_size_override("font_size",18)
+		if fight.mode==i:
+			for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]: one.add_theme_color_override(state,Color.WHITE)
+			one.add_theme_color_override("font_outline_color",Color("#123a66"))
+			one.add_theme_constant_override("outline_size",6)
+		grid.add_child(one)
+		mode_buttons.append(one)
+	column.add_child(grid)
+
+# The motor of your car, higher with speed; steps while you walk.
+func _own_sounds(delta: float) -> void:
+	var me = fight.me
+	var drives: bool = page==Page.FIGHT and me!=null and me.car>=0 and sfx.enabled
+	if drives and motor==null:
+		motor = AudioStreamPlayer.new()
+		var loop: AudioStreamWAV = Sfx.Bank.stream("motor").duplicate()
+		loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		loop.loop_begin = loop.mix_rate/2
+		loop.loop_end = loop.mix_rate
+		motor.stream = loop
+		motor.bus = "SFX"
+		add_child(motor)
+	if motor!=null:
+		if drives and not motor.playing: motor.play()
+		elif not drives and motor.playing: motor.stop()
+		if drives:
+			var pace: float = absf(fight.cars[me.car].speed)
+			motor.pitch_scale = 0.75+pace*0.045+0.10*sin(minf(PI,fmod(pace,7.5)/7.5*PI))
+			motor.volume_db = -13.0+minf(5.0,pace*0.25)
+	if page!=Page.FIGHT or me==null or not me.alive or me.car>=0 or not me.on_ground or me.speed_now<1.0: return
+	steps -= delta*me.speed_now
+	if steps<=0.0:
+		steps = 2.3
+		sfx.play("step")
 func _show_page(next: Page) -> void:
 	page = next
 	for child in column.get_children():
@@ -174,26 +226,52 @@ func _show_page(next: Page) -> void:
 		child.queue_free()
 	sheet.visible = next!=Page.FIGHT
 	sheet_back.visible = next!=Page.FIGHT
-	title_picture.visible = next in [Page.START,Page.LOADING]
+	title_picture.visible = next in [Page.START,Page.LOADING,Page.HELP]
 	sheet_back.color = Color(0.03,0.05,0.09,0.25 if title_picture.visible else 0.62)
 	marks.visible = next in [Page.FIGHT,Page.PAUSE]
 	match next:
 		Page.START:
 			_title(say("BLOCK CITY","BLOCK-STADT"),38)
-			_title(say("You against 14 computer fighters in a city you can take apart. The last one standing wins.","Du gegen 14 Computer-Kämpfer in einer Stadt, die du zerlegen kannst. Wer als Letzter steht, gewinnt."),20,Color("#c4d2e6"))
+			_mode_row()
+			_title([say("You against 14 computer fighters. The zone shrinks, the last one standing wins.","Du gegen 14 Computer-Kämpfer. Die Zone schrumpft, wer als Letzter steht, gewinnt."),
+				say("Five against five, all others are computer fighters. The first team with 20 knockouts wins. You come back after 3 seconds.","Fünf gegen fünf, alle anderen sind Computer-Kämpfer. Das erste Team mit 20 K.o. gewinnt. Nach 3 Sekunden bist du wieder da."),
+				say("One against one with fists and energy, against the computer. Two rounds win.","Eins gegen eins mit Fäusten und Energie, gegen den Computer. Zwei Runden gewinnen."),
+				say("No enemies, no zone, endless material and all weapons. Build, fly, drive, tear down. No reward.","Keine Gegner, keine Zone, endlos Material und alle Waffen. Bauen, fliegen, fahren, abreißen. Keine Belohnung.")][fight.mode],19,Color("#c4d2e6")).custom_minimum_size.y = 84      # three lines, so nothing jumps between the modes
+			var record := " "
 			if int(stats.get("games",0))>0:
-				_title(say("Best place %d  •  Wins %d  •  Most knockouts %d","Bester Platz %d  •  Siege %d  •  Meiste K.o. %d") % [stats.get("place",0),stats.get("wins",0),stats.get("kills",0)],18,Color("#e6bc69"))
-			for line in ([say("Left thumb: walk. Push far to run.","Linker Daumen: laufen. Weit drücken: rennen."),say("Right thumb: look around. The view never turns by itself.","Rechter Daumen: umsehen. Die Sicht dreht sich nie von selbst."),
-				say("Jump twice: fly. Hold the shield: block and charge.","Zweimal springen: fliegen. Schild halten: blocken und aufladen."),say("Break blocks for material, then build walls and ramps.","Blöcke abbauen bringt Material für Wände und Rampen.")] if touch else
-				[say("WASD walk, Shift run, Space jump, twice: fly","WASD laufen, Umschalt rennen, Leertaste springen, zweimal: fliegen"),say("Mouse look, left button fire, right button aim","Maus umsehen, linke Taste feuern, rechte Taste zielen"),
-				say("Q block and charge, E beam, X power, R reload, F car","Q blocken und aufladen, E Strahl, X Kraft, R nachladen, F Auto"),say("1 to 6 weapons, B build, V view, P pause","1 bis 6 Waffen, B bauen, V Ansicht, P Pause")]):
-				_title(line,18,Color("#9fb2cc"))
-			var names := [say("LEVEL: EASY","STUFE: LEICHT"),say("LEVEL: NORMAL","STUFE: NORMAL"),say("LEVEL: HARD  •  REWARD x1.5","STUFE: SCHWER  •  BELOHNUNG x1,5")]
+				match fight.mode:
+					Fight.LAST:
+						if int(stats.get("place",0))>0: record = say("Best place %d  •  Wins %d  •  Most knockouts %d","Bester Platz %d  •  Siege %d  •  Meiste K.o. %d") % [stats.get("place",0),stats.get("wins",0),stats.get("kills",0)]
+					Fight.TEAM: record = say("Wins %d","Siege %d") % stats.get("team_wins",0)
+					Fight.DUEL: record = say("Duels won %d","Gewonnene Duelle %d") % stats.get("duel_wins",0)
+			_title(record,18,Color("#e6bc69"))
+			var names := [say("LEVEL: EASY  •  REWARD x0.6","STUFE: LEICHT  •  BELOHNUNG x0,6"),say("LEVEL: NORMAL","STUFE: NORMAL"),say("LEVEL: HARD  •  REWARD x1.5","STUFE: SCHWER  •  BELOHNUNG x1,5")]
 			level_button = _button(names[fight.level],Color("#34506e"),56,func() -> void:
 				fight.level = (fight.level+1)%3
 				level_button.text = names[fight.level])
+			# Building has no levels; the place stays empty, PLAY does not move.
+			level_button.disabled = fight.mode==Fight.FREE
+			level_button.modulate.a = 0.0 if fight.mode==Fight.FREE else 1.0
 			play_button = _button(say("PLAY","SPIELEN"),Color("#3fbf6f"),76,start_match)
-			_button(say("CLOSE","SCHLIESSEN"),Color("#34506e"),60,leave)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation",10)
+			for one in [_button(say("CONTROLS","STEUERUNG"),Color("#34506e"),56,func() -> void: _show_page(Page.HELP)),_button(say("CLOSE","SCHLIESSEN"),Color("#34506e"),56,leave)]:
+				column.remove_child(one)
+				one.add_theme_font_size_override("font_size",20)
+				row.add_child(one)
+			column.add_child(row)
+		Page.HELP:
+			_title(say("CONTROLS","STEUERUNG"),34)
+			for line in ([say("Left thumb: walk. Push far to run.","Linker Daumen: laufen. Weit drücken: rennen."),say("Right thumb: look around. The view never turns by itself.","Rechter Daumen: umsehen. Die Sicht dreht sich nie von selbst."),
+				say("Keep the thumb on the fire button and pull: aim while firing.","Daumen auf dem Feuerknopf halten und ziehen: beim Feuern zielen."),
+				say("Jump twice: fly. Hold the shield: block and charge energy.","Zweimal springen: fliegen. Schild halten: blocken und Energie aufladen."),
+				say("Fists: the third blow throws. From a jump: uppercut.","Fäuste: der dritte Schlag schleudert. Aus dem Sprung: Aufwärtshaken."),
+				say("Break blocks for material, then build walls and ramps.","Blöcke abbauen bringt Material für Wände und Rampen."),
+				say("Car button next to a car: get in. You can also stop cars that drive.","Auto-Knopf neben einem Auto: einsteigen. Auch fahrende Autos kannst du anhalten.")] if touch else
+				[say("WASD walk, Shift run, Space jump, twice: fly","WASD laufen, Umschalt rennen, Leertaste springen, zweimal: fliegen"),say("Mouse look, left button fire, right button aim","Maus umsehen, linke Taste feuern, rechte Taste zielen"),
+				say("Q block and charge, E beam, X power, R reload, F car","Q blocken und aufladen, E Strahl, X Kraft, R nachladen, F Auto"),say("1 to 6 weapons, B build, V view, P pause","1 bis 6 Waffen, B bauen, V Ansicht, P Pause")]):
+				_title(line,20,Color("#c4d2e6"))
+			_button(say("BACK","ZURÜCK"),Color("#34506e"),64,func() -> void: _show_page(Page.START))
 		Page.LOADING:
 			_title(say("The city is being built","Die Stadt wird gebaut"),28)
 			var bar := ProgressBar.new()
@@ -212,14 +290,16 @@ func _show_page(next: Page) -> void:
 				set_look_speed((look_step+1)%3)
 				look_speed_changed.emit(look_step)
 				name_it.call())
-			_button(say("GIVE UP","AUFGEBEN"),Color("#34506e"),60,func() -> void: _show_page(Page.START))
+			_button(say("GIVE UP","AUFGEBEN") if fight.mode!=Fight.FREE else say("END","BEENDEN"),Color("#34506e"),60,func() -> void: _show_page(Page.START))
 		Page.END:
-			_title(say("YOU WIN","GEWONNEN") if fight.won else say("PLACE %d","PLATZ %d") % fight.place,40,Color("#e6bc69") if fight.won else Color.WHITE)
+			_title(say("YOU WIN","GEWONNEN") if fight.won else say("PLACE %d","PLATZ %d") % fight.place if fight.mode==Fight.LAST else say("LOST","VERLOREN"),40,Color("#e6bc69") if fight.won else Color.WHITE)
 			_title(say("Knockouts %d  •  Blocks broken %d  •  Longest combo %d","K.o. %d  •  Blöcke zerstört %d  •  Längste Schlagfolge %d") % [fight.me.kills,fight.broken,fight.best_combo],20,Color("#c4d2e6"))
-			if not fight.won and fight.me.last_hit>0:
+			if fight.mode!=Fight.LAST: _title("%d : %d" % fight.points,44)
+			if fight.mode==Fight.LAST and not fight.won and fight.me.last_hit>0:
 				_title(say("Knocked out by %s (computer)","K.o. durch %s (Computer)") % fight.men[fight.me.last_hit].name,18,Color("#9fb2cc"))
 			if reward_line!="": _title(reward_line,22,Color("#e6bc69"))
 			_button(say("PLAY AGAIN","NOCH EINMAL"),Color("#3fbf6f"),72,start_match)
+			_button(say("CHANGE MODE","MODUS WECHSELN"),Color("#34506e"),60,func() -> void: _show_page(Page.START))
 			_button(say("CLOSE","SCHLIESSEN"),Color("#34506e"),60,leave)
 	_fit()
 
@@ -244,6 +324,8 @@ func _fit() -> void:
 	sheet.size = Vector2(wide,0)
 	_place_sheet()
 	_place_sheet.call_deferred()
+	# Sideways only a strip of the title picture is visible: a little further up, so the figure keeps its head.
+	title_picture.offset_bottom = size.x*0.24 if size.x>size.y*1.3 else 0.0
 	if picture!=null:
 		var real := size*float(get_window().size.x)/maxf(1.0,get_window().get_visible_rect().size.x)
 		var shrink := minf(1.0,MOST_PIXELS/maxf(1.0,maxf(real.x,real.y)))
@@ -254,6 +336,7 @@ func _place_sheet() -> void:
 	sheet.position = ((size-sheet.size)*0.5).max(Vector2(4,4))
 	# Upright, the first page leaves the picture free above it.
 	if title_picture.visible and size.y>size.x*1.3: sheet.position.y = size.y-sheet.size.y-24.0
+	elif title_picture.visible and size.x>size.y*1.3: sheet.position.x = size.x-sheet.size.x-40.0
 
 # ---------------------------------------------------------------- the match
 func start_match() -> void:
@@ -307,10 +390,11 @@ func _begin() -> void:
 	sfx.play("fight")
 	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	picture.detail_wait = 4.0
-	_tell(say("The last one standing wins","Wer als Letzter steht, gewinnt"),3.0)
+	_tell([say("The last one standing wins","Wer als Letzter steht, gewinnt"),say("Your team is blue","Dein Team ist blau"),say("Round 1","Runde 1"),say("Build what you like","Bau, was du willst")][fight.mode],3.0)
 
 func _process(delta: float) -> void:
 	clock += delta
+	_own_sounds(delta)
 	if page==Page.LOADING and picture!=null:
 		if not building: return
 		picture.blocks.work(14.0,8)
@@ -544,7 +628,7 @@ func _take_events() -> void:
 		picture.take(event)
 		match event.kind:
 			"shot":
-				if event.by==0 or picture._near(event.p,45.0): sfx.play(["blade","laser","turret","crit","dash","zap"][event.gun])
+				if event.by==0 or picture._near(event.p,45.0): sfx.play(["blade","pistol","rifle","shotgun","launcher","zap"][event.gun])
 			"chip": if picture._near(event.p,12.0): sfx.play("metal" if event.what in [World.STEEL,World.SHEET,World.BARREL] else "wood" if event.what in [World.WOOD,World.TRUNK,World.CRATE,World.BUILT] else "hit")
 			"break": if picture._near(Vector3(event.cell),25.0): sfx.play("crystal" if event.what in [World.WINDOW,World.WINDOW_LIT] else "kill")
 			"fall": if (event.cells as Array).size()>10: sfx.play("impact_big")
@@ -560,7 +644,12 @@ func _take_events() -> void:
 				sfx.play("evolve")
 				_buzz(60)
 			"empty": sfx.play("denied")
-			"reload": sfx.play("equip")
+			"reload": sfx.play("magazine")
+			"horn": if picture._near(event.p,30.0): sfx.play("horn")
+			"back": if event.man==0: fight.want.pitch = 0.0
+			"round":
+				sfx.play("fight")
+				_tell(say("Round %d","Runde %d") % fight.duel_round,2.0)
 			"switch","door": sfx.play("tab")
 			"build": sfx.play("build")
 			"zone":
@@ -583,10 +672,12 @@ func _take_events() -> void:
 						else: numbers.append({"p":event.p,"much":event.much,"left":0.9,"man":event.man,"big":event.head,"off":randf_range(-14,14)})
 					if event.head: sfx.play("crit")
 			"down":
+				if fight.mode==Fight.DUEL:
+					_tell(say("Round won","Runde gewonnen") if event.man!=0 else say("Round lost","Runde verloren"),2.0)
 				feed.append({"text":say("%s  >  %s","%s  >  %s") % [_who(event.by),_who(event.man)],"left":5.0,"mine":event.by==0 or event.man==0})
 				if feed.size()>4: feed.pop_front()
 				if event.by==0 and event.man!=0:
-					_tell(say("%s is out","%s ist raus") % fight.men[event.man].name,1.8)
+					if fight.mode!=Fight.DUEL: _tell(say("%s is out","%s ist raus") % fight.men[event.man].name,1.8)
 					sfx.play("elite_down")
 					_buzz(40)
 			"found":
@@ -661,14 +752,14 @@ func _draw_marks() -> void:
 	_map_ring(place,Vector2(fight.zone_at.x,fight.zone_at.z)*k,fight.zone_r*k,Color("#5aa0ff"),3.0)
 	if fight.zone_step<Fight.ZONES.size(): _map_ring(place,Vector2(fight.zone_to.x,fight.zone_to.z)*k,float(Fight.ZONES[fight.zone_step][2])*k,Color.WHITE,1.5)
 	for man in fight.men:
-		if man.bot and man.alive and man.shot_age<1.5: marks.draw_circle(place+Vector2(man.pos.x,man.pos.z)*k,3.0,Color("#ff5a3c"))
+		if man.bot and man.alive and (man.shot_age<1.5 or man.team==0): marks.draw_circle(place+Vector2(man.pos.x,man.pos.z)*k,3.0,Color("#6fb6ff") if man.team==0 else Color("#ff5a3c"))
 	var here := place+Vector2(me.pos.x,me.pos.z)*k
 	var nose := Vector2(-sin(fight.want.yaw),-cos(fight.want.yaw))
 	marks.draw_colored_polygon(PackedVector2Array([here+nose*9,here+nose.orthogonal()*5-nose*5,here-nose.orthogonal()*5-nose*5]),Color("#5ee6ff"))
 	# Health, armour, energy
 	var x := MAP+28
 	var wide := clampf(w-x-190.0,110.0,280.0)
-	_bar(Rect2(x,16,wide,18),me.hp/100.0,Color("#57c46a") if me.hp>35.0 else Color("#e0483a"))
+	_bar(Rect2(x,16,wide,18),me.hp/me.full,Color("#57c46a") if me.hp>35.0 else Color("#e0483a"))
 	_text(Vector2(x+6,31),str(ceili(me.hp)),16,Color.WHITE)
 	_bar(Rect2(x,41,wide,9),me.armor/100.0,Color("#a9b8c8"))
 	_bar(Rect2(x,57,wide,14),me.energy/100.0,Color("#ffc83d") if me.power>0.0 or me.energy>=100.0 else Color("#3fb4ff"))
@@ -678,13 +769,29 @@ func _draw_marks() -> void:
 	else: _text(Vector2(x,122),say(GUN_NAMES[me.gun][0],GUN_NAMES[me.gun][1]),20,Color.WHITE)
 	# Who is left, zone
 	var right := w-74.0
-	_text(Vector2(right-120,32),say("%d left","Noch %d") % fight.alive_count(),22,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT,120)
-	_text(Vector2(right-120,58),say("K.o. %d","K.o. %d") % me.kills,18,Color("#e6bc69"),HORIZONTAL_ALIGNMENT_RIGHT,120)
+	if fight.mode in [Fight.TEAM,Fight.DUEL]:
+		# Points of both sides at the top, the time below.
+		_text(Vector2(right-120,34),"%d" % fight.points[0],28,Color("#6fb6ff"),HORIZONTAL_ALIGNMENT_RIGHT,58)
+		_text(Vector2(right-62,34),":",28,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,14)
+		_text(Vector2(right-46,34),"%d" % fight.points[1],28,Color("#ff7a62"),HORIZONTAL_ALIGNMENT_LEFT,58)
+	elif fight.mode==Fight.LAST: _text(Vector2(right-120,32),say("%d left","Noch %d") % fight.alive_count(),22,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT,120)
+	if fight.mode==Fight.TEAM:
+		var left := maxi(0,ceili(Fight.TEAM_TIME-fight.elapsed))
+		_text(Vector2(right-120,84),"%d:%02d" % [left/60,left%60],18,Color("#9cc4ff"),HORIZONTAL_ALIGNMENT_RIGHT,120)
+	elif fight.mode==Fight.DUEL: _text(Vector2(right-120,84),say("Round %d","Runde %d") % fight.duel_round,18,Color("#9cc4ff"),HORIZONTAL_ALIGNMENT_RIGHT,120)
+	if not me.alive and fight.mode==Fight.TEAM: _text(Vector2(0,h*0.42),say("Back in %d","Zurück in %d") % ceili(me.back),30,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,w)
+	if fight.mode in [Fight.LAST,Fight.TEAM]: _text(Vector2(right-120,58),say("K.o. %d","K.o. %d") % me.kills,18,Color("#e6bc69"),HORIZONTAL_ALIGNMENT_RIGHT,120)
 	if fight.zone_step<Fight.ZONES.size(): _text(Vector2(right-120,84),say("Zone %d s","Zone %d s") % ceili(fight.zone_left()),18,Color("#ff9a6a") if fight.zone_closing() else Color("#9cc4ff"),HORIZONTAL_ALIGNMENT_RIGHT,120)
 	for i in feed.size(): _text(Vector2(w-330,MAP+44+i*24),feed[i].text,16,Color(1.0,0.85,0.5,minf(1.0,feed[i].left)) if feed[i].mine else Color(0.85,0.9,1.0,minf(1.0,feed[i].left)*0.85),HORIZONTAL_ALIGNMENT_RIGHT,318)
 	if me.combo>1 and me.combo_left>0.0 and me.gun==Fight.FISTS: _text(Vector2(0,h*0.36),say("%d HITS","%d TREFFER") % me.combo,34,Color("#ffd35a"),HORIZONTAL_ALIGNMENT_CENTER,w)
 	if notice_left>0.0: _text(Vector2(0,h*0.27),notice,22,Color(1,1,1,minf(1.0,notice_left*2.0)),HORIZONTAL_ALIGNMENT_CENTER,w)
 	if not touch and me.car<0 and fight.near_car()>=0: _text(Vector2(0,h*0.62),say("F: get in","F: einsteigen"),20,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,w)
+	if fight.mode==Fight.DUEL and fight.men.size()>1:
+		var other = fight.men[1]
+		var broad := minf(w*0.62,420.0)
+		var top := MAP+128.0
+		_bar(Rect2((w-broad)*0.5,top,broad,16),other.hp/other.full,Color("#ff6a4a"))
+		_text(Vector2(0,top-7),say("%s  (computer)","%s  (Computer)") % other.name,17,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,w)
 	if me.car<0: _draw_slots()
 	var list := buttons()
 	for what in list: _draw_button(what,list[what][0],list[what][1])
@@ -711,12 +818,20 @@ func _draw_numbers() -> void:
 		if picture.eye.is_position_behind(n.p): continue
 		var at := on_screen(n.p)+Vector2(n.off-40,0)
 		_text(at,str(ceili(n.much)),30 if n.big else 22,Color(1.0,0.35,0.2,minf(1.0,n.left*3.0)) if n.big else Color(1,1,1,minf(1.0,n.left*3.0)),HORIZONTAL_ALIGNMENT_CENTER,80)
+	# A small arrow above everybody on your side.
+	if fight.mode==Fight.TEAM:
+		for man in fight.men:
+			if man==fight.me or man.team!=0 or not man.alive: continue
+			var above: Vector3 = man.pos+Vector3(0,2.2,0)
+			if picture.eye.is_position_behind(above): continue
+			var c := on_screen(above)
+			marks.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-10),c+Vector2(8,-10),c]),Color("#6fb6ff"))
 	# Health above fighters you hit a moment ago.
 	for man in fight.men:
-		if not man.bot or not man.alive or man.last_hit!=0 or man.hurt_time>3.0 or man.car>=0: continue
+		if not man.bot or not man.alive or man.last_hit!=0 or man.hurt_time>3.0 or fight.mode==Fight.DUEL or man.car>=0: continue
 		var top: Vector3 = man.pos+Vector3(0,2.1,0)
 		if picture.eye.is_position_behind(top): continue
-		_bar(Rect2(on_screen(top)-Vector2(32,0),Vector2(64,6)),man.hp/100.0,Color("#ff6a4a"))
+		_bar(Rect2(on_screen(top)-Vector2(32,0),Vector2(64,6)),man.hp/man.full,Color("#ff6a4a"))
 
 func _draw_cross(c: Vector2) -> void:
 	var me = fight.me

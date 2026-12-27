@@ -38,7 +38,7 @@ func _run() -> void:
 	var bank_steps := 0
 	while game.ArcadeAudio.warm() and bank_steps<200:
 		bank_steps += 1
-	check(game.ArcadeAudio.bank.size()==91 and not game.ArcadeAudio.warm(), "The loading screen fills the sound bank step by step")
+	check(game.ArcadeAudio.bank.size()==106 and not game.ArcadeAudio.warm(), "The loading screen fills the sound bank step by step")
 	var art_ok := true
 	for texture in game.icons:
 		if texture == null:
@@ -2444,7 +2444,7 @@ func _run() -> void:
 				print("bad sound: ", snd_key, " ", snd_take)
 				continue
 			snd_seen[hash(snd.data)] = true
-	check(snd_ok and snd_seen.size()==91, "All %d sounds load, are short and distinct" % snd_seen.size())
+	check(snd_ok and snd_seen.size()==106, "All %d sounds load, are short and distinct" % snd_seen.size())
 	# Calm menu: neutral secondary buttons, minigames visible but locked until 2 wins; tutorial card text.
 	var cm_data: Dictionary = game.data.duplicate(true)
 	game.data.eater_career.runs = 1
@@ -5922,7 +5922,7 @@ func _check_city(game) -> void:
 	f.harm(f.me,1e6,2,false,f.me.pos)
 	_city_steps(f,1)
 	check(not f.won and f.place==5 and f.men[2].kills==1,"City: who falls gets the place that is left (%d)" % f.place)
-	check(City.clean({"wins":"x","kills":NAN,"place":-4,"games":7.0,"other":1})=={"games":7,"wins":0,"kills":0,"broken":0,"place":0,"level":1} and City.clean(null).games==0,"City: a broken entry in the save becomes a clean one")
+	check(City.clean({"wins":"x","kills":NAN,"place":-4,"games":7.0,"other":1})=={"games":7,"wins":0,"kills":0,"broken":0,"place":0,"level":1,"mode":0,"team_wins":0,"duel_wins":0} and City.clean(null).games==0,"City: a broken entry in the save becomes a clean one")
 	# Whole matches run to their end, with computer fighters that move and hit each other.
 	for number in [11,12]:
 		f = City.new()
@@ -5983,6 +5983,49 @@ func _check_city(game) -> void:
 		while f.elapsed<5.5: f.tick(0.05)
 		least = minf(least,f.me.hp)
 	check(closest>18.0 and least>55.0,"City: a fair start (nearest %.0f m, at least %d health after 5 s)" % [closest,int(least)])
+	# The other modes.
+	f = City.new()
+	f.mode = City.TEAM
+	f.start(8)
+	check(f.men.size()==10 and f.men.filter(func(m): return m.team==0).size()==5 and f.men[1].pos.distance_to(f.men[6].pos)>60.0,"City team: five against five, each at its own end")
+	f.harm(f.men[1],50.0,0,false,Vector3.ZERO)
+	f.harm(f.men[6],1e6,0,false,Vector3.ZERO)
+	check(f.men[1].hp==100.0 and not f.men[6].alive and f.points==[1,0],"City team: friends take no damage, a knockout counts")
+	f.men[6].pos = Vector3(70,3,70)
+	for i in 65: f._mode_step(0.05)
+	check(f.men[6].alive and f.men[6].hp==100.0 and f.men[6].pos.z<20.0,"City team: who is out returns at the own end")
+	while f.running and f.elapsed<260.0:
+		f.events.clear()
+		f.tick(0.05)
+	check(not f.running and f.points[0]+f.points[1]>10,"City team: a match ends (%s after %d s)" % [f.points,int(f.elapsed)])
+	f = City.new()
+	f.mode = City.DUEL
+	f.start(8)
+	check(f.men.size()==2 and f.me.hp==160.0 and f.men[1].pos.distance_to(f.me.pos)>12.0,"City duel: one opponent, both with the same health")
+	f.harm(f.men[1],1e6,0,false,Vector3.ZERO)
+	for i in 60: f.tick(0.05)
+	check(f.points==[1,0] and f.duel_round==2 and f.men[1].alive and f.running,"City duel: the next round starts")
+	f.harm(f.men[1],1e6,0,false,Vector3.ZERO)
+	for i in 60: f.tick(0.05)
+	var duel_state: Dictionary = game.data.duplicate(true)
+	var duel_wins := int(duel_state.city.duel_wins)
+	check(not f.running and f.won and not f.settle(duel_state).is_empty() and int(duel_state.city.duel_wins)==duel_wins+1 and int(duel_state.city.wins)==int(game.data.city.wins),"City duel: two rounds win, and only the duels count it")
+	var lost := 0
+	for number in 3:
+		f = City.new()
+		f.mode = City.DUEL
+		f.start(number+3)
+		while f.running and f.elapsed<200.0:
+			f.events.clear()
+			f.tick(0.05)
+		lost += int(not f.running and not f.won)
+	check(lost==3,"City duel: the opponent attacks, who stands still loses (%d of 3)" % lost)
+	f = City.new()
+	f.mode = City.FREE
+	f.start(8)
+	f.harm(f.me,1e6,-1,false,Vector3.ZERO)
+	for i in 100: f.tick(0.05)
+	check(f.men.size()==1 and f.running and f.me.alive and f.material==999 and f.me.has[4] and f.settle(game.data.duplicate(true)).is_empty(),"City free building: no enemies, no end, no reward")
 	# Levels and daytime.
 	var hits: Array = []
 	var pays: Array = []
@@ -6006,6 +6049,15 @@ func _check_city(game) -> void:
 	game.city_button.pressed.emit()
 	var v = game.city_view
 	check(v.visible and not game.menu_layer.visible and v.sheet.visible and v.play_button.text in ["PLAY","SPIELEN"],"City: opens from the menu with one page: what it is, how it is steered, play")
+	var texts: Array = []
+	for i in 4:
+		v.mode_buttons[i].pressed.emit()
+		texts.append(v.column.get_child(2).text)
+	check(v.fight.mode==City.FREE and v.level_button.disabled and texts.size()==4 and texts[0]!=texts[1] and texts[1]!=texts[2] and texts[2]!=texts[3],"City: four modes on the first page, each explained")
+	v._show_page(v.Page.HELP)
+	v.back_step()
+	check(v.page==v.Page.START and v.visible,"City: the back key leaves the controls for the first page")
+	v.mode_buttons[0].pressed.emit()
 	v.level_button.pressed.emit()
 	check(v.fight.level==2 and "1" in v.level_button.text,"City: the level is chosen on the first page")
 	v.tested_seed = 4

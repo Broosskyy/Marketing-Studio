@@ -8,7 +8,7 @@ const PER_FRAME := 3
 # Shortest time between two of the same kind in seconds (everything else: 0.05).
 const GAPS := {
 	"laser":0.09,"hit":0.10,"crit":0.16,"kill":0.06,"zap":0.10,"turret":0.10,"metal":0.12,"explosive":0.10,"impact_big":0.50,
-	"thunder":0.22,"blade":0.18,"frost":0.25,"hurt":0.22,"pickup":0.10,"repair":0.40,"shield":0.30,"heartbeat":0.40,
+	"thunder":0.22,"blade":0.18,"frost":0.25,"hurt":0.22,"pistol":0.07,"rifle":0.06,"shotgun":0.10,"horn":1.20,"step":0.18,"pickup":0.10,"repair":0.40,"shield":0.30,"heartbeat":0.40,
 	"wave":0.60,"boss_alarm":1.50,"elite_alarm":0.80,"evolve":0.80,"eruption":0.35,"signal":0.12,"open":0.12,"close":0.12,"claim":0.10}
 # The music is quieter for so many seconds.
 const MUSIC_DIP := {"boss_alarm":1.4,"boss_down":2.2,"victory":2.6,"defeat":1.8,"evolve":1.1,"wave":0.9,"unlock":1.0,"chest":1.2,"levelup":0.8}

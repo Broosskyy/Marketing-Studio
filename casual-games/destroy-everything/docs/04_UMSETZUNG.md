@@ -1319,3 +1319,11 @@ Anlass: „Bau mir aus dem 3D destroy all eine realistischere GTA, Minecraft, Fo
 - **Fairer Start:** kein Gegner beginnt näher als rund 20 Meter, und sechs Sekunden lang greift dich niemand an, außer du beginnst selbst.
 - **Bild:** neue Figuren mit Anzug, Panzerplatten, Rückendüsen und Visier; Leuchtreklamen und Lüfter auf Dächern. Ferne Figuren werfen keinen Schatten mehr.
 - **Nicht geprüft:** ein echtes Handy.
+
+## Paket 126: Block-Stadt mit vier Modi
+
+- **Letzter steht** (wie bisher), **Team 5 gegen 5** (bis 20 K.o. oder 4 Minuten, nach 3 Sekunden zurück am eigenen Ende der Stadt, keine Treffer im eigenen Team), **Duell** (Fäuste und Energie, zwei Runden gewinnen, der Computer-Gegner deckt sich und setzt den großen Strahl ein), **Frei bauen** (keine Gegner, kein Ende, keine Belohnung).
+- Alle Mitspieler und Gegner sind Computer-Kämpfer und werden so genannt.
+- Startseite mit Modus-Wahl; Steuerung auf einer eigenen Seite. SPIELEN bleibt beim Wechsel an derselben Stelle.
+- Eigene Klänge für Pistole, Gewehr, Schrot, Rakete, Nachladen, Schritte, Motor und Hupe (`tools/sfx_gen.py`).
+- Spielstand: `city` um `mode`, `team_wins`, `duel_wins` ergänzt; alte Stände werden aufgefüllt.

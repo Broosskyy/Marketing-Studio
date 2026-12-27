@@ -9,6 +9,7 @@ const TAKES := {
 	"thunder":2,"blade":3,"pulse":1,"dash":2,"frost":2,"repair":1,"shield":1,"hurt":3,"heartbeat":1,"grid":1,"steam":1,"whistle":1,"eruption":1,"signal":1,
 	"combo":4,"evolve":1,"wave":1,"wave_clear":1,"boss_alarm":1,"elite_alarm":1,"elite_down":1,"boss_down":1,"victory":1,"defeat":1,"fight":1,
 	"build":1,"sell":1,"upgrade":1,"levelup":1,
+	"pistol":2,"rifle":3,"shotgun":2,"launcher":1,"step":4,"magazine":1,"motor":1,"horn":1,
 	"click":1,"tab":1,"open":1,"close":1,"denied":1,"pickup":3,"reward":1,"claim":1,"chest":1,"unlock":1,
 	"purchase":1,"gift":1,"voucher":1,"tier":1,"equip":1,"stage_clear":1}
 

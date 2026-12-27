@@ -127,6 +127,53 @@ def room(x, seconds, mix, wide, rng):
 
 # ---- the effects: function(take, rng) -> signal -------------------------------------------------
 
+def shot(t, rng, v, high, low, speed, crack):
+    """A gun: hard crack, body, then the echo between the houses."""
+    s = noise(t, rng, 3800 * v * np.exp(-t * 30) + 700, 2.6) * fall(t, speed) * 3.2
+    s += noise(t, rng, 6200, 1.4) * fall(t, 260) * crack
+    s += thump(t, high * v, low, 48, speed * 0.8, hard=4.5) * 0.9
+    for at, a in ((0.085, 0.16), (0.17, 0.09)):
+        s += noise(t, rng, 1100 * v, 1.8) * fall(t, 16, at) * a
+    return np.tanh(s * 1.5)
+
+def pistol(k, rng):
+    return shot(time(0.42), rng, [1.0, 1.07][k], 360, 110, 30, 2.2)
+
+def rifle(k, rng):
+    return shot(time(0.36), rng, [1.0, 1.06, 0.95][k], 300, 85, 36, 2.8)
+
+def shotgun(k, rng):
+    t = time(0.75); v = [1.0, 0.93][k]
+    pump = lambda at: noise(t, rng, 2400, 1.0) * fall(t, 60, at) * 0.5 + ring(t, [(1320, 0.12, 50), (2150, 0.08, 60)], at)
+    return shot(t, rng, 0.8 * v, 230, 52, 14, 2.6) + pump(0.42) + pump(0.53)
+
+def launcher(k, rng):
+    t = time(0.9)
+    return thump(t, 210, 48, 22, 12, hard=4) * 0.9 + noise(t, rng, 700 + 2400 * np.exp(-t * 5), 2.0) * np.clip(t / 0.03, 0, 1) * fall(t, 4.5) * 1.6
+
+def step(k, rng):
+    t = time(0.13); v = [1.0, 1.12, 0.9, 1.05][k]
+    return noise(t, rng, 900 * v, 1.8) * fall(t, 60) * 1.2 + thump(t, 150 * v, 70, 40, 50) * 0.6 + noise(t, rng, 3400, 1.2) * fall(t, 90, 0.018) * 0.5
+
+def magazine(k, rng):
+    t = time(0.62)
+    click = lambda at, a, f: a * (ring(t, [(f, 0.5, 55), (f * 1.62, 0.35, 65), (f * 2.4, 0.2, 80)], at) + noise(t, rng, f * 2, 1.4) * fall(t, 130, at) * 1.4)
+    return click(0.0, 0.6, 900) + click(0.30, 1.0, 700) + click(0.46, 0.8, 1150)
+
+def motor(k, rng):
+    # Repeats every half second exactly: the scene loops the middle of it.
+    t = time(1.6); n = int(0.5 * RATE)
+    p = np.arange(n) / RATE
+    beat = 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 28 * p))
+    s = sum(np.sin(2 * np.pi * 56 * h * p + h * h) / h ** 0.8 for h in range(1, 16)) * 0.3 * beat
+    hiss = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * np.exp(-0.5 * (np.log2(np.maximum(np.fft.rfftfreq(n, 1 / RATE), 1) / 700) / 1.1) ** 2), n)
+    s = np.tanh(s * 1.8 + hiss / np.abs(hiss).max() * 0.5 * beat)
+    return np.tile(s, 4)[:len(t)]
+
+def horn(k, rng):
+    t = time(0.55)
+    return (saw(349.2, t, 5000) + saw(440.0, t, 5000)) * np.clip(t / 0.012, 0, 1) * np.clip((0.5 - t) / 0.04, 0, 1)
+
 def laser(k, rng):
     t = time(0.17); v = [1.0, 1.07, 0.94, 1.03][k]
     p = phase((2500 * np.exp(-t * 40) + 520) * v, t)
@@ -403,6 +450,9 @@ def stage_clear(k, rng):
 
 # name: (function, takes, level EAR in dB, room seconds, room mix, stereo)
 SOUNDS = {
+    "pistol": (pistol, 2, -18, 0.6, 0.22, False), "rifle": (rifle, 3, -18.5, 0.6, 0.2, False), "shotgun": (shotgun, 2, -15.5, 0.8, 0.25, False),
+    "launcher": (launcher, 1, -16, 0.7, 0.25, False), "step": (step, 4, -29, 0.1, 0.1, False), "magazine": (magazine, 1, -22, 0.2, 0.15, False),
+    "motor": (motor, 1, -24, 0.1, 0.05, False), "horn": (horn, 1, -20, 0.7, 0.2, False),
     "laser": (laser, 4, -25, 0.10, 0.10, False), "zap": (zap, 3, -23, 0.12, 0.12, False), "hit": (hit, 4, -20, 0.10, 0.12, False),
     "crit": (crit, 2, -16.5, 0.20, 0.15, False), "kill": (kill, 4, -17, 0.20, 0.18, False), "turret": (turret, 3, -20, 0.18, 0.2, False),
     "metal": (metal, 3, -18, 0.20, 0.15, False), "wood": (wood, 3, -17, 0.12, 0.12, False), "crystal": (crystal, 3, -18, 0.25, 0.18, False),

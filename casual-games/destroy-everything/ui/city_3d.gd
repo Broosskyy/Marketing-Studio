@@ -356,7 +356,7 @@ func _mesh(mesh: Mesh) -> MeshInstance3D:
 func _figure(man) -> Dictionary:
 	var root := Node3D.new()
 	add_child(root)
-	var paint: int = 0 if man.id==0 else 1+(man.id-1)%7
+	var paint: int = man.team if man.team>=0 else 0 if man.id==0 else 1+(man.id-1)%7
 	var made := {"node":root,"step":0.0,"kind":-1,"down":0.0,"parts":{}}
 	var hips := Node3D.new()
 	root.add_child(hips)
@@ -365,7 +365,7 @@ func _figure(man) -> Dictionary:
 		["arm_l","body",Vector3(-0.275,0.47,0)],["hand_l","arm_l",Vector3(0,-0.28,0)],["arm_r","body",Vector3(0.275,0.47,0)],["hand_r","arm_r",Vector3(0,-0.28,0)],
 		["thigh_l","hips",Vector3(-0.10,-0.02,0)],["shin_l","thigh_l",Vector3(0,-0.43,0)],["thigh_r","hips",Vector3(0.10,-0.02,0)],["shin_r","thigh_r",Vector3(0,-0.43,0)]]
 	for joint in joints:
-		var node := _mesh(Models.part(joint[0].get_slice("_",0),paint,man.id==0))
+		var node := _mesh(Models.part(joint[0].get_slice("_",0),paint,man.id==0 or man.team==0))
 		node.position = joint[2]
 		made.parts[joint[1]].add_child(node)
 		made.parts[joint[0]] = node
@@ -410,6 +410,7 @@ func _pose(made: Dictionary, man, delta: float, first: bool) -> void:
 		p.hips.position = Vector3(0,lerpf(0.92,0.16,fall*fall),0)
 		if made.down>1.1: root.position.y -= (made.down-1.1)*1.2
 		return
+	made.down = 0.0
 	var turn := lerp_angle(root.rotation.y,man.yaw,1.0-exp(-delta*18.0))
 	root.rotation.y = turn
 	var local: Vector3 = man.vel.rotated(Vector3.UP,-man.yaw)
