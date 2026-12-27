@@ -1220,3 +1220,14 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - **Drei Ansichten, ein Knopf:** 3D (mittendrin) → 3D von oben → 2D. Dazu ein zweiter Schalter in den Einstellungen. Neues Feld `view_chase` (Gerätesache). Ab Werk bleibt 2D.
 - **Fehler behoben:** In Tower Defense meldete ein Finger sich doppelt (Berührung und nachgeahmte Maus). Ein Bauplatz wurde gewählt und sofort wieder abgewählt. Der Test tippt jetzt wie ein Handy.
 - **Nicht geprüft:** ein echtes Handy.
+
+## Paket 115: 3D randlos und neue Optik
+
+- **Randlos:** In World Eater mit der Kamera im Spiel füllt die Arena während des Laufs den ganzen Bildschirm. Die Anzeigen liegen durchscheinend darüber. Startseite, Ansicht von oben und 2D bleiben im bisherigen Feld.
+- **Kamera:** Der Mech bleibt auch in den Ecken der Arena mittig und steht im Querformat über den Knöpfen.
+- **Welten** (`ui/scenery_3d.gd`, nur Shader, keine Dateien): eigener Himmel je Welt (Sonne, Mond, Wolken, Sterne, Polarlicht, Neonsonne), Boden mit Relief, Pfützen und leuchtenden Linien, Türme mit Fenstern und Leuchtkanten, Lavaberge, Eisberge, Suchscheinwerfer, Flugverkehr, Schnee, Glut und Staub.
+- **Modelle:** Panzerfugen, Kratzer und Spiegelung des Himmels. Der Mech hat Düsen, die im Lauf und beim Dash länger werden, und beleuchtet seine Umgebung.
+- **Explosionen:** Bodenring, Lichtstreifen und herabregnende Glut. Das Leuchten am Bildrand ist im Vollbild ein weicher Verlauf.
+- **Schwache Geräte:** Die Bildschärfe sinkt schrittweise bis 60 %. Im Sparmodus entfallen Wolken, Pfützen, Kratzer, Schatten und Schwebeteilchen.
+- **Einstellungen:** Der Schalter für die Kamera erscheint nur, wenn 3D an ist. Vorher schob er "Spielstand mitnehmen" nach unten; dadurch schlug die Geräteprüfung auf vier Geräten fehl.
+- **Nicht geprüft:** Tempo und Wärme auf einem echten Handy. Tower Defense hat die neue Optik, füllt aber noch nicht den ganzen Bildschirm.

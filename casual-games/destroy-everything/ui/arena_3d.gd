@@ -368,7 +368,8 @@ func _land(floors: Array, region: int, area: Vector2):
 	sky.ambient_light_color = Color(mood[1])
 	sky.ambient_light_energy = 0.80 if chase else 1.05
 	sky.tonemap_mode = Environment.TONE_MAPPER_ACES if chase else Environment.TONE_MAPPER_LINEAR
-	sky.tonemap_exposure = 1.25 if chase else 1.0
+	# The ice is bright by itself.
+	sky.tonemap_exposure = (0.95 if region==3 else 1.25) if chase else 1.0
 	sky.tonemap_white = 4.0 if chase else 1.0
 	sky.adjustment_enabled = chase
 	sky.adjustment_contrast = 1.06
