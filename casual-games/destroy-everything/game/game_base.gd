@@ -1316,8 +1316,17 @@ func _toggle_view_3d(on: bool) -> void:
 	view_3d_toggle.set_pressed_no_signal(on)
 	view_chase_toggle.visible = on
 	eater_view.set_view_3d(on)
+	_stages_in_3d(on)
 	if td_view.visible: td_view.set_view_3d(on)
 	dirty = true
+
+# The mech in the menu and in the wardrobe follows the same switch.
+const Showroom = preload("res://ui/showroom_3d.gd")
+
+func _stages_in_3d(on: bool) -> void:
+	Showroom.allow(on)
+	for node in find_children("*","Control",true,false):
+		if "room_delta" in node: node.queue_redraw()
 
 func _toggle_effects(on: bool) -> void:
 	data.effects = on

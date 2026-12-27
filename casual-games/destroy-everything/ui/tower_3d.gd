@@ -33,6 +33,7 @@ func show_run(view, delta: float) -> void:
 	sky.glow_enabled = not calm and not lite
 	sky.glow_intensity = 0.75 if chase else 0.5
 	sky.glow_bloom = 0.04
+	Kit.set_gloss(1.0 if chase and not lite else 0.0)
 	delta = clampf(delta,0.0,0.05)
 	clock += delta
 	used = 0

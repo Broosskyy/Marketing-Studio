@@ -23,6 +23,7 @@ func _apply_looks() -> void:
 	if is_instance_valid(eater_view):
 		eater_view.set_looks(mech,Cosmetics.worn(data,"blast"),beam,Cosmetics.worn(data,"aura"),Cosmetics.shiny(data,mech))
 	if is_instance_valid(menu_showcase):
+		menu_showcase.blast_look = Cosmetics.worn(data,"blast")
 		menu_showcase.set_looks(mech,beam,Cosmetics.worn(data,"aura"),Cosmetics.shiny(data,mech))
 
 
@@ -131,6 +132,8 @@ func _build_wardrobe_head(id: String) -> void:
 		style_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		shop_head.add_child(style_stage)
 	style_stage.custom_minimum_size.y = 120.0 if size.x>size.y else 250.0 if size.y>=1000 else 170.0
+	# The turning machine needs more room than the flat picture.
+	if StyleStage.Showroom.allowed and size.x<=size.y: style_stage.custom_minimum_size.y *= 1.35
 	var mech := _tried("mech")
 	style_stage.show_look(mech,_tried("blast"),_tried("beam"),_tried("aura"),Cosmetics.shiny(data,mech),bool(data.effects))
 	var bar := HBoxContainer.new()

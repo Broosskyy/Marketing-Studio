@@ -1245,3 +1245,10 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - **Boss-Sieg:** 2,4 s Zeitlupe mit Lichtsäule, Trümmern und Kameraschwenk. Vorher verschwand der Boss im letzten Moment ohne Explosion, weil der Lauf dann schon beendet war, und ein weißer Blitz verdeckte das Bild.
 - **Evolution:** Die Kamera geht kurz zurück.
 - Mit abgeschalteten Effekten entfällt das alles. In 2D und in der Ansicht von oben gibt es keine Kameraflüge.
+
+## Paket 118: Mech in 3D im Menü und in der Garderobe
+
+- `ui/showroom_3d.gd` nutzt dieselben Modelle, Auren und Explosionen wie die Arena. Es gibt keine eigenen Regeln.
+- **Garderobe und Online-Shop:** Der Mech dreht sich auf einem Podest, schießt mit dem gewählten Laser und sprengt Kisten mit der gewählten Explosion. Ziehen dreht ihn. Alle paar Runden zeigt er eine andere Ausbaustufe.
+- **Hauptmenü:** Der eigene Mech kämpft in 3D gegen den Boss einer freigeschalteten Welt, alle 16 s gegen einen anderen.
+- Beides gibt es nur, wenn 3D in den Einstellungen an ist. Sonst und auf Geräten ohne 3D bleiben die bisherigen Bilder.

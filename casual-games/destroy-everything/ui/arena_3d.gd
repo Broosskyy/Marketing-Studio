@@ -879,6 +879,8 @@ func show_run(view, delta: float) -> void:
 	sky.glow_enabled = not calm and not lite
 	sky.glow_intensity = 0.85 if chase else 0.55
 	sky.glow_bloom = 0.08 if chase else 0.05
+	# The materials are shared with the stage of the wardrobe and the menu.
+	Kit.set_gloss(1.0 if chase and not lite else 0.0)
 	delta = clampf(delta,0.0,0.05)
 	clock += delta
 	used = 0

@@ -759,6 +759,7 @@ func _refresh_menu_summary() -> void:
 		for arena in [0,1,2,4,5,16]:
 			if Unlocks.mode_unlocked(data,arena):
 				arenas_open += 1
+		Showroom.allow(bool(data.view_3d))
 		menu_showcase.setup(bool(data.effects),arenas_open)
 		wardrobe_button.visible = Unlocks.feature_unlocked(data,"shop")
 	_apply_looks()

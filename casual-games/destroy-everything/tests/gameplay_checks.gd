@@ -5420,6 +5420,7 @@ func _check_3d(game) -> void:
 	check(game.Store._read("user://view3d.json").view_3d==true,"3D view: the choice is kept in the save")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://view3d.json"))
 	_check_behind(game)
+	_check_showroom(game)
 	game._toggle_view_chase(true)
 	v.view_3d_button.pressed.emit()
 	check(game.data.view_3d and not game.data.view_chase and not v.behind_mech() and not game.view_chase_toggle.button_pressed,"3D view: the second press shows the arena from above")
@@ -5583,6 +5584,44 @@ func _check_tower_3d(game) -> void:
 	game._refresh()
 
 # Camera behind the mech: the stick follows the view, nothing behind the camera is drawn in front of it.
+# The mech in the wardrobe and in the menu: 3D only where the player switched it on, flat pictures otherwise.
+func _check_showroom(game) -> void:
+	var kept := bool(game.data.view_3d)
+	var Room = game.Showroom
+	game._toggle_view_3d(false)
+	var stage: Control = game.StyleStage.new()
+	game.add_child(stage)
+	stage.size = Vector2(400,240)
+	stage.show_look("mech_neon","blast_neon","beam_neon","aura_neon",true,true)
+	check(not stage._in_3d() and stage.room==null,"showroom: flat pictures while 3D is off")
+	game._toggle_view_3d(true)
+	check(stage._in_3d() and stage.room!=null,"showroom: follows the 3D switch")
+	var room = stage.room
+	var broken: Array = []
+	for id in game.Cosmetics.ITEMS:
+		var worn := {"mech":"mech_original","blast":"blast_original","beam":"beam_original","aura":"aura_original"}
+		if not worn.has(game.Cosmetics.ITEMS[id].kind): continue
+		worn[game.Cosmetics.ITEMS[id].kind] = id
+		room.wear(worn.mech,worn.blast,worn.beam,worn.aura,false)
+		for i in range(30): room.act(stage,0.05,true,-1)
+		if room.player.is_empty() or room.player.made.meshes.size()<4 or room.used<3: broken.append(id)
+	check(broken.is_empty(),"showroom: every look is shown on the machine %s" % [broken])
+	var before: float = room.turned
+	room.turn(40.0)
+	check(absf(wrapf(room.turned-before,-PI,PI)-0.48)<0.01,"showroom: a finger turns the machine")
+	var bosses: Array = []
+	for foe in range(6):
+		room.act(stage,0.05,true,foe)
+		bosses.append(room.boss_made.id)
+	check(bosses==room.BOSSES,"showroom: the menu shows the boss of every world")
+	room.picture_empty.emit()
+	check(not Room.allowed and not stage._in_3d(),"showroom: a device that cannot draw 3D gets the flat pictures back")
+	game._toggle_view_3d(true)
+	check(not Room.allowed,"showroom: and is not asked again")
+	Room.refused = false
+	stage.queue_free()
+	game._toggle_view_3d(kept)
+
 func _check_behind(game) -> void:
 	var v = game.eater_view
 	var kept = v.run

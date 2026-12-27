@@ -95,7 +95,10 @@ static func matte() -> ShaderMaterial:
 		_matte.shader = material(false).shader
 	return _matte
 
+static var _gloss := -1.0
 static func set_gloss(much: float) -> void:
+	if much==_gloss: return
+	_gloss = much
 	for paint in [material(true),material(false)]: paint.set_shader_parameter("gloss",much)
 
 var points := PackedVector3Array()

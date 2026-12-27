@@ -17,6 +17,8 @@ var t := 0.0
 var beam_look := "beam_original"
 var aura_look := "aura_original"
 var sparkle := false
+var mech_look := "mech_original"
+var blast_look := "blast_original"
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -35,6 +37,7 @@ func setup(effects_on: bool, bosses_open: int) -> void:
 	queue_redraw()
 
 func set_looks(mech: String, beam: String, aura: String, shiny: bool) -> void:
+	mech_look = mech
 	player_tex = Look.mech(mech,"player_mk3")
 	beam_look = beam
 	aura_look = aura
@@ -42,16 +45,53 @@ func set_looks(mech: String, beam: String, aura: String, shiny: bool) -> void:
 	queue_redraw()
 
 func current_boss() -> int:
-	return int(t/SWAP)%boss_count if animated else 0
+	return int(t/_hold())%boss_count if animated else 0
+
+# A world in 3D stays longer: setting up the next one costs a moment.
+func _hold() -> float:
+	return SWAP*4.0 if room!=null else SWAP
+
+# The same preview in 3D, where the player switched it on.
+const Showroom = preload("res://ui/showroom_3d.gd")
+var room: Showroom
+var room_delta := 0.0
+
+func _in_3d() -> bool:
+	if Showroom.allowed and room==null:
+		room = Showroom.new()
+		add_child(room)
+		room.picture_empty.connect(func() -> void:
+			Showroom.refused = true
+			Showroom.allowed = false
+			queue_redraw())
+	elif not Showroom.allowed and room!=null:
+		room.queue_free()
+		room = null
+	return room!=null
 
 func _process(delta: float) -> void:
 	t += delta
+	room_delta += delta
+	# Behind an open window nobody looks at the fight: do not draw 3D twice.
+	if room!=null and not get_viewport().get_embedded_subwindows().is_empty():
+		return
 	queue_redraw()
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	if w<=0 or h<=0:
+		return
+	if _in_3d():
+		room.wear(mech_look,blast_look,beam_look,aura_look,sparkle)
+		room.paint(self,room_delta,animated,current_boss())
+		room_delta = 0.0
+		if animated and boss_count>1:
+			# Dark for a moment while the next world is set up.
+			var part := fmod(t,_hold())
+			var dark := 1.0-clampf(minf(part/0.35,(_hold()-part)/0.35),0.0,1.0)
+			draw_rect(Rect2(0,0,w,h),Color(0.03,0.05,0.09,dark))
+		draw_rect(Rect2(0,0,w,h),Color(0.9,0.72,0.41,0.55),false,2)
 		return
 	# Arena backdrop: dark floor with perspective lines and a warm horizon.
 	draw_rect(Rect2(0,0,w,h),Color("#0d1626"))
