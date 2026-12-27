@@ -33,7 +33,7 @@ func _ready() -> void:
 	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
 	else:
 		_luft_da("res://../luft.pck")
-		if stufe == 2: Bau.foto("res://data/g/"); stadt.feiner()
+		if stufe == 2 and FileAccess.file_exists("res://data/g/stoff_farbe.bin"): Bau.foto("res://data/g/"); stadt.feiner() # in der Handy-App nicht dabei
 	if probe.has("probe"): _probe()
 func _pause() -> void: await get_tree().process_frame; await get_tree().process_frame
 func _schatten() -> void:

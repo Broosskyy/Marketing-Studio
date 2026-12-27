@@ -19,13 +19,25 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 
 **Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, M Karte.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
+**Gamepad:** erst einen Knopf drücken, dann linker Stick laufen, rechter Stick umsehen, A springen, X benutzen, B Aktion, Y Waffe, Start Menü. Nicht mit echtem Gerät geprüft.
 
 ```
 GODOT=/pfad/zu/godot tools/godot.sh      # baut die Browserfassung
 cd godot
-godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2, test3, test4, test5
+godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test6 (6 = Kamera und Eingabe)
+godot --headless --path . --fixed-fps 60 -- probe=messung q=1 fahrt=1   # Ruckler beim Nachladen
 node ../tests/godot-touch.cjs bilder/    # Touch-Bedienung im echten Browser
 ```
+
+### App
+
+```
+python3 tools/klein.py                   # einmalig: kleine Luftbilder fürs Handy (data/b aus data/a)
+GODOT=/pfad/zu/godot tools/app.sh android   # oder windows, linux; Ergebnis in dist-app/
+```
+
+Android braucht Java, das Android-SDK (Build-Tools 36.1.0) und einen Signaturschlüssel in `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` und `_PASSWORD`.
+Der Schlüssel gehört nicht ins Repo. Updates lassen sich nur mit demselben Schlüssel installieren.
 
 Figuren entstehen mit `tools/form/*.py` (Blender als Python-Modul), Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
 

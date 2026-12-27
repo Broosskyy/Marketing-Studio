@@ -131,7 +131,8 @@ func _lampen(g: Node3D, L: Array) -> Node3D: # Eintrag: Lichtpunkt; der Mast ste
 		var x: float = L[i][0]; var z: float = L[i][1]; var a: float = L[i][2] if L[i].size() > 2 else 0.0; var d := Vector3(cos(a), 0, -sin(a)); var m := Vector3(x, 0, z) - d * 1.1; m.y = Geo.ground(m.x, m.z); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), m)); li.append([m + d * 1.1 + Vector3(0, 5.48, 0), Color(1, 0.64, 0.33), 0.0]); sm.set_instance_transform(i, Transform3D(Basis(), Vector3(x + d.x * 0.7, m.y, z + d.z * 0.7)))
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = lampen_mat; g.add_child(o); var n := Node3D.new(); g.add_child(n); var s := MultiMeshInstance3D.new(); s.multimesh = sm; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.extra_cull_margin = 40; n.add_child(s); n.add_child(Bau.birnen(li, 1.1)); n.visible = nacht > 0.05; return n
 func bild(k: Vector2i) -> void: # Luftbild der Kachel, sobald es da ist
-	var f := "res://data/%s/%s.bin" % ["a" if fein and stufe == 2 else "b", name_of(k)]; if not luft or not FileAccess.file_exists(f): return
+	var f := "res://data/%s/%s.bin" % ["a" if fein and stufe == 2 else "b", name_of(k)]; if fein and not FileAccess.file_exists(f): f = "res://data/b/%s.bin" % name_of(k)
+	if not luft or not FileAccess.file_exists(f): return
 	var im := Image.new()
 	arbeit.append([k, func() -> void: im.load_webp_from_buffer(FileAccess.get_file_as_bytes(f))])
 	arbeit.append([k, func() -> void: im.convert(Image.FORMAT_RGB8); im.generate_mipmaps()])
