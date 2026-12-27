@@ -1327,3 +1327,15 @@ Anlass: „Bau mir aus dem 3D destroy all eine realistischere GTA, Minecraft, Fo
 - Startseite mit Modus-Wahl; Steuerung auf einer eigenen Seite. SPIELEN bleibt beim Wechsel an derselben Stelle.
 - Eigene Klänge für Pistole, Gewehr, Schrot, Rakete, Nachladen, Schritte, Motor und Hupe (`tools/sfx_gen.py`).
 - Spielstand: `city` um `mode`, `team_wins`, `duel_wins` ergänzt; alte Stände werden aufgefüllt.
+
+## Paket 127: Block-Stadt, neue Grafik
+
+Anlass: „Grafik geht besser und krasser".
+
+- **Licht:** kräftigere Sonne, Sonnenstrahlen bei Gegenlicht, Leuchten um Reklame, Feuer und Laternen, Farbabstimmung und Schärfe über das fertige Bild (`FINISH` in `ui/city_3d.gd`).
+- **Oberflächen:** nasse Straßen mit Pfützen und Lichtspiegelung am Abend und in der Nacht, Schmutzläufe an Wänden, Fenster mit gespiegeltem Himmel, Wolken und Häusern, Gras aus einzelnen Halmen im Wind.
+- **Effekte:** Explosion mit Feuerball, Staubwand, Funken, Trümmern, Ring und Druckwelle, die das Bild verbiegt; großer Strahl mit zwei Windungen, Ringen und Blitzen; Aura aus Flammen; Mündungsfeuer als Stern; Staub unter Füßen und Reifen; weiche Schatten am Boden.
+- **Figuren:** kräftigere Beine, runde Schultern, goldene Kanten, Kampfhaltung im Stand, wehender Schal. Nachts eine helle Kante, damit Gegner sichtbar bleiben.
+- **Schwache Geräte:** erst etwas weniger Bildpunkte, dann kein Leuchten und keine Strahlen, dann noch weniger Bildpunkte, zuletzt keine Schatten.
+- „Weniger Effekte" schaltet Druckwellen und Sogunschärfe ab.
+- **Nicht geprüft:** ein echtes Handy. Das neue Bild kostet mehr Rechenzeit der Grafikeinheit als das alte.

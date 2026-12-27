@@ -11,8 +11,17 @@ const TILE_COUNT := 30
 # Tile on top, on the side, below: by material.
 const TOP := [0,0,1,2,3,4,5,6,8,11,11,11,11,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,16,15]
 const SIDE := [0,8,8,8,8,8,5,7,8,9,10,11,12,13,14,15,16,17,18,19,11,21,22,23,24,25,26,27,28,29,16,15]
-const LEAF_CUT := """	if (dot(tone,vec3(0.3,0.6,0.1))<0.030) discard;
-	tone *= vec3(1.22,1.02,1.15);
+const LEAF_CUT := """	if (blade<0.5) {
+		// A tuft of grass: single blades, narrow at the top, some with a flower.
+		float n = floor(at.x*11.0);
+		float tall = 0.35+0.65*hash(vec2(n,floor(spot.x+spot.z)));
+		float h = COLOR.b/tall;
+		if (abs(fract(at.x*11.0)-0.5)>0.42*(1.0-h)) discard;
+		tone = mix(vec3(0.085,0.165,0.030),vec3(0.26,0.42,0.08),h);
+		float kind = hash(vec2(n*1.7,floor(spot.z*2.0)));
+		if (h>0.72 && kind>0.93) tone = kind>0.965 ? vec3(0.85,0.55,0.05) : vec3(0.75,0.10,0.12);
+	} else if (dot(tone,vec3(0.3,0.6,0.1))<0.030) discard;
+	else tone *= vec3(1.22,1.02,1.15);
 """
 const SOLID := """shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
@@ -20,11 +29,16 @@ uniform sampler2DArray paint : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 uniform bool fine = true;
 uniform float night = 0.0;
+uniform float wet = 0.0;
 uniform vec4 lamps[8];
+varying float blade;
 varying vec3 spot;
 varying flat vec3 out_way;
 varying flat float layer;
-void vertex() { spot = VERTEX; out_way = NORMAL; layer = floor(COLOR.g*255.0+0.5); }
+void vertex() {
+	spot = VERTEX; blade = COLOR.a;
+	if (blade<0.5) VERTEX.xz += vec2(sin(TIME*1.7+spot.x*0.9+spot.z*0.6),cos(TIME*1.3+spot.z*0.8))*0.07*COLOR.b;
+	out_way = NORMAL; layer = floor(COLOR.g*255.0+0.5); }
 float hash(vec2 p) { p = fract(p*vec2(0.1031,0.1030)); p += dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*1.7); }
 float noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
@@ -38,16 +52,31 @@ void fragment() {
 	// Large soft stains, so that a long wall does not look like the same tile again and again.
 	float stain = noise(at.xy*0.23+out_way.xz*7.0)*0.6+noise(at.xy*0.9+3.7)*0.4;
 	tone *= 0.80+0.40*stain;
+	bool wall = abs(out_way.y)<0.5;
+	if (wall) {
+		// Rain has washed dirt down the walls, and near the street they are darker.
+		float run = noise(vec2(at.x*2.6,at.y*0.16+3.0))*0.6+noise(vec2(at.x*7.0,at.y*0.4))*0.4;
+		tone *= 1.0-0.42*smoothstep(0.52,0.80,run);
+		tone *= mix(0.66,1.0,smoothstep(2.8,6.5,spot.y+stain*1.5));
+	} else if (layer>5.5 && layer<6.5) tone = mix(tone*vec3(1.25,1.0,0.7),tone*vec3(0.70,1.0,0.75),smoothstep(0.35,0.65,noise(at.xy*0.13+9.0)));
 	//CUT
 	float dark = COLOR.r;
+	// Wet streets: smooth puddles in the hollows, the rest darker and a little shiny.
+	float water = 0.0;
+	if (wet>0.0 && out_way.y>0.5 && (layer<5.5 || abs(layer-19.0)<0.5 || abs(layer-20.0)<0.5)) {
+		water = smoothstep(0.50,0.60,noise(at.xy*0.31+21.0)*0.7+noise(at.xy*1.3)*0.3)*wet;
+		tone *= 1.0-0.22*wet-0.16*water;
+	}
 	ALBEDO = tone*mix(0.30,1.0,dark);
 	AO = dark;
 	AO_LIGHT_AFFECT = 0.55;
 	vec3 r = texture(relief,at).rgb;
-	ROUGHNESS = r.b;
-	SPECULAR = 0.4;
-	if (fine) {
-		vec2 n = r.rg*2.0-1.0;
+	ROUGHNESS = mix(r.b,0.05,water);
+	if (wet>0.0 && !wall) ROUGHNESS = min(ROUGHNESS,mix(1.0,0.42,wet));
+	SPECULAR = 0.4+0.25*water;
+	if (blade<0.5) NORMAL = normalize((VIEW_MATRIX*vec4(0.0,1.0,0.0,0.0)).xyz);
+	else if (fine) {
+		vec2 n = (r.rg*2.0-1.0)*(1.0-water*0.94);
 		NORMAL = normalize((VIEW_MATRIX*vec4(u*n.x+v*n.y+out_way*sqrt(max(0.05,1.0-dot(n,n))),0.0)).xyz);
 	}
 	if (abs(layer-15.0)<0.5) EMISSION = tone*(1.0-step(0.30,r.b))*(1.3+night*0.9);
@@ -60,13 +89,21 @@ void fragment() {
 	if (night>0.4) {
 		// Light under the street lamps nearest to the eye.
 		vec3 sum = vec3(0.0);
+		// Their light runs towards you over the wet ground.
+		vec3 eye = normalize(CAMERA_POSITION_WORLD-spot);
+		vec3 up = (INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz;
+		float shine = 0.0;
+		float hard = mix(40.0,700.0,water);
 		for (int i = 0; i<8; i++) {
 			vec3 to = lamps[i].xyz-spot;
 			float d = length(to);
 			float cone = smoothstep(0.15,0.75,to.y/max(d,0.01));
 			sum += lamps[i].w*vec3(1.0,0.74,0.42)*max(dot(out_way,to/max(d,0.01)),0.0)*cone*smoothstep(11.0,1.0,d);
+			if (!wall && wet>0.0) shine += lamps[i].w*pow(max(dot(up,normalize(to/max(d,0.01)+eye)),0.0),hard)*smoothstep(46.0,6.0,d);
 		}
-		EMISSION += tone*sum*dark*2.0*night;
+		EMISSION += tone*sum*dark*2.0*night+vec3(1.0,0.70,0.36)*shine*(0.10+0.9*water)*wet*0.8;
+		// The lit sky and the signs of the city lie in the puddles.
+		EMISSION += vec3(0.030,0.050,0.115)*water*night*(0.5+0.5*pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.0));
 	}
 }"""
 # Flying pieces: the same surfaces on a small cube. The layer comes with each piece.
@@ -87,6 +124,10 @@ render_mode diffuse_burley, specular_schlick_ggx, depth_draw_opaque;
 uniform sampler2DArray paint : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 uniform float night = 0.0;
+uniform vec3 low_sky = vec3(0.50,0.64,0.78);
+uniform vec3 high_sky = vec3(0.10,0.28,0.55);
+uniform vec3 sun_way = vec3(0.0,1.0,0.0);
+uniform vec3 sun_tone = vec3(1.0,0.8,0.5);
 varying vec3 spot;
 varying flat vec3 out_way;
 void vertex() { spot = VERTEX; out_way = NORMAL; }
@@ -99,9 +140,22 @@ void fragment() {
 	float edge = pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.0);
 	vec3 back = reflect(-VIEW,NORMAL);
 	float high = clamp((INV_VIEW_MATRIX*vec4(back,0.0)).y*0.8+0.35,0.0,1.0);
-	vec3 seen = mix(vec3(0.10,0.12,0.13),vec3(0.46,0.62,0.78),high);
+	vec3 far = normalize((INV_VIEW_MATRIX*vec4(back,0.0)).xyz);
+	vec3 seen = mix(low_sky,high_sky,high);
+	// Clouds, the sun and the houses across the street stand in the pane.
+	vec2 c = far.xz/(abs(far.y)+0.25)*1.7;
+	float cloud = sin(c.x*2.1+sin(c.y*1.7)*1.3)*0.5+sin(c.y*3.3+c.x*1.1)*0.3;
+	seen += seen*smoothstep(0.05,0.75,cloud)*0.55;
+	float turn = atan(far.x,far.z)*7.0+dot(floor(spot/8.0),vec3(0.7,0.0,1.3));
+	float roof = 0.10+0.34*fract(sin(floor(turn)*37.7)*431.3);
+	if (far.y<roof) {
+		vec2 pane = fract(vec2(turn*5.0,far.y*26.0));
+		float hole = step(0.25,pane.x)*step(0.35,pane.y);
+		seen = mix(low_sky*0.42,low_sky*0.16,hole)*(0.75+0.4*fract(sin(floor(turn)*91.7)*77.1));
+	}
+	seen += sun_tone*pow(max(dot(far,sun_way),0.0),160.0)*3.0;
 	ALBEDO = mix(tone*0.35,tone,frame);
-	EMISSION = seen*(0.22+0.65*edge)*(1.0-frame);
+	EMISSION = seen*(0.50+0.60*edge)*(1.0-frame);
 	if (night>0.4) {
 		// Rooms with the light on, one floor and a few metres each.
 		vec3 room = floor((spot-out_way*0.5)/vec3(5.0,4.0,5.0)+vec3(0.01,0.25,0.01));
@@ -109,7 +163,7 @@ void fragment() {
 		EMISSION = EMISSION*0.35+vec3(1.0,0.70,0.36)*step(0.52,pick)*(0.35+0.5*fract(pick*7.0))*(1.0-frame)*night;
 	}
 	ROUGHNESS = mix(0.06,0.6,frame);
-	ALPHA = mix(0.42+0.5*edge,1.0,frame);
+	ALPHA = mix(0.58+0.38*edge,1.0,frame);
 }"""
 
 var world
@@ -257,6 +311,45 @@ func _build(origin: Vector3i, box: Dictionary) -> void:
 	box["solid"] = _sides(pad,origin,0)
 	box["glass"] = _sides(pad,origin,World.WINDOW)
 	box["leaf"] = _sides(pad,origin,World.LEAVES)
+	if pad.has(World.GRASS): box["leaf"] = _tufts(box.leaf,pad,origin)
+
+# Grass that stands up: two crossed sheets on about every second block of lawn.
+static func _tufts(leaf: Array, pad: PackedByteArray, origin: Vector3i) -> Array:
+	var data := leaf
+	if data.is_empty():
+		data = []
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+		data[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+		data[Mesh.ARRAY_COLOR] = PackedColorArray()
+		data[Mesh.ARRAY_INDEX] = PackedInt32Array()
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	var corners: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	for y in range(1,C+1):
+		for z in range(1,C+1):
+			for x in range(1,C+1):
+				var id := y*PP+z*P+x
+				if pad[id]!=World.GRASS or pad[id+PP]!=0: continue
+				var luck := posmod((origin.x+x)*73+(origin.z+z)*179+(origin.x+x)*(origin.z+z)*13,16)
+				if luck>8: continue
+				var tall := 0.20+0.022*luck
+				var at := Vector3(origin)+Vector3(x-0.5,y,z-0.5)+Vector3(luck*0.03-0.12,0,0.12-luck*0.025)
+				for s in 2:
+					var u := Vector3(0.5,0,0) if s==0 else Vector3(0,0,0.5)
+					var i := points.size()
+					for k in 4:
+						points.append(at+u*(-1.0 if k%2==0 else 1.0)+Vector3(0,tall if k>1 else 0.0,0))
+						normals.append(Vector3(0,0,1) if s==0 else Vector3(1,0,0))
+						colors.append(Color(1.0,6.0/255.0,1.0 if k>1 else 0.0,0.0))
+					for o in [0,1,3,0,3,2]: corners.append(i+o)
+	if points.is_empty(): return []
+	data[Mesh.ARRAY_VERTEX] = points
+	data[Mesh.ARRAY_NORMAL] = normals
+	data[Mesh.ARRAY_COLOR] = colors
+	data[Mesh.ARRAY_INDEX] = corners
+	return data
 
 # Steps in the copy for: out of the face, along the strip, across the strip.
 const FACES := [

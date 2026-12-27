@@ -12,6 +12,8 @@ instance uniform float fade : instance_index(3) = 0.0;
 instance uniform vec2 shine : instance_index(4) = vec2(-99.0,1.0);
 // Camera inside the game: painted metal with plates, scratches and a reflection of the sky.
 uniform float gloss = 0.0;
+// Night in the block city: a cold edge of light, so that figures stand out.
+uniform vec3 edge_light = vec3(0.0);
 varying vec3 place;
 varying vec3 own;
 varying vec3 side;
@@ -53,7 +55,7 @@ void fragment() {
 		SPECULAR = 0.6;
 		rim *= 1.0+0.9*gloss;
 	}
-	EMISSION = base*glow*(0.95+0.15*gloss)*power+(base*tint.rgb+0.06)*rim*0.55+vec3(flash)
+	EMISSION = edge_light*rim*(1.0-glow)+base*glow*(0.95+0.15*gloss)*power+(base*tint.rgb+0.06)*rim*0.55+vec3(flash)
 		+vec3(1.0,0.98,0.88)*0.9*max(0.0,1.0-abs(place.y+place.x*0.25-MODEL_MATRIX[3].x*0.25-shine.x)/shine.y);
 }"""
 const SHELL := """shader_type spatial;

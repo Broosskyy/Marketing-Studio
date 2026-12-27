@@ -121,6 +121,7 @@ func leave() -> void:
 		picture.queue_free()
 		picture = null
 	shown.texture = null
+	shown.material = null
 	hide()
 	closed.emit()
 
@@ -346,6 +347,10 @@ func start_match() -> void:
 		add_child(picture)
 		picture.calm = calm
 		shown.texture = picture.get_texture()
+		picture.finish = ShaderMaterial.new()
+		picture.finish.shader = Shader.new()
+		picture.finish.shader.code = City3D.FINISH
+		shown.material = picture.finish
 	fight.start(tested_seed if tested_seed>=0 else randi()%1000000)
 	picture.show_fight(fight)
 	_draw_map()

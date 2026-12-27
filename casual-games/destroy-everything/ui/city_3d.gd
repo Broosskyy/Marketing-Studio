@@ -7,8 +7,8 @@ const Models := preload("res://ui/city_models.gd")
 const Kit := preload("res://ui/mesh_kit.gd")
 const Arena := preload("res://ui/arena_3d.gd")
 const Scenery := preload("res://ui/scenery_3d.gd")
-const SPRITES := 900
-const BITS := 260
+const SPRITES := 1500
+const BITS := 340
 enum { DISC, BAND, GLOW, FIRE, SMOKE, SPARK }
 const TONES := ["#000000","#55565a","#55565a","#55565a","#55565a","#55565a","#a09c92","#5d7430","#6d5038","#9a4a36","#6b635c","#95958f","#d0c098","#93a8b2",
 	"#a8c8dc","#ffd890","#74808a","#40688a","#a87e4e","#bcb6a8","#76726a","#5c4836","#4a6824","#96703f","#ac2218","#cdb486","#56544f","#c4a068","#d8488a","#a0a6aa","#74808a","#ffd890"]
@@ -73,13 +73,117 @@ void fragment() {
 	ALBEDO = vec3(0.16,0.42,1.0)*(0.10+0.55*grid+0.35*pow(low,3.0))*low;
 }"""
 
+# How the finished picture is treated: sun beams, waves in the air, sharpness, colours, dark corners.
+const FINISH := """shader_type canvas_item;
+uniform vec2 sun_at = vec2(0.5);
+uniform float beams = 0.0;
+uniform vec3 beam_tone = vec3(1.0,0.8,0.5);
+uniform vec4 waves[3];
+uniform float rush = 0.0;
+uniform float ratio = 0.5;
+uniform vec3 shade_tone = vec3(0.94,1.0,1.08);
+uniform bool full = true;
+void fragment() {
+	vec2 at = UV;
+	for (int i = 0; i<3; i++) {
+		if (waves[i].w<=0.0) continue;
+		vec2 to = (at-waves[i].xy)*vec2(ratio,1.0);
+		float d = length(to);
+		float rim = 1.0-smoothstep(0.0,0.055,abs(d-waves[i].z));
+		at -= to/max(d,0.001)/vec2(ratio,1.0)*rim*rim*waves[i].w*0.05;
+	}
+	vec2 out_way = at-0.5;
+	vec3 c = texture(TEXTURE,at).rgb;
+	if (full) {
+		vec2 e = TEXTURE_PIXEL_SIZE;
+		vec3 round_it = (texture(TEXTURE,at+vec2(e.x,0.0)).rgb+texture(TEXTURE,at-vec2(e.x,0.0)).rgb+texture(TEXTURE,at+vec2(0.0,e.y)).rgb+texture(TEXTURE,at-vec2(0.0,e.y)).rgb)*0.25;
+		c = clamp(c+(c-round_it)*0.35,0.0,1.0);
+	}
+	if (rush>0.01) {
+		vec3 sum = c;
+		for (int i = 1; i<6; i++) sum += texture(TEXTURE,at-out_way*float(i)*0.020*rush).rgb;
+		c = mix(c,sum/6.0,smoothstep(0.10,0.45,length(out_way*vec2(ratio*1.4,1.0))));
+	}
+	if (beams>0.01) {
+		vec2 step_by = (sun_at-at)/9.0;
+		vec2 p = at+step_by*fract(sin(dot(FRAGCOORD.xy,vec2(12.9,78.2)))*437.5);
+		float sum = 0.0;
+		for (int i = 0; i<8; i++) {
+			vec3 s = texture(TEXTURE,clamp(p,vec2(0.0),vec2(1.0))).rgb;
+			sum += smoothstep(0.62,1.0,dot(s,vec3(0.4,0.4,0.2)))*(1.0-float(i)*0.05);
+			p += step_by;
+		}
+		float near = 1.0-smoothstep(0.0,0.95,length((sun_at-at)*vec2(ratio*1.5,1.0)));
+		c += beam_tone*(sum/8.0*0.75+near*near*0.22)*near*beams;
+	}
+	float light = dot(c,vec3(0.3,0.59,0.11));
+	c = mix(vec3(light),c,1.14);
+	c = mix(c*shade_tone,c,smoothstep(0.0,0.55,light));
+	c = mix(c,c*c*(3.0-2.0*c),0.38);
+	c *= 1.0-0.42*smoothstep(0.42,0.95,length(out_way*vec2(1.05,1.25)));
+	COLOR = vec4(c,1.0);
+}"""
+# Own flat pictures: hotter fire, smoke with a lit side, soft shadows.
+static func _sprites() -> String:
+	return Arena.SPRITE.replace("	if (k==0) {","	if (k==20) {\n		a *= pow(max(0.0,1.0-d),1.3);\n		c = vec3(0.0);\n	} else if (k==0) {").replace(
+		"c = mix(c,vec3(1.0,0.93,0.70),clamp((1.0-d*1.5)*(1.0-kind.y*1.3),0.0,1.0));",
+		"float heat = clamp((1.15-d*1.1)*(1.12-kind.y*1.15)*(0.45+n),0.0,1.0);\n		c = mix(c*0.10,c*1.1,smoothstep(0.10,0.38,heat));\n		c = mix(c,tone.rgb*vec3(1.0,0.95,0.7)*1.5,smoothstep(0.36,0.62,heat));\n		c = mix(c,vec3(1.5,1.4,1.15),smoothstep(0.60,0.92,heat));").replace(
+		"		a *= body;","		a *= body*(1.0-smoothstep(0.72,1.0,d));").replace(
+		"		a *= 1.0-smoothstep(0.25,1.0,d+(0.5-n)*0.6);",
+		"		float m2 = noise(p*5.3-kind.z*7.0);\n		a *= 1.0-smoothstep(0.20,1.0,d+(0.5-n)*0.7+(0.5-m2)*0.3)*1.0;\n		a *= 1.0-smoothstep(0.75,1.0,d);\n		c *= 0.55+0.75*clamp(0.5-p.y*0.45-p.x*0.25+(n-0.5)*0.9,0.0,1.0);")
+var finish: ShaderMaterial
+var waves: Array = []        # {p,age,much}
+var rush := 0.0
+
+# A wave in the air that bends the picture.
+func wave(at: Vector3, much: float) -> void:
+	if calm: return
+	if waves.size()>=3: waves.pop_front()
+	waves.append({"p":at,"age":0.0,"much":much})
+
+func _finish(delta: float) -> void:
+	if finish==null: return
+	var area := Vector2(size)
+	var told := PackedVector4Array()
+	for i in range(waves.size()-1,-1,-1):
+		waves[i].age += delta*2.4
+		if waves[i].age>=1.0: waves.remove_at(i)
+	for i in 3:
+		if i>=waves.size() or eye.is_position_behind(waves[i].p):
+			told.append(Vector4.ZERO)
+			continue
+		var at := eye.unproject_position(waves[i].p)/area
+		var far := maxf(3.0,eye.position.distance_to(waves[i].p))
+		told.append(Vector4(at.x,at.y,sqrt(waves[i].age)*9.0/far,waves[i].much*(1.0-waves[i].age)*minf(1.0,14.0/far)))
+	finish.set_shader_parameter("waves",told)
+	finish.set_shader_parameter("ratio",area.x/maxf(1.0,area.y))
+	var me = fight.me
+	var goal := 0.0
+	if not calm:
+		if me.car>=0: goal = clampf((absf(fight.cars[me.car].speed)-11.0)/12.0,0.0,1.0)
+		elif me.flying and me.vel.length()>9.0: goal = 0.55
+		elif me.beam>0.0: goal = 0.22
+	rush = lerpf(rush,goal,1.0-exp(-delta*5.0))
+	finish.set_shader_parameter("rush",rush)
+	var way := sun.global_basis.z
+	var seen := maxf(0.0,(-eye.basis.z).dot(way))
+	var much := 0.0
+	if air.glow_enabled and seen>0.25 and night<0.9:
+		var at := eye.unproject_position(eye.position+way*50.0)/area
+		var out := maxf(absf(at.x-0.5),absf(at.y-0.5))-0.5
+		much = (1.0-smoothstep(0.0,0.7,out))*(0.75 if night<0.4 else 1.0)
+		finish.set_shader_parameter("sun_at",at)
+	finish.set_shader_parameter("beams",much)
+	finish.set_shader_parameter("beam_tone",Vector3(sun.light_color.r,sun.light_color.g,sun.light_color.b))
+	finish.set_shader_parameter("full",air.glow_enabled)
+
 # Daytime: sun direction, sun, ambient light, fog, sky.
 const HOURS := [
-	{"turn":Vector3(-42,-52,0),"sun":Color("#ffeed2"),"power":1.15,"soft":Color("#b4c2d4"),"soft_power":1.05,"fog":Color("#b4c4d0"),"night":0.0,
+	{"turn":Vector3(-42,-52,0),"sun":Color("#ffeed2"),"power":1.38,"soft":Color("#9fb4d6"),"soft_power":0.82,"wet":0.0,"fog":Color("#b4c4d0"),"night":0.0,
 		"sky":{"high_tone":Vector3(0.055,0.19,0.44),"low_tone":Vector3(0.50,0.64,0.78),"haze":Vector3(0.62,0.70,0.76),"glow":Vector3(1.0,0.82,0.55),"cloud_light":Vector3(0.95,0.94,0.92),"cloud_dark":Vector3(0.52,0.57,0.64),"disc":Vector3(2.6,2.4,2.0),"stars":0.0}},
-	{"turn":Vector3(-15,-62,0),"sun":Color("#ff9f5c"),"power":1.55,"soft":Color("#a59cc0"),"soft_power":0.80,"fog":Color("#c08f86"),"night":0.55,
+	{"turn":Vector3(-15,-62,0),"sun":Color("#ff9f5c"),"power":2.3,"soft":Color("#9a92c4"),"soft_power":1.10,"wet":0.55,"fog":Color("#c08f86"),"night":0.55,
 		"sky":{"high_tone":Vector3(0.07,0.10,0.28),"low_tone":Vector3(0.62,0.34,0.30),"haze":Vector3(0.90,0.50,0.28),"glow":Vector3(1.0,0.50,0.18),"cloud_light":Vector3(1.0,0.58,0.42),"cloud_dark":Vector3(0.30,0.22,0.34),"disc":Vector3(3.0,1.7,0.8),"stars":0.0}},
-	{"turn":Vector3(-48,-40,0),"sun":Color("#b4c8f4"),"power":0.85,"soft":Color("#7f90bc"),"soft_power":1.45,"fog":Color("#2a3a60"),"night":1.0,
+	{"turn":Vector3(-48,-40,0),"sun":Color("#b4c8f4"),"power":0.70,"soft":Color("#6f84bc"),"soft_power":2.35,"wet":1.0,"fog":Color("#2a3a60"),"night":1.0,
 		"sky":{"high_tone":Vector3(0.018,0.034,0.095),"low_tone":Vector3(0.075,0.115,0.235),"haze":Vector3(0.150,0.180,0.300),"glow":Vector3(0.25,0.32,0.50),"cloud_light":Vector3(0.20,0.25,0.38),"cloud_dark":Vector3(0.05,0.07,0.13),"disc":Vector3(1.6,1.7,1.9),"stars":1.0}}]
 var heaven := ShaderMaterial.new()
 var night := 0.0
@@ -96,7 +200,14 @@ func set_hour(hour: int) -> void:
 	air.fog_light_color = now.fog
 	for key in now.sky: heaven.set_shader_parameter(key,now.sky[key])
 	blocks.set_night(night)
+	for look in [blocks.solid_look,blocks.leaf_look]: look.set_shader_parameter("wet",now.wet)
+	blocks.glass_look.set_shader_parameter("low_sky",now.sky.haze*0.8)
+	blocks.glass_look.set_shader_parameter("high_sky",now.sky.high_tone*1.8)
+	blocks.glass_look.set_shader_parameter("sun_way",Basis.from_euler(now.turn*PI/180.0).z)
+	blocks.glass_look.set_shader_parameter("sun_tone",Vector3(now.sun.r,now.sun.g,now.sun.b)*(1.0-night*0.7))
+	air.glow_intensity = 0.55+0.35*night
 	_paint().set_shader_parameter("gloss",0.40-0.28*night)
+	_paint().set_shader_parameter("edge_light",Vector3(0.35,0.55,1.0)*night*0.75)
 
 var fight
 var blocks: Node3D
@@ -153,6 +264,12 @@ func _ready() -> void:
 	air.tonemap_mode = Environment.TONE_MAPPER_ACES
 	air.tonemap_exposure = 0.92
 	air.tonemap_white = 6.0
+	# Bright things glow: neon, fire, beams, lamps.
+	air.glow_enabled = true
+	air.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	air.glow_hdr_threshold = 0.92
+	air.glow_bloom = 0.03
+	air.glow_strength = 1.0
 	air.fog_enabled = true
 	air.fog_mode = Environment.FOG_MODE_DEPTH
 	air.fog_light_color = Color("#b4c4d0")
@@ -229,11 +346,12 @@ func _ready() -> void:
 	plate.size = Vector2(2,2)
 	var paint := ShaderMaterial.new()
 	paint.shader = Shader.new()
-	paint.shader.code = Arena.SPRITE
+	paint.shader.code = _sprites()
 	plate.material = paint
 	quads.transform_format = MultiMesh.TRANSFORM_3D
 	quads.use_colors = true
 	quads.use_custom_data = true
+	paint.render_priority = 2     # after the panes, or window frames would lie over the fire
 	quads.mesh = plate
 	quads.instance_count = SPRITES
 	sheet.resize(SPRITES*20)
@@ -263,6 +381,7 @@ func _field(mesh: MultiMesh) -> void:
 func set_lite(on: bool) -> void:
 	lite = on
 	sun.shadow_enabled = not on
+	air.glow_enabled = not on
 	msaa_3d = Viewport.MSAA_DISABLED if on else Viewport.MSAA_2X
 	blocks.solid_look.set_shader_parameter("fine",not on)
 
@@ -330,7 +449,7 @@ func show_fight(value) -> void:
 	chests.clear()
 	for node in shots: node.queue_free()
 	shots.clear()
-	bits.clear(); puffs.clear(); lines.clear()
+	bits.clear(); puffs.clear(); lines.clear(); waves.clear()
 	for man in fight.men: men.append(_figure(man))
 	for car in fight.cars:
 		var node := _mesh(Models.car(car.tone,false))
@@ -435,6 +554,19 @@ func _pose(made: Dictionary, man, delta: float, first: bool) -> void:
 	if charge:
 		legs = {"l":Vector2(0.35,0.55),"r":Vector2(-0.30,0.45)}
 		hips.y -= 0.08
+	# Who stands does so ready to go: one foot ahead, knees bent, breathing.
+	var calm_now := 0.0
+	if man.on_ground and man.stun<=0.0 and not charge and pace<1.6:
+		calm_now = 1.0-pace/1.6
+		var breath := sin(clock*2.1+man.id)*0.5+0.5
+		legs.l = (legs.l as Vector2).lerp(Vector2(0.50,0.52),calm_now)
+		legs.r = (legs.r as Vector2).lerp(Vector2(-0.16,0.42),calm_now)
+		hips.y -= (0.055+0.010*breath)*calm_now
+		hips_turn.x -= 0.05*calm_now
+		body_turn.x += (0.03+0.02*breath)*calm_now
+	made.splay = lerpf(made.get("splay",0.0),0.13*calm_now if man.on_ground else 0.05,1.0-exp(-delta*12.0))
+	p.thigh_l.rotation.z = -made.splay
+	p.thigh_r.rotation.z = made.splay
 	# Hands and weapon, in the space of the body.
 	var aim := Vector3(0,sin(man.pitch*0.65),-cos(man.pitch*0.65))
 	var right := Vector3(0.22,0.10+sin(t)*0.04*swing,-0.12)
@@ -534,6 +666,7 @@ func update_picture(delta: float, build_piece: int) -> void:
 	var close := clampf((2.3-smooth_eye.distance_to(fight.eyes(me)))/1.3,0.0,0.8)
 	# In a corner there is no room beside you, and your own head would hide the cross hair.
 	if me.car<0: close = maxf(close,clampf((0.40-(smooth_eye-fight.eyes(me)).dot(side))*4.0,0.0,0.65))
+	hidden_scarf = close>0.25
 	for part in men[0].parts.values():
 		if part is MeshInstance3D: part.set_instance_shader_parameter("fade",close)
 	_hand(first,me)
@@ -542,11 +675,14 @@ func update_picture(delta: float, build_piece: int) -> void:
 	zone_wall.position = Vector3(fight.zone_at.x,16.0,fight.zone_at.z)
 	zone_wall.scale = Vector3(fight.zone_r,34.0,fight.zone_r)
 	for man in fight.men: _energy_look(man,delta,first)
+	_scarf(delta,first)
 	if night>0.4: _night_glow()
+	_ground_marks(delta)
 	_effects(delta)
 	quads.visible_instance_count = used
 	quads.buffer = sheet
 	flash.light_energy = maxf(0.0,flash.light_energy-delta*22.0)
+	_finish(delta)
 	_keep_pace(delta)
 
 func _night_glow() -> void:
@@ -558,6 +694,99 @@ func _night_glow() -> void:
 		for s in [-0.66,0.66]:
 			if toward>0.0: sprite(GLOW,car.pos+turn*Vector3(s,0.64,-2.2),0.9,Color(1.0,0.93,0.75,0.75*toward))
 			else: sprite(GLOW,car.pos+turn*Vector3(s,0.66,2.2),0.45,Color(1.0,0.10,0.06,-0.6*toward))
+
+# Soft shadows under feet and cars, dust behind runners and wheels.
+func _ground_marks(delta: float) -> void:
+	for man in fight.men:
+		if not man.alive or man.car>=0 or not _near(man.pos,45.0): continue
+		var low: float = fight.world.floor_below(man.pos+Vector3(0,0.3,0))
+		var high: float = man.pos.y-low
+		if high<6.0: _quad(Vector3(man.pos.x,low+0.03,man.pos.z),Vector3(0.62,0,0),Vector3(0,0,-0.62),Color(0,0,0,0.60*(1.0-high/6.0)),Vector4(20,0,0,0))
+		if man.on_ground and man.speed_now>5.5 and dice.randf()<delta*9.0: puff(SMOKE,man.pos+Vector3(dice.randf_range(-0.2,0.2),0.08,dice.randf_range(-0.2,0.2)),Vector3(0,0.5,0),0.10,0.7,Color(0.62,0.60,0.56,0.22),0.5)
+	for car in fight.cars:
+		if not _near(car.pos,55.0): continue
+		var turn := Basis(Vector3.UP,car.yaw)
+		_quad(car.pos+Vector3(0,0.04,0),turn*Vector3(1.45,0,0),turn*Vector3(0,0,-2.9),Color(0,0,0,0.85),Vector4(20,0,0,0))
+		if car.alive and absf(car.speed)>9.0 and dice.randf()<delta*(6.0+absf(car.steer)*24.0): puff(SMOKE,car.pos+turn*Vector3(dice.randf_range(-0.7,0.7),0.15,2.0),Vector3(0,0.7,0),0.22,1.3,Color(0.66,0.64,0.60,0.30),0.8)
+
+# Your scarf: two rows of points that follow the neck and swing in the wind.
+var scarf := MeshInstance3D.new()
+var hidden_scarf := false
+var cloth: Array = [PackedVector3Array(),PackedVector3Array()]
+var cloth_before: Array = [PackedVector3Array(),PackedVector3Array()]
+func _scarf(delta: float, first: bool) -> void:
+	var me = fight.me
+	scarf.visible = men[0].node.visible and not first and me.alive and not hidden_scarf
+	if not scarf.visible:
+		cloth[0].clear()
+		return
+	if scarf.get_parent()==null:
+		scarf.mesh = ImmediateMesh.new()
+		var stuff := StandardMaterial3D.new()
+		stuff.albedo_color = Color("#d8432c")
+		stuff.cull_mode = BaseMaterial3D.CULL_DISABLED
+		stuff.roughness = 0.9
+		scarf.material_override = stuff
+		add_child(scarf)
+	var body: Node3D = men[0].parts.body
+	var base: Transform3D = body.global_transform
+	var draw: ImmediateMesh = scarf.mesh
+	draw.clear_surfaces()
+	var wind := Vector3(sin(clock*0.7)*1.4,0.4,cos(clock*0.5)*1.4)
+	for s in 2:
+		var hang := base*Vector3(-0.065 if s==0 else 0.075,0.565,0.10)
+		var row: PackedVector3Array = cloth[s]
+		var old: PackedVector3Array = cloth_before[s]
+		if row.is_empty() or row[0].distance_to(hang)>2.0:
+			row.clear()
+			for i in 8: row.append(hang+Vector3(0,-0.085*i,0)+base.basis.z*0.03*i)
+			old = row.duplicate()
+		for i in range(1,8):
+			var now := row[i]
+			var flow := (now-old[i])*0.90
+			old[i] = now
+			var flutter := (base.basis.x*sin(clock*7.0-i*1.1+s*2.0)+base.basis.z*(0.8+sin(clock*8.3-i*1.4+s*1.3)))*(1.3+0.25*Vector3(me.vel).length())
+			row[i] = now+flow.limit_length(0.5)+(Vector3(0,-5.5,0)+wind+flutter)*minf(delta,0.04)*minf(delta,0.04)*6.0
+		old[0] = row[0]
+		row[0] = hang
+		for round_by in 3:
+			for i in range(1,8):
+				var way := row[i]-row[i-1]
+				row[i] = row[i-1]+way.normalized()*0.085
+				# It stays behind the back.
+				var inside := base.affine_inverse()*row[i]
+				if absf(inside.x)<0.3 and inside.z<0.27 and inside.y>-0.75: row[i] = base*Vector3(inside.x,inside.y,0.27-0.13*float(i<2))
+		cloth[s] = row
+		cloth_before[s] = old
+		draw.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in 8:
+			var way := (row[mini(7,i+1)]-row[maxi(0,i-1)]).normalized()
+			var across := base.basis.x.normalized()*(0.030+0.0045*i)*(1.0 if i<7 else 0.35)
+			var normal := across.cross(way).normalized()
+			draw.surface_set_normal(normal)
+			draw.surface_add_vertex(row[i]-across)
+			draw.surface_set_normal(normal)
+			draw.surface_add_vertex(row[i]+across)
+		draw.surface_end()
+	# Wound round the neck.
+	draw.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 13:
+		var a := TAU*i/12.0
+		var out := base.basis*Vector3(cos(a),0.25,sin(a))
+		draw.surface_set_normal(out)
+		draw.surface_add_vertex(base*Vector3(cos(a)*0.125,0.505+0.012*sin(a*3.0),sin(a)*0.125))
+		draw.surface_set_normal(out)
+		draw.surface_add_vertex(base*Vector3(cos(a)*0.100,0.600,sin(a)*0.100))
+	draw.surface_end()
+
+# A crackling line between two points.
+func bolt(a: Vector3, b: Vector3, wild: float, wide: float, tone: Color) -> void:
+	var last := a
+	for i in range(1,6):
+		var next := a.lerp(b,i/5.0)
+		if i<5: next += Vector3(dice.randf_range(-1,1),dice.randf_range(-1,1),dice.randf_range(-1,1))*wild
+		beam_line(last,next,wide,tone,1.0)
+		last = next
 
 # Far figures and cars cast no shadow: nobody sees it, and it costs as much as the figure.
 var spare_wait := 0.0
@@ -650,6 +879,16 @@ func _energy_look(man, delta: float, first: bool) -> void:
 			var foot: Vector3 = man.pos+Vector3(cos(a)*0.42,t*1.3,sin(a)*0.42)
 			beam_line(foot,foot+Vector3(-cos(a)*0.12,0.85+0.4*sin(a),-sin(a)*0.12),0.20*(1.0-t),Color(tone,0.55*(1.0-t)*strong),1.0)
 		sprite(GLOW,body,1.55+0.12*sin(clock*21.0),Color(tone,0.30*strong))
+		# Flames that climb the body, lightning around it, stones that rise.
+		for i in 8:
+			var t := fmod(clock*2.3+i*0.125,1.0)
+			var a := i*2.4+floorf(clock*2.3+i*0.125)*2.1
+			sprite(FIRE,man.pos+Vector3(cos(a)*0.34*(1.0-t*0.5),0.42+t*1.7,sin(a)*0.34*(1.0-t*0.5)),0.42*(1.0-t*0.45),Color(tone,0.62*strong*(1.0-t)),Vector4(0,t*0.8,a,0))
+		if sin(clock*13.0+man.id)>0.45:
+			for i in 2:
+				var a := dice.randf()*TAU
+				bolt(body+Vector3(cos(a)*0.4,-0.8,sin(a)*0.4),body+Vector3(cos(a+0.9)*0.6,0.95,sin(a+0.9)*0.6),0.20,0.022,Color(tone.lightened(0.6),0.95))
+		if dice.randf()<delta*18.0: puff(SPARK,man.pos+Vector3(dice.randf_range(-0.8,0.8),0.1,dice.randf_range(-0.8,0.8)),Vector3(0,dice.randf_range(4,8),0),0.07,0.0,tone,0.6)
 		ring(man.pos+Vector3(0,0.06,0),0.8+0.5*fmod(clock*1.8,1.0),0.12,Color(tone,0.6*(1.0-fmod(clock*1.8,1.0))))
 		if man.charging and dice.randf()<delta*14.0 and man.on_ground: chip(man.pos+Vector3(dice.randf_range(-1,1),0.05,dice.randf_range(-1,1)),World.ROAD,0.07,Vector3(0,3.4,0))
 	if man.flying and dice.randf()<delta*30.0: puff(GLOW,man.pos+Vector3(0,0.1,0),Vector3.ZERO,0.3,-0.2,Color(tone,0.5),0.35)
@@ -663,6 +902,32 @@ func _energy_look(man, delta: float, first: bool) -> void:
 	sprite(GLOW,from,1.5*fat,Color(tone,0.8))
 	sprite(GLOW,man.beam_end,3.0*fat,Color(tone,0.75))
 	sprite(GLOW,man.beam_end,1.2*fat,Color(1,1,1,0.9))
+	# Two strands wind around it, rings run along it, lightning strikes out.
+	var along: Vector3 = man.beam_end-from
+	var length := along.length()
+	if length>1.0:
+		var way := along/length
+		var bx := way.cross(Vector3.UP if absf(way.y)<0.9 else Vector3.RIGHT).normalized()
+		var by := bx.cross(way)
+		var many := clampi(int(length*1.6),6,40)
+		for s in 2:
+			var last := from
+			for i in range(1,many+1):
+				var t := float(i)/many
+				var a := t*length*1.5-clock*26.0+s*PI
+				var next := from+along*t+(bx*cos(a)+by*sin(a))*0.62*fat*minf(1.0,t*6.0)
+				beam_line(last,next,0.055,Color(tone.lightened(0.45),0.9),1.0)
+				last = next
+		for i in 4:
+			var t := fmod(clock*2.6+i*0.25,1.0)
+			var r := (0.55+0.9*t)*fat
+			_quad(from+along*t,bx*r,by*r,Color(tone.lightened(0.3),0.8*(1.0-t)),Vector4(DISC,0.16,0.0,1.0))
+		for i in 2:
+			var t := dice.randf()
+			var a := dice.randf()*TAU
+			bolt(from+along*t,from+along*minf(1.0,t+0.12)+(bx*cos(a)+by*sin(a))*1.5,0.3,0.03,Color(tone.lightened(0.6),0.9))
+	sprite(FIRE,man.beam_end,2.0*fat,Color(tone,0.9),Vector4(0,0.15,clock*9.0,0))
+	if dice.randf()<delta*50.0: puff(SPARK,man.beam_end,Vector3(dice.randf_range(-9,9),dice.randf_range(1,10),dice.randf_range(-9,9)),0.13,0.0,tone.lightened(0.4),0.55)
 	flash.position = from.lerp(man.beam_end,0.5)
 	flash.light_color = tone
 	flash.light_energy = maxf(flash.light_energy,4.0)
@@ -678,6 +943,14 @@ func take(event: Dictionary) -> void:
 			if event.gun in [1,2,3,4] and _near(at,80.0):
 				puff(FIRE,at,Vector3.ZERO,0.20 if event.gun!=3 else 0.34,0.5,Color(1.0,0.75,0.35,1.0),0.06)
 				puff(GLOW,at,Vector3.ZERO,0.7,0.0,Color(1.0,0.7,0.3,0.7),0.06)
+				# A star of flame that differs with every shot, and a wisp of smoke.
+				var ahead := Fight.way_of(man.yaw,man.pitch)
+				var much := 0.75 if event.gun==3 else 0.42
+				lines.append({"a":at-ahead*0.05,"b":at+ahead*much*1.5,"left":0.05,"wide":0.09,"c":Color(1.0,0.80,0.42)})
+				for i in 3:
+					var a := dice.randf()*TAU
+					lines.append({"a":at,"b":at+ahead*much*0.35+(side*cos(a)+up*sin(a))*much*dice.randf_range(0.5,1.0),"left":0.05,"wide":0.05,"c":Color(1.0,0.72,0.35)})
+				if dice.randf()<0.6: puff(SMOKE,at+ahead*0.2,ahead*1.5+Vector3(0,0.7,0),0.07,0.7,Color(0.75,0.75,0.75,0.22),0.5)
 				if event.by==0:
 					flash.position = at
 					flash.light_color = Color(1.0,0.75,0.4)
@@ -691,7 +964,9 @@ func take(event: Dictionary) -> void:
 			if not _near(event.p,60.0): return
 			var tone := Color(TONES[event.what])
 			for i in 2: chip(event.p,event.what,0.05,Vector3(dice.randf_range(-2,2),dice.randf_range(0.5,3.0),dice.randf_range(-2,2)))
-			puff(SMOKE,event.p,Vector3(0,0.5,0),0.10,0.7,Color(tone.lerp(Color(0.6,0.6,0.6),0.5),0.45),0.4)
+			puff(SMOKE,event.p,Vector3(0,0.5,0),0.14,0.9,Color(tone.lerp(Color(0.6,0.6,0.6),0.5),0.5),0.5)
+			if _near(event.p,35.0):
+				for i in 3: puff(SPARK,event.p,Vector3(dice.randf_range(-4,4),dice.randf_range(0,5),dice.randf_range(-4,4)),0.05,0.0,Color(1.0,0.78,0.40),0.22)
 		"break":
 			var at := Vector3(event.cell)+Vector3.ONE*0.5
 			if not _near(at,75.0): return
@@ -716,15 +991,29 @@ func take(event: Dictionary) -> void:
 				puff(GLOW,event.p,Vector3.ZERO,r*0.8,3.0,Color(0.45,0.82,1.0,0.9),0.22)
 				puff(SMOKE,event.p,Vector3(0,0.6,0),0.4,1.6,Color(0.55,0.55,0.58,0.45),0.6)
 			else:
-				puff(GLOW,event.p,Vector3.ZERO,r*1.6,4.0,Color(1.0,0.75,0.4,1.0),0.16)
-				for i in 9:
-					var way := Vector3(dice.randf_range(-1,1),dice.randf_range(-0.2,1.2),dice.randf_range(-1,1))
-					puff(FIRE,event.p+way*r*0.25,way*r*1.1,r*0.30,1.6,Color(1.0,0.52,0.16,1.0),dice.randf_range(0.35,0.65))
-					puff(SMOKE,event.p+way*r*0.3,way*r*0.4+Vector3(0,1.4,0),r*0.35,1.3,Color(0.16,0.15,0.14,0.75),dice.randf_range(1.0,2.0))
+				# Order matters: smoke first, it lies behind the fire.
+				var near := _near(event.p,60.0)
+				for i in 10 if near else 5:
+					var way := Vector3(dice.randf_range(-1,1),dice.randf_range(0.0,1.3),dice.randf_range(-1,1))
+					puff(SMOKE,event.p+way*r*0.35,way*r*0.6+Vector3(0,2.2,0),r*0.38,1.5,Color(0.46,0.42,0.39,0.78),dice.randf_range(1.6,3.0))
+				# A wall of dust runs over the ground.
+				for i in 14 if near else 6:
+					var a := TAU*i/14.0+dice.randf()*0.4
+					puff(SMOKE,event.p+Vector3(cos(a),-0.2,sin(a))*r*0.4,Vector3(cos(a),0.06,sin(a))*r*3.4,r*0.16,2.0,Color(0.62,0.57,0.50,0.50),dice.randf_range(0.7,1.2))
+				for i in 14 if near else 7:
+					var way := Vector3(dice.randf_range(-1,1),dice.randf_range(-0.1,1.3),dice.randf_range(-1,1))
+					puff(FIRE,event.p+way*r*0.22,way*r*1.7,r*0.34,2.6,Color(1.0,0.46,0.10,1.0),dice.randf_range(0.40,0.95))
+				puff(FIRE,event.p,Vector3(0,2.0,0),r*0.75,2.8,Color(1.0,0.55,0.16,1.0),0.45)
+				puff(GLOW,event.p,Vector3.ZERO,r*2.4,5.0,Color(1.0,0.75,0.4,1.0),0.20)
+				for i in 16 if near else 6: puff(SPARK,event.p,Vector3(dice.randf_range(-15,15),dice.randf_range(3,17),dice.randf_range(-15,15)),0.16,0.0,Color(1.0,0.62,0.22),dice.randf_range(0.6,1.4))
+				if near:
+					for i in 12: chip(event.p+Vector3(0,0.4,0),[World.CONCRETE,World.ROAD,World.EARTH][i%3],dice.randf_range(0.10,0.30),Vector3(dice.randf_range(-9,9),dice.randf_range(5,14),dice.randf_range(-9,9)))
+			puff(DISC,event.p+Vector3(0,0.25,0),Vector3.ZERO,r*0.5,r*7.0,Color(1.0,0.86,0.62,0.85) if not energy else Color(0.55,0.88,1.0,0.8),0.32)
+			wave(event.p,0.14 if energy else 1.0)
 			for i in 6: puff(SPARK,event.p,Vector3(dice.randf_range(-9,9),dice.randf_range(0,10),dice.randf_range(-9,9)),0.12,0.0,Color(1.0,0.8,0.4) if not energy else Color(0.6,0.9,1.0),0.45)
 			flash.position = event.p+Vector3(0,0.8,0)
 			flash.light_color = Color(0.5,0.8,1.0) if energy else Color(1.0,0.65,0.3)
-			flash.light_energy = maxf(flash.light_energy,3.0 if energy else 8.0)
+			flash.light_energy = maxf(flash.light_energy,4.0 if energy else 11.0)
 			shake = maxf(shake,clampf((0.5 if energy else 1.3)-eye.position.distance_to(event.p)*0.025,0.0,1.2))
 		"hit":
 			if event.zone: return
@@ -732,6 +1021,11 @@ func take(event: Dictionary) -> void:
 		"blow":
 			puff(GLOW,event.p,Vector3.ZERO,1.0 if event.strong else 0.55,2.0,Color(1.0,0.92,0.7,0.9) if not event.guard else Color(0.4,0.8,1.0,0.9),0.14)
 			for i in 8 if event.strong else 4: puff(SPARK,event.p,Vector3(dice.randf_range(-7,7),dice.randf_range(-2,7),dice.randf_range(-7,7)),0.12,0.0,Color(1.0,0.9,0.6),0.25)
+			if event.strong:
+				wave(event.p,0.5)
+				for i in 6:
+					var a := dice.randf()*TAU
+					lines.append({"a":event.p+(side*cos(a)+up*sin(a))*0.35,"b":event.p+(side*cos(a)+up*sin(a))*dice.randf_range(0.9,1.8),"left":0.10,"wide":0.05,"c":Color(1.0,0.95,0.8)})
 			shake = maxf(shake,0.6 if event.strong else 0.3)
 		"crash":
 			if _near(event.p,80.0):
@@ -739,17 +1033,20 @@ func take(event: Dictionary) -> void:
 				shake = maxf(shake,0.35)
 		"power":
 			puff(GLOW,event.p+Vector3(0,1,0),Vector3.ZERO,3.0,5.0,Color(1.0,0.82,0.3,0.9),0.35)
+			for i in 3: puff(DISC,event.p+Vector3(0,0.1+i*0.7,0),Vector3.ZERO,0.4,11.0-i*2.5,Color(1.0,0.84,0.35,0.9),0.5)
+			for i in 14: puff(SMOKE,event.p,Vector3(cos(i*0.449),0.05,sin(i*0.449))*9.0,0.3,1.8,Color(0.66,0.62,0.55,0.45),0.9)
+			wave(event.p+Vector3(0,1,0),1.0)
 			for i in 14: chip(event.p+Vector3(dice.randf_range(-1,1),0.1,dice.randf_range(-1,1)),World.ROAD,0.12,Vector3(dice.randf_range(-3,3),dice.randf_range(3,8),dice.randf_range(-3,3)))
 			shake = 1.0
 		"down":
-			for i in 5: puff(SMOKE,event.p+Vector3(0,0.8,0),Vector3(dice.randf_range(-1,1),dice.randf_range(0,2),dice.randf_range(-1,1)),0.3,1.2,Color(0.2,0.2,0.22,0.6),0.8)
+			for i in 5: puff(SMOKE,event.p+Vector3(0,0.8,0),Vector3(dice.randf_range(-1,1),dice.randf_range(0,2),dice.randf_range(-1,1)),0.3,1.2,Color(0.50,0.50,0.54,0.45),0.8)
 
 func chip(at: Vector3, what: int, much: float, way: Vector3) -> void:
 	if bits.size()>=BITS: bits.pop_front()
 	bits.append({"p":at,"v":way,"s":much,"what":what,"shade":dice.randf_range(0.75,1.0),"left":1.1,"turn":Vector3.ZERO,"spin":Vector3(dice.randf_range(-9,9),dice.randf_range(-9,9),0)})
 
 func puff(kind: int, at: Vector3, way: Vector3, much: float, grow: float, tone: Color, time: float) -> void:
-	if puffs.size()>260: puffs.pop_front()
+	if puffs.size()>460: puffs.pop_front()
 	puffs.append({"kind":kind,"p":at,"v":way,"s":much,"grow":grow,"c":tone,"left":time,"all":time,"seed":dice.randf()})
 
 func _effects(delta: float) -> void:
@@ -762,16 +1059,21 @@ func _effects(delta: float) -> void:
 		f.p += f.v*delta
 		f.v *= exp(-delta*2.5)
 		f.s = maxf(0.01,f.s+f.grow*delta)
-		var part: float = f.left/f.all
-		if f.kind==SPARK:
-			f.v.y -= 12.0*delta
-			beam_line(f.p,f.p-f.v*0.05,f.s*0.4,Color(f.c,part),1.0)
-		elif f.kind==GLOW: sprite(GLOW,f.p,f.s,Color(f.c,f.c.a*part))
-		else: sprite(f.kind,f.p,f.s,Color(f.c,f.c.a*minf(1.0,part*1.6)),Vector4(0,1.0-part,f.seed,0))
+		if f.kind==SPARK: f.v.y -= 12.0*delta
+	# Smoke first, it lies behind fire and light.
+	for pass_by in 2:
+		for f in puffs:
+			if (f.kind==SMOKE)!=(pass_by==0): continue
+			var part: float = f.left/f.all
+			if f.kind==SPARK:
+				beam_line(f.p,f.p-f.v*0.05,f.s*0.4,Color(f.c,part),1.0)
+			elif f.kind==DISC: _quad(f.p,Vector3(f.s,0,0),Vector3(0,0,-f.s),Color(f.c,f.c.a*part*part),Vector4(DISC,0.30,0.05,1.0))
+			elif f.kind==GLOW: sprite(GLOW,f.p,f.s,Color(f.c,f.c.a*part))
+			else: sprite(f.kind,f.p,f.s,Color(f.c,f.c.a*minf(1.0,part*1.6)),Vector4(0,1.0-part,f.seed,0))
 	for i in range(lines.size()-1,-1,-1):
 		var line: Dictionary = lines[i]
 		line.left -= delta
-		beam_line(line.a,line.b,0.022,Color(1.0,0.86,0.55,clampf(line.left*9.0,0.0,0.6)),1.0)
+		beam_line(line.a,line.b,line.get("wide",0.030),Color(line.get("c",Color(1.0,0.86,0.55)),clampf(line.left*(24.0 if line.has("c") else 11.0),0.0,1.0)),1.0)
 		if line.left<=0.0: lines.remove_at(i)
 	while bits.size()>BITS: bits.pop_front()
 	var n := 0
@@ -827,6 +1129,9 @@ func _keep_pace(delta: float) -> void:
 	var pace := Engine.get_frames_per_second()
 	if OS.is_debug_build() and OS.has_feature("android"): print("City picture: %d per second, detail %.2f, simple %s, %s" % [pace,detail,lite,size])
 	if pace>0.0 and pace<38.0 and not Engine.is_editor_hint():
-		if detail>0.5: detail = maxf(0.5,detail-0.12)
+		# First a few pixels less, then no glow and no sun beams, then fewer pixels again, at last no shadows.
+		if detail>0.77: detail -= 0.12
+		elif air.glow_enabled: air.glow_enabled = false
+		elif detail>0.5: detail = maxf(0.5,detail-0.12)
 		elif not lite: set_lite(true)
 		scaling_3d_scale = detail

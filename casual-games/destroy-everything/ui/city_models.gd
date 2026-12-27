@@ -5,7 +5,8 @@ const DARK := Color("#535b65")
 const STEEL := Color("#7b8590")
 const SUIT := Color("#626d7a")
 const RUBBER := Color("#15171a")
-const PAINTS := ["#5b93cc","#b8503f","#5b8a5e","#b98640","#7a5f9c","#b9bdc2","#4b918c","#9c5670"]
+const TRIM := Color("#d9a441")
+const PAINTS := ["#3f7fd0","#c4422f","#5b8a5e","#b98640","#7a5f9c","#b9bdc2","#4b918c","#9c5670"]
 const CAR_PAINTS := ["#a92b26","#e0e2e4","#274a80","#d7a12a","#2c2f33","#4d7f5a"]
 static var store := {}
 
@@ -34,6 +35,8 @@ static func _draw_part(k: Kit, name: String, tone: Color, light: Color) -> void:
 			for s in [-1.0,1.0]:
 				k.box(Vector3(0.088*s,0.405,-0.115),Vector3(0.165,0.18,0.06),tone,Vector3(0.10,-0.16*s,0),0.022,1.08)
 				k.box(Vector3(0.075*s,0.275,-0.105),Vector3(0.115,0.06,0.05),tone.darkened(0.25),Vector3.ZERO,0.0)
+				k.box(Vector3(0.088*s,0.500,-0.128),Vector3(0.150,0.018,0.035),TRIM,Vector3(0.10,-0.16*s,0),0.0)
+				k.box(Vector3(0.165*s,0.36,0.0),Vector3(0.060,0.20,0.19),tone.darkened(0.30),Vector3(0,0,-0.12*s),0.016)
 				k.box(Vector3(0.155*s,0.495,0.0),Vector3(0.12,0.05,0.21),tone.darkened(0.15),Vector3(0,0,-0.24*s),0.016)
 				# Holsters and pouches on the belt, jets on the back.
 				k.box(Vector3(0.155*s,0.01,-0.02),Vector3(0.05,0.13,0.11),Color("#6a5638"),Vector3(0,0,0.10*s),0.0)
@@ -60,32 +63,36 @@ static func _draw_part(k: Kit, name: String, tone: Color, light: Color) -> void:
 			k.tube(Vector3(0.125,0.17,0.05),Vector3(0.135,0.36,0.08),0.0,0.004,STEEL,6)
 		"arm":
 			k.ball(Vector3(0,-0.01,0),Vector3(0.135,0.135,0.135),SUIT,Vector3.ZERO,10,6)
-			# Shoulder: two plates, one over the other.
-			k.box(Vector3(0,0.035,0),Vector3(0.165,0.085,0.19),tone,Vector3.ZERO,0.030,0.80)
-			k.box(Vector3(0,-0.035,0),Vector3(0.150,0.070,0.175),tone.darkened(0.22),Vector3.ZERO,0.022,1.06)
-			k.tube(Vector3(0,-0.05,0),Vector3(0,-0.27,0),0.052,0.044,SUIT,10)
+			# Shoulder: a round cap with a rim, one plate under it.
+			k.ball(Vector3(0,0.012,0),Vector3(0.205,0.170,0.225),tone,Vector3.ZERO,12,7)
+			k.tube(Vector3(0,-0.030,0),Vector3(0,-0.048,0),0.104,0.100,TRIM,14)
+			k.box(Vector3(0,-0.075,0),Vector3(0.135,0.060,0.150),tone.darkened(0.28),Vector3.ZERO,0.022,1.10)
+			k.tube(Vector3(0,-0.05,0),Vector3(0,-0.27,0),0.060,0.048,SUIT,10)
 			k.box(Vector3(0,-0.16,0),Vector3(0.105,0.10,0.11),tone.darkened(0.10),Vector3.ZERO,0.022)
 		"hand":
 			# Forearm; the hand sits at -0.31.
 			k.ball(Vector3.ZERO,Vector3(0.092,0.092,0.092),STEEL)
 			k.tube(Vector3(0,-0.02,0),Vector3(0,-0.25,0),0.040,0.036,SUIT,8)
-			k.box(Vector3(0,-0.135,0),Vector3(0.095,0.17,0.105),tone,Vector3.ZERO,0.024,0.84)
+			k.box(Vector3(0,-0.135,0),Vector3(0.112,0.18,0.122),tone,Vector3.ZERO,0.028,0.84)
+			k.box(Vector3(0,-0.13,-0.062),Vector3(0.040,0.13,0.018),TRIM,Vector3.ZERO,0.0)
 			k.box(Vector3(0,-0.225,0),Vector3(0.080,0.020,0.088),light,Vector3.ZERO,0.0)
 			k.box(Vector3(0,-0.285,-0.004),Vector3(0.078,0.080,0.088),SUIT,Vector3.ZERO,0.024)
 			for i in 3: k.box(Vector3(0,-0.315,-0.030+i*0.028),Vector3(0.070,0.045,0.024),RUBBER,Vector3.ZERO,0.0)
 		"thigh":
 			k.ball(Vector3.ZERO,Vector3(0.150,0.150,0.165),SUIT)
-			k.tube(Vector3(0,-0.02,0),Vector3(0,-0.42,0),0.078,0.056,SUIT,10)
-			k.box(Vector3(0,-0.19,-0.030),Vector3(0.132,0.23,0.115),tone,Vector3.ZERO,0.028,1.10)
-			k.box(Vector3(0,-0.30,0.0),Vector3(0.140,0.028,0.145),Color("#6a5638"),Vector3.ZERO,0.0)
+			k.tube(Vector3(0,-0.02,0),Vector3(0,-0.42,0),0.098,0.066,SUIT,12)
+			k.box(Vector3(0,-0.17,-0.040),Vector3(0.158,0.25,0.130),tone,Vector3.ZERO,0.034,1.14)
+			k.box(Vector3(0,-0.17,-0.108),Vector3(0.030,0.19,0.014),TRIM,Vector3.ZERO,0.0)
+			k.box(Vector3(0,-0.315,0.0),Vector3(0.156,0.028,0.160),Color("#6a5638"),Vector3.ZERO,0.0)
 		"shin":
 			# Lower leg; the sole lies at -0.48.
-			k.box(Vector3(0,0.0,-0.045),Vector3(0.112,0.115,0.075),tone.darkened(0.22),Vector3.ZERO,0.026)
-			k.tube(Vector3(0,0,0),Vector3(0,-0.38,0),0.056,0.048,SUIT,10)
-			k.box(Vector3(0,-0.20,-0.012),Vector3(0.122,0.27,0.130),tone,Vector3.ZERO,0.030,1.10)
-			k.box(Vector3(0,-0.20,-0.080),Vector3(0.036,0.18,0.012),light,Vector3.ZERO,0.0)
-			k.box(Vector3(0,-0.405,-0.035),Vector3(0.118,0.085,0.235),SUIT,Vector3.ZERO,0.030)
-			k.box(Vector3(0,-0.463,-0.038),Vector3(0.128,0.034,0.260),RUBBER,Vector3.ZERO,0.0)
+			k.box(Vector3(0,0.005,-0.052),Vector3(0.132,0.135,0.088),tone.darkened(0.22),Vector3.ZERO,0.026)
+			k.tube(Vector3(0,0,0),Vector3(0,-0.38,0),0.066,0.054,SUIT,10)
+			k.box(Vector3(0,-0.205,-0.004),Vector3(0.140,0.29,0.160),tone,Vector3.ZERO,0.036,1.16)
+			k.box(Vector3(0,-0.350,-0.004),Vector3(0.150,0.024,0.170),TRIM,Vector3.ZERO,0.0)
+			k.box(Vector3(0,-0.20,-0.092),Vector3(0.036,0.18,0.012),light,Vector3.ZERO,0.0)
+			k.box(Vector3(0,-0.405,-0.035),Vector3(0.140,0.095,0.265),SUIT,Vector3.ZERO,0.030)
+			k.box(Vector3(0,-0.463,-0.038),Vector3(0.152,0.034,0.290),RUBBER,Vector3.ZERO,0.0)
 
 # Origin at the grip, the muzzle points to -z.
 static func gun(kind: int) -> Mesh:
