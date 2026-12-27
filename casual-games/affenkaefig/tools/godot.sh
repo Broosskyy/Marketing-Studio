@@ -1,0 +1,8 @@
+#!/bin/sh
+# Baut die Godot-Version fuers Web nach dist-godot/. GODOT zeigt auf Godot 4.8, die Web-Vorlagen muessen installiert sein.
+cd "$(dirname "$0")/../godot" || exit 1; G=${GODOT:-godot}; mkdir -p ../dist-godot
+[ -d data/a ] || python3 ../tools/pack-geo.py
+[ "$1" = import ] && "$G" --headless --path . --import 2>&1 | grep -E "ERROR|error" | head -20
+"$G" --headless --path . --export-release Web ../dist-godot/index.html 2>&1 | grep -E "ERROR|WARNING|error" | head -30
+"$G" --headless --path . -s tools/luft.gd -- "$PWD/../dist-godot/luft.pck" 2>&1 | grep -E "ERROR|Luft"
+gzip -9 -c ../dist-godot/index.wasm > ../dist-godot/motor.pck; rm -f ../dist-godot/index.png; ls -la ../dist-godot | awk '{print $5,$9}' | grep -E "wasm|pck"

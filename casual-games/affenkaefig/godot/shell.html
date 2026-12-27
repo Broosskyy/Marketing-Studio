@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Affenkäfig Mendig</title>
+<meta name="claude:search" content="3D-Spiel mit der Godot-Engine im Browser: Als Affe durch das echte Mendig laufen, fahren und fliegen, gebaut aus amtlichen 3D-Gebäuden, Gelände und Luftbildern, mit Techno-Festival auf dem Flugplatz. Steuerung per Touch oder Tastatur und Maus.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#140c12;color:#f6efe4;font:600 17px/1.4 system-ui,sans-serif;touch-action:none}
+canvas{display:block;outline:none;position:fixed;inset:0;width:100%;height:100%}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 38%,#8a1218,#140c12 62%);transition:opacity .4s}
+#load b{font-size:clamp(34px,11vw,72px);line-height:1;letter-spacing:-.02em}#bar{width:min(320px,76vw);height:12px;border-radius:9px;background:#0006;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#ffb80a}</style>
+$GODOT_HEAD_INCLUDE</head><body><canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><b>AFFENKÄFIG</b><div id="bar"><i></i></div><span id="msg">Mendig wird geladen …</span></div>
+<script src="$GODOT_URL"></script><script>{
+// Die Engine liegt gepackt daneben: ein Drittel der Ladezeit
+const F=window.fetch.bind(window);window.fetch=(u,o)=>String(u?.url||u).endsWith('index.wasm')&&window.DecompressionStream?F('motor.pck').then(r=>{if(!r.ok)throw 0;return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}})}).catch(()=>F(u,o)):F(u,o);
+const conf=$GODOT_CONFIG,engine=new Engine(conf),bar=document.querySelector('#bar i'),msg=document.getElementById('msg'),box=document.getElementById('load');
+window.gameReady=()=>{box.style.opacity=0;setTimeout(()=>box.remove(),450)};
+const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e?.message||e)};
+const miss=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
+if(miss.length)fail(miss.join(', '));else engine.startGame({onProgress(a,t){if(t>0){bar.style.width=100*a/t+'%';msg.textContent=a<t?`Mendig wird geladen … ${Math.round(100*a/t)} %`:'Die Welt wird gebaut …'}}}).catch(fail);
+}</script></body></html>

@@ -1,0 +1,121 @@
+class_name Stadt extends Node3D
+# Baut Mendig rund um den Spieler: Boden, Strassen, Haeuser, Baeume, Laternen
+var meta: Dictionary
+var stufe := 1
+var teile := {} # Vector2i -> Kachel
+var haeuser := {}
+var rest: Array[Vector2i] = []
+var luft := false
+var boden := load("res://shaders/boden.gdshader") as Shader
+var weg := load("res://shaders/weg.gdshader") as Shader
+var haus := load("res://shaders/haus.gdshader") as Shader
+var platte := _platte(256, 64)
+var nah_mat := ShaderMaterial.new()
+var fern_mat := ShaderMaterial.new()
+var nah_netz: ArrayMesh
+var start: PackedInt32Array
+var gras := MultiMeshInstance3D.new()
+var plain: ShaderMaterial
+var lampe: Mesh
+var lampen_mat: Material
+var schein: Mesh
+var nacht := 0.0
+signal gebaut(k: Vector2i, spots: Array)
+signal weg_damit(k: Vector2i)
+
+static func _platte(g: float, n: int) -> PlaneMesh: var p := PlaneMesh.new(); p.size = Vector2(g, g); p.subdivide_width = n - 1; p.subdivide_depth = n - 1; return p
+func mat(s: Shader, k: Vector2i, t: Texture2D, order := 0) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = s; m.render_priority = order; m.set_shader_parameter("org", Vector3(k.x * 256, k.y * 256, 1 if t else 0)); if t: m.set_shader_parameter("luft", t)
+	return m
+func setup(models: Dictionary) -> void:
+	meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/town.json")); plain = mat(haus, Vector2i.ZERO, null); lampe = models.props.lamp.m.values()[0]
+	var fm := mat(boden, Vector2i.ZERO, null, -2); fm.set_shader_parameter("weit", 1.0); var pm := _platte(1024, 32)
+	for i in range(0, int(Geo.W), 1024):
+		for j in range(0, int(Geo.H), 1024):
+			var m := MeshInstance3D.new(); m.mesh = pm; m.material_override = fm; m.position = Vector3(Geo.X0 + i + 512, 0, Geo.Z0 + j + 512); m.custom_aabb = AABB(Vector3(-512, -80, -512), Vector3(1024, 480, 1024)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	_baeume(); _gras()
+	var q := PlaneMesh.new(); q.size = Vector2(15, 15); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/schein.gdshader"); q.material = sm; q.subdivide_width = 3; q.subdivide_depth = 3; schein = q
+	for k: String in meta: if meta[k].has("h"): rest.append(_key(k))
+static func _key(s: String) -> Vector2i: var a := s.split("_"); return Vector2i(int(a[0]), int(a[1]))
+static func name_of(k: Vector2i) -> String: return "%d_%d" % [k.x, k.y]
+
+func _baeume() -> void:
+	var b := Geo.file("baeume"); var nc := 29 * 32; start = PackedInt32Array([0]); var s := 0
+	for i in nc: s += b.decode_u32(i * 4); start.append(s)
+	var rows := b.decode_u32(nc * 4 + 4); var o := nc * 4 + 8; var l := rows * 512 * 4; var t := [ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o, o + l))), ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o + l, o + l * 2)))]
+	for q: Array in [[nah_mat, "baum_nah", "zweig"], [fern_mat, "baum_fern", "baumbild"]]:
+		var im := Image.new(); im.load_png_from_buffer(Geo.file(q[2])); im.generate_mipmaps(); q[0].shader = load("res://shaders/%s.gdshader" % q[1]); q[0].set_shader_parameter("dat", t[0]); q[0].set_shader_parameter("dat2", t[1]); q[0].set_shader_parameter("bild", ImageTexture.create_from_image(im))
+	nah_netz = _krone(44 if stufe else 30); var x := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
+	for d: Vector2 in [Vector2(1, 0), Vector2(0, 1)]: for c: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1)]: P.append(Vector3(d.x * c.x * 0.5, c.y, d.y * c.x * 0.5)); U.append(Vector2((c.x + 1) / 2, c.y)); N.append(Vector3.UP)
+	a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_NORMAL] = N; x.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var st := 1 if stufe else 2; fern_mat.set_shader_parameter("schritt", st)
+	for i in 29:
+		for j in range(0, 32, 4):
+			var u := start[i * 32 + j]; var n := (start[i * 32 + j + 4] - u) / st
+			if n: _wald(self, x, fern_mat, u, n, AABB(Vector3(Geo.X0 + i * 256, -80, Geo.Z0 + j * 256), Vector3(256, 480, 1024)), false)
+func _wald(on: Node, m: Mesh, ma: Material, u: int, n: int, box: AABB, cast: bool) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = n; mm.custom_aabb = box; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = ma; o.custom_aabb = box; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; on.add_child(o); o.set_instance_shader_parameter("start", u); return o
+func _krone(n: int) -> ArrayMesh: # Stamm und Blattkarten auf einer Kronenkugel
+	var P := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var K := PackedVector2Array()
+	for i in 5:
+		var A := Vector3(cos(i / 5.0 * TAU), 0, sin(i / 5.0 * TAU)); var B := Vector3(cos((i + 1) / 5.0 * TAU), 0, sin((i + 1) / 5.0 * TAU)); var up := Vector3(0, 0.62, 0)
+		for v: Array in [[A, 0], [B, 1], [B, 0], [A, 0], [A, 1], [B, 1]]: P.append(v[0] * (0.03 if v[1] else 0.075) + up * v[1]); N.append((v[0] + Vector3(0, 0.2, 0)).normalized()); U.append(Vector2(0.25, 0.5)); K.append(Vector2.ONE)
+	for i in n:
+		var t := (i + 0.5) / n; var a := i * 2.39996; var y := 1 - 2 * t; var r := sqrt(1 - y * y) * (0.5 + (i * 7 % 5) * 0.12); var c := Vector3(cos(a) * r, 0.63 + y * (0.24 + (i * 5 % 4) * 0.035), sin(a) * r); var nr := Vector3(c.x, (c.y - 0.5) * 1.9, c.z).normalized(); var rt := nr.cross(Vector3(sin(i * 7), cos(i * 3), sin(i * 5)).normalized()).normalized(); var u2 := rt.cross(nr); var S := 0.4 + (i * 11 % 7) * 0.05
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]: P.append(c + (rt * q.x + u2 * q.y) * S * Vector3(1, 0.42, 1)); N.append(nr); U.append(Vector2((q.x + 1) / 4, (q.y + 1) / 2)); K.append(Vector2.ZERO)
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = K; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+func _gras() -> void:
+	var P := PackedVector3Array()
+	for i in 5: var a := i * 1.37; var c := cos(a); var s := sin(a); var l := 0.05 + i * 0.035; P.append_array([Vector3(c * -0.014 + s * l, 0, s * -0.014 + c * l), Vector3(s * l * 2.3, 0.13 + (i % 3) * 0.055, c * l * 2.3), Vector3(c * 0.014 + s * l, 0, s * 0.014 + c * l)])
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = [0, 11000, 20000][stufe]; gras.multimesh = mm; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/gras.gdshader"); gras.material_override = ma; gras.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gras.custom_aabb = AABB(Vector3(-9e3, -99, -9e3), Vector3(18e3, 999, 18e3)); add_child(gras)
+
+func haus_da(k: Vector2i) -> void:
+	if haeuser.has(k): return
+	var m := MeshInstance3D.new(); m.mesh = load(Geo.kachel(k, "haus")); m.material_override = plain; m.position = Vector3(k.x * 256, 0, k.y * 256); m.visibility_range_end = [2200.0, 3600.0, 6000.0][stufe]; add_child(m); haeuser[k] = m; rest.erase(k)
+func baue(k: Vector2i) -> void:
+	var g := Node3D.new(); add_child(g); var e: Dictionary = meta.get(name_of(k), {l = [], s = []}); var t := {g = g, tex = null, wald = null, nacht = []}; teile[k] = t; var c := Vector3(k.x * 256, 0, k.y * 256)
+	if k.x * 256 < Geo.X0 or k.y * 256 < Geo.Z0 or k.x * 256 >= Geo.X0 + Geo.W or k.y * 256 >= Geo.Z0 + Geo.H: return
+	var da := luft or Geo.kachel(k, "").contains("/t/"); t.fehlt = not da
+	if da and e.has("h"): haus_da(k)
+	var b := MeshInstance3D.new(); b.mesh = platte; b.position = c + Vector3(128, 0, 128); b.custom_aabb = AABB(Vector3(-128, -80, -128), Vector3(256, 480, 256)); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(b); t.boden = b
+	if da and e.has("r"): var r := MeshInstance3D.new(); r.mesh = load(Geo.kachel(k, "weg")); r.position = c; r.custom_aabb = AABB(Vector3(-20, -80, -20), Vector3(296, 480, 296)); r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(r); t.weg = r
+	if e.l.size():
+		t.nacht.append(_lampen(g, e.l))
+	bild(k); gebaut.emit(k, e.s)
+func _lampen(g: Node3D, L: Array) -> Node3D: # Eintrag: Lichtpunkt; der Mast steht 1,1 m daneben zum Strassenrand
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = lampe; mm.instance_count = L.size(); var li := []; var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.mesh = schein; sm.instance_count = L.size()
+	for i in L.size():
+		var x: float = L[i][0]; var z: float = L[i][1]; var a: float = L[i][2] if L[i].size() > 2 else 0.0; var d := Vector3(cos(a), 0, -sin(a)); var m := Vector3(x, 0, z) - d * 1.1; m.y = Geo.ground(m.x, m.z); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), m)); li.append([m + d * 1.1 + Vector3(0, 5.48, 0), Color(1, 0.64, 0.33), 0.0]); sm.set_instance_transform(i, Transform3D(Basis(), Vector3(x + d.x * 0.7, m.y, z + d.z * 0.7)))
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = lampen_mat; g.add_child(o); var n := Node3D.new(); g.add_child(n); var s := MultiMeshInstance3D.new(); s.multimesh = sm; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.extra_cull_margin = 40; n.add_child(s); n.add_child(Bau.birnen(li, 1.1)); n.visible = nacht > 0.05; return n
+func bild(k: Vector2i) -> void: # Luftbild der Kachel, sobald es da ist
+	var t: Dictionary = teile[k]; var f := "res://data/a/%s.bin" % name_of(k); var tx: Texture2D = null
+	if luft and FileAccess.file_exists(f):
+		var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes(f)); if stufe < 2 and im.get_width() > 512: im.shrink_x2()
+		im.convert(Image.FORMAT_RGB8); im.generate_mipmaps(); tx = ImageTexture.create_from_image(im)
+	t.tex = tx; t.boden.material_override = mat(boden, k, tx, -1); if t.has("weg"): for i: int in t.weg.mesh.get_surface_count(): t.weg.set_surface_override_material(i, mat(weg, k, tx, 0 if t.weg.mesh.surface_get_name(i) == "geh" else 1))
+	if tx and haeuser.has(k): haeuser[k].material_override = mat(haus, k, tx)
+
+func nachgeladen() -> void: # zweites Paket ist da: Luecken neu bauen
+	luft = true
+	for k: Vector2i in teile.keys(): if teile[k].get("fehlt", false): teile[k].g.queue_free(); teile.erase(k); weg_damit.emit(k)
+func update(p: Vector3, max := 1) -> int:
+	var rad: int = [1, 2, 3][stufe]; var c := Vector2i(floori(p.x / 256), floori(p.z / 256)); var want := []; RenderingServer.global_shader_parameter_set("g_pl", Vector4(p.x, 0, p.z, (rad + 0.1) * 256))
+	for i in range(-rad - 1, rad + 2):
+		for j in range(-rad - 1, rad + 2):
+			var k := c + Vector2i(i, j); var d := Vector2((k.x + 0.5) * 256 - p.x, (k.y + 0.5) * 256 - p.z).length(); if d < (rad + 0.75) * 256 and not teile.has(k): want.append([d, k])
+	for k: Vector2i in teile.keys(): if Vector2((k.x + 0.5) * 256 - p.x, (k.y + 0.5) * 256 - p.z).length() > (rad + 1.3) * 256: teile[k].g.queue_free(); teile.erase(k); weg_damit.emit(k); if haeuser.has(k): haeuser[k].material_override = plain
+	want.sort_custom(func(a, b): return a[0] < b[0]); var did := 0
+	for w: Array in want:
+		if did >= max:
+			break
+		else: baue(w[1]); did += 1
+	if did == 0 and luft: for k: Vector2i in teile: if teile[k].tex == null and teile[k].has("boden") and not teile[k].has("leer"): teile[k].leer = true; bild(k); did += 1; if did >= max: break
+	if did == 0 and luft and rest.size(): # ferne Haeuser nach und nach, naechste zuerst
+		var b := rest[0]; for k in rest: if (k - c).length_squared() < (b - c).length_squared(): b = k
+		haus_da(b)
+	var nt := 1 if stufe else 0; RenderingServer.global_shader_parameter_set("g_pt", Vector4((c.x + 0.5) * 256, (nt + 0.5) * 256, (c.y + 0.5) * 256, 0))
+	for k: Vector2i in teile:
+		var t: Dictionary = teile[k]; var nah := maxi(absi(k.x - c.x), absi(k.y - c.y)) <= nt; var i := k.x + 21; var j := k.y + 27
+		if nah and not t.wald and i >= 0 and j >= 0 and i < 29 and j < 32: var u := start[i * 32 + j]; var n := start[i * 32 + j + 1] - u; t.wald = _wald(t.g, nah_netz, nah_mat, u, n, AABB(Vector3(k.x * 256 - 6, -80, k.y * 256 - 6), Vector3(268, 480, 268)), true) if n else Node3D.new()
+		if t.wald: t.wald.visible = nah
+		for q: Node3D in t.nacht: q.visible = nacht > 0.05
+	return want.size() - did

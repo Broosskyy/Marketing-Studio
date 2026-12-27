@@ -1,0 +1,4 @@
+.godot/
+data/a/
+data/*.bin
+tests/*.uid

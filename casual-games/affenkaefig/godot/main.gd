@@ -1,0 +1,273 @@
+extends Node3D
+# Affenkaefig Mendig: offene Welt. Laedt die Stadt in Schritten und steuert Figur, Autos, Verkehr und Kamera.
+const TANZ := 4
+var stufe := 1
+var probe := {}
+var stadt := Stadt.new(); var himmel: Himmel; var fest: Festival; var ui: Oberflaeche; var ton := Ton.new(); var cam := Camera3D.new(); var affe: Affe; var kopf := SpotLight3D.new(); var saeule: MeshInstance3D; var splitter := Splitter.new()
+var bereit := false; var spielt := false
+var me := {x = 0.0, y = 0.0, z = 0.0, vx = 0.0, vy = 0.0, vz = 0.0, a = 0.0, ph = 0.0, emote = -1}
+var auto: Auto; var autos: Array[Auto] = []; var verkehr: Array[Auto] = []; var polizei: Array[Auto] = []; var leute: Array[Dictionary] = []; var spots := {}
+var blick := Vector2(0, 0.28); var ruhe := 9.0; var alarm := 0.0; var gefasst := 0.0; var beat := 0.0; var nah: Auto; var takt := 0.0; var strasse := 0.0; var karteT := 0.0; var pfadT := 0.0; var stoss := 0.0; var beben := 0.0; var gleiten := 0.0
+var ziel = null; var pfad := PackedVector2Array(); var auge := Vector3.INF; var kd := 6.0; var hoch := 0.0
+var bananen := 0; var gesamt := 0; var fruechte: Array[Dictionary] = []; var stand := ConfigFile.new(); var look := "classic"; var fps := 60.0; var fpsT := 0.0; var skala := 1.0
+
+func _ready() -> void:
+	randomize(); var q := ""
+	if OS.has_feature("web"): q = str(JavaScriptBridge.eval("location.search.slice(1)"))
+	else: for s in OS.get_cmdline_user_args(): q += s + "&"
+	for s in q.split("&", false): var p := s.split("="); probe[p[0]] = p[1] if p.size() > 1 else "1"
+	if probe.has("bild"): RenderingServer.render_loop_enabled = false # Pruefbild ohne Grafikkarte: nur die letzten Bilder zeichnen (braucht --fixed-fps)
+	stand.load("user://stand.cfg"); look = stand.get_value("s", "look", "classic"); bananen = stand.get_value("s", "bananen", 0)
+	var handy := DisplayServer.is_touchscreen_available(); stufe = int(probe.get("q", stand.get_value("s", "stufe", 1 if handy else 2)))
+	_schatten(); add_child(ton); ui = Oberflaeche.new(); ui.spiel = self; var ebene := CanvasLayer.new(); add_child(ebene); ebene.add_child(ui); ui.lade(0.02, "Höhen von Mendig …")
+	cam.fov = 58; cam.near = 0.25; cam.far = 9000; add_child(cam); await _pause(); Bau.load_all(); Bau.stoff("ding"); Geo.load_height(); ui.lade(0.25, "13.535 Häuser …"); await _pause(); Geo.load_houses(); ui.lade(0.45, "Straßennetz …"); await _pause(); Geo.load_roads(); ui.lade(0.6, "145.804 Bäume …"); await _pause()
+	himmel = Himmel.new(stufe); add_child(himmel); stadt.stufe = stufe; stadt.lampen_mat = Bau.stoff("ding"); add_child(stadt); stadt.setup(Bau.D); stadt.gebaut.connect(func(k: Vector2i, s: Array) -> void: var l: Array[Dictionary] = []; for e: Array in s: l.append({x = e[0], z = e[1], a = e[2], r = e[3], c = null, weg = false}); spots[k] = l); stadt.weg_damit.connect(func(k: Vector2i) -> void: spots.erase(k))
+	fest = Festival.new(stufe); add_child(fest); for i in 4: var b := Bau.strahl(Bau.ROT if i % 2 else Bau.GELB); b.scale = Vector3(5, 9, 5); b.position = Vector3(-30 + i * 20, 0, -34); add_child(b); fest.fern.append(b)
+	add_child(splitter); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
+	ui.lade(0.75, "Rathaus und Umgebung …"); await _pause(); start(); while stadt.update(_p3(), 1) > 0: ui.lade(minf(0.98, ui.stand + 0.02), "Mendig entsteht …"); await _pause()
+	bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
+	else: _luft_da("res://../luft.pck")
+	if probe.has("probe"): _probe()
+func _pause() -> void: await get_tree().process_frame; await get_tree().process_frame
+func _schatten() -> void:
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][stufe], true); var v := get_viewport(); v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]; v.positional_shadow_atlas_size = 0; v.scaling_3d_scale = [0.7, 0.85, 1.0][stufe]; skala = v.scaling_3d_scale
+func _luftbilder() -> void: # Luftbilder kommen erst nach dem Start, damit das Spiel schnell losgeht
+	var h := HTTPRequest.new(); add_child(h); h.download_file = "/tmp/luft.pck"
+	h.request_completed.connect(_luft_fertig); h.request(str(JavaScriptBridge.eval("new URL('luft.pck',location.href).href")))
+func _luft_fertig(r: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
+	if r == 0 and code == 200: _luft_da("/tmp/luft.pck")
+	else: push_warning("Luftbilder fehlen: %d %d" % [r, code])
+func _luft_da(f: String) -> void: if not OS.has_feature("web") or ProjectSettings.load_resource_pack(f): stadt.nachgeladen()
+func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); var p := _p(); stand.set_value("s", "ort", [p.x, p.y]); stand.save("user://stand.cfg")
+func _figur() -> void:
+	if affe:
+		affe.queue_free()
+	affe = Affe.new(look, true); affe.scale = Vector3.ONE * 0.82; add_child(affe)
+func neuer_look(id: String) -> void: look = id; _figur(); sichern()
+func _schilder() -> void:
+	var eisen := StandardMaterial3D.new(); eisen.albedo_color = Color(0.35, 0.37, 0.4); eisen.metallic = 0.6; eisen.roughness = 0.4
+	for id: String in ["rathaus", "dome", "brau", "keller", "wand", "cyriakus", "abtei"]:
+		var o := Geo.ort(id); var q := Geo.P[Geo.near(o.x, o.y, true)]; var a := atan2(o.x - q.x, o.y - q.y); var p := Geo.push(q.x + sin(a) * 6.5, q.y + cos(a) * 6.5, 1.2); var g := Node3D.new(); var s := Bau.schild(Geo.ORTE[id][0], 3.6, Color("#5c0c12") if id != "brau" else Color("#20262e")); s.position.y = 2.7; g.add_child(s)
+		for x: float in [-1.6, 1.6]: var c := CylinderMesh.new(); c.top_radius = 0.05; c.bottom_radius = 0.05; c.height = 3.2; var m := MeshInstance3D.new(); m.mesh = c; m.position = Vector3(x, 1.6, -0.08); m.material_override = eisen; g.add_child(m)
+		g.position = Vector3(p.x, Geo.ground(p.x, p.y), p.y); g.rotation.y = a + PI; add_child(g)
+func start() -> void:
+	var q := Geo.near(-2187, -1012, true); var p := Geo.P[q]; var d := Geo.dir_of(q); var o = stand.get_value("s", "ort", 0)
+	if o is Array and not probe.has("probe"): hin(o[0], o[1])
+	else: hin(p.x + 3, p.y, d); neu("kombi", p.x + sin(d) * 9, p.y + cos(d) * 9, d)
+	neu("plane", -300, -146, 1.306); neu("sport", 14, 74, 1.5); neu("van", -14, 74, -1.5)
+func neu(t: String, x: float, z: float, a: float) -> Auto: var c := Auto.new(t); c.place(x, z, a); c.keep = true; add_child(c); autos.append(c); return c
+func hin(x: float, z: float, a := 0.0) -> void:
+	auto = null; me.merge({x = x, y = 0.0, z = z, vx = 0.0, vz = 0.0, vy = 0.0, a = a}, true); blick.x = a; auge = Vector3.INF; _raus(0.6); if Geo.solid(me.x, me.z, 1) or Geo.water(me.x, me.z): var n := Geo.P[Geo.near(x, z, true)]; me.x = n.x; me.z = n.y
+func reise(id: String) -> void:
+	var o := Geo.ort(id)
+	if id == "fest":
+		hin(0, 70, PI)
+	else: var q := Geo.near(o.x, o.y, true); var p := Geo.P[q]; hin(p.x, p.y, atan2(o.x - p.x, o.y - p.y))
+	stadt.update(_p3(), 4); setz_ziel(null)
+func _p() -> Vector2: return auto.pos() if auto else Vector2(me.x, me.z)
+func _p3() -> Vector3: return Vector3(auto.x, auto.y, auto.z) if auto else Vector3(me.x, me.y, me.z)
+func stosse(x: float, z: float, r: float, y := 0.0) -> Vector3:
+	var p := Geo.push(x, z, r, y)
+	if y < 12 and absf(x) < 80 and absf(z) < 80:
+		for s: Array in Festival.FEST: var d := Vector2(p.x - s[0], p.y - s[1]); var l := maxf(d.length(), 0.01); if l < s[2] + r: Geo.n = d / l; p = Vector3(s[0] + Geo.n.x * (s[2] + r), s[1] + Geo.n.y * (s[2] + r), maxf(p.z, s[2] + r - l))
+	return p
+func _raus(r: float) -> void:
+	for i in 4: var p := stosse(me.x, me.z, r, me.y); me.x = p.x; me.z = p.y; if p.z < 0.02: break
+func alle() -> Array[Auto]: var l: Array[Auto] = []; l.append_array(autos); l.append_array(verkehr); l.append_array(polizei); return l
+func melde(v: float) -> void: var w := ceili(alarm); alarm = minf(3, alarm + v); if ceili(alarm) > w: ui.toast("Security-Alarm Stufe %d" % ceili(alarm)); ton.fx("tick")
+func krach(x: float, z: float, s: float) -> void: splitter.los(Vector3(x, Geo.ground(x, z) + 0.6, z), mini(26, 6 + int(s)), 3 + s * 0.2, [Color("#8b9097"), Color("#1d1a20"), Bau.GELB]); ton.fx("smash"); beben = minf(1, beben + s * 0.03); if OS.has_feature("web"): Input.vibrate_handheld(30)
+func setz_ziel(p) -> void: ziel = p; pfad = PackedVector2Array(); pfadT = 0; saeule.visible = p != null; if p != null: saeule.position = Vector3(p.x, Geo.ground(p.x, p.y), p.y)
+func benutzen() -> void:
+	if auto: _aussteigen()
+	elif nah: _einsteigen(nah)
+func _einsteigen(c: Auto) -> void:
+	auto = c; c.k = 0; c.keep = true; if c.spot: c.spot.weg = true
+	me.emote = -1; ui.toast(c.t.n + (" · Gas geben, dann hochziehen" if c.fly else ""))
+	if polizei.has(c): polizei.erase(c); autos.append(c); melde(1)
+	if verkehr.has(c): verkehr.erase(c); autos.append(c); melde(0.5)
+func _aussteigen() -> void:
+	var c := auto; auto = null; var s: float = c.t.w / 2 + 0.9; me.x = c.x + cos(c.a) * s; me.z = c.z - sin(c.a) * s; me.y = c.y; me.vy = 0; me.vx = 0; me.vz = 0; me.a = c.a; c.on = false; if c.y < 1: _raus(0.6)
+	else: c.v *= 0.5; c.fall = true
+func springen() -> void: if not auto and me.y < 0.05: me.vy = 8.6; me.y = 0.06; me.emote = -1; ton.fx("jump")
+func feuer() -> void:
+	if auto:
+		ton.fx("horn")
+	else: me.emote = (me.emote + 1) % TANZ
+func drehen(d: Vector2) -> void: blick.x -= d.x * 0.0058; blick.y = clampf(blick.y + d.y * 0.004, -0.15, 1.1); ruhe = 0
+
+func _process(dt: float) -> void:
+	if not bereit: return
+	dt = minf(dt, 0.05); beat = ton.schlag(dt); RenderingServer.global_shader_parameter_set("beat", fposmod(beat, 4096)); var inp := ui.eingabe() if spielt else Vector2.ZERO; ruhe += dt; stoss -= dt
+	if probe.has("gas"): inp.y = -1
+	if auto: _fahren(dt, inp)
+	else: _laufen(dt, inp)
+	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x + sin(blick.x) * 17, p.z + cos(blick.x) * 17)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt); _leben(dt, Vector2(p.x, p.z), p.y); _wracks(dt); _fruechte(dt, Vector2(p.x, p.z)); ton.ort(fern, auto)
+	nah = null
+	if not auto: var bd := 3.6; for c in alle(): var d := c.pos().distance_to(_p()); if d < bd and c.k <= 0: bd = d; nah = c
+	if ziel != null:
+		var d := (ziel as Vector2).distance_to(_p()); saeule.set_instance_shader_parameter("k", clampf((d - 9) / 25, 0, 1)); pfadT -= dt; if d < 12: setz_ziel(null); ui.toast("Ziel erreicht"); ton.fx("beat")
+		elif pfadT <= 0: pfadT = 1.6; pfad = Geo.route(_p(), ziel) if d > 60 and p.y < 5 else PackedVector2Array()
+	strasse -= dt; if strasse <= 0: strasse = 1; var s := Geo.street(p.x, p.z); ui.strasse(s if s else "Festivalgelände" if fern < 170 else "")
+	karteT -= dt; if karteT <= 0: karteT = 0.05; ui.mini.queue_redraw()
+	ui.zeige(); _kamera(dt); himmel.setze(dt, cam.position); _leistung(dt)
+	if stufe and probe.is_empty(): takt += dt; if takt > 20: takt = 0; sichern()
+func _leistung(dt: float) -> void: # Aufloesung faellt, wenn das Geraet nicht mitkommt
+	fps += (1 / maxf(dt, 0.001) - fps) * 0.03; fpsT += dt
+	if fpsT > 3 and not probe.has("probe"): fpsT = 0; var lo := 0.5; var hi: float = [0.7, 0.85, 1.0][stufe]; var n := clampf(skala + (-0.08 if fps < 34 else 0.05 if fps > 54 else 0.0), lo, hi); if absf(n - skala) > 0.01: skala = n; get_viewport().scaling_3d_scale = n
+func _fahren(dt: float, i: Vector2) -> void:
+	var c := auto; var hit := c.drive(-i.y, i.x, ui.bremse, -i.y, dt, stosse); if hit > 7 and stoss <= 0: stoss = 0.3; krach(c.x, c.z, hit); if hit > 15: melde(0.15)
+	for o in alle():
+		if o == c or c.y > 2: continue
+		var d := o.pos() - c.pos(); var l := d.length(); var R: float = (c.t.len + o.t.len) * 0.3
+		if l < R and l > 0.01:
+			var n := d / l; var ov := Vector2(o.kx, o.kz) if o.k > 0 else Vector2(o.vx, o.vz); var v := maxf(0, (Vector2(c.vx, c.vz) - ov).dot(n)); o.x += n.x * (R - l); o.z += n.y * (R - l)
+			if v > 2:
+				o.k = 2.6; o.kx = n.x * v * 0.95 + c.vx * 0.15; o.kz = n.y * v * 0.95 + c.vz * 0.15; o.ks = randf_range(-4, 4); c.vx -= n.x * v * 0.45; c.vz -= n.y * v * 0.45; c.v = c.vx * sin(c.a) + c.vz * cos(c.a)
+				if v > 5 and stoss <= 0: stoss = 0.3; krach(c.x + n.x * 2, c.z + n.y * 2, v); if verkehr.has(o) or polizei.has(o): melde(0.3)
+	if c.y < 0.3 and Geo.water(c.x, c.z): krach(c.x, c.z, 20); var q := Geo.near(c.x, c.z, true); c.place(Geo.P[q].x, Geo.P[q].y, Geo.dir_of(q)); ui.toast("Platsch! Zurück auf die Straße")
+	me.x = c.x; me.y = c.y; me.z = c.z; me.a = c.a; if ruhe > 0.9: blick.x += angle_difference(blick.x, c.a) * minf(1, dt * 3.2); blick.y += (0.24 - blick.y) * minf(1, dt * 2)
+	affe.visible = c.art in ["trecker", "plane"]; if affe.visible: affe.sit(); var b := -0.35 if c.fly else -0.7; affe.position = Vector3(c.x + sin(c.a) * b, c.gy + (0.95 if c.fly else 1.0), c.z + cos(c.a) * b); affe.rotation = Vector3(0, c.a, c.tilt * 0.6)
+	kopf.light_energy = 0.0 if c.fly else 7 * minf(1, himmel.nacht); var f := Vector3(sin(c.a), 0, cos(c.a)); kopf.position = Vector3(c.x, c.gy + 1.1, c.z) + f * 1.6; var zp := kopf.position + f * 12; zp.y = Geo.ground(zp.x, zp.z) + 0.2; kopf.look_at(zp)
+func _laufen(dt: float, i: Vector2) -> void:
+	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var wx := (s * -i.y - c * i.x) * 8.4; var wz := (c * -i.y + s * i.x) * 8.4; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
+	if me.y > 0: me.vy = maxf(me.vy - 22 * dt, -9) if me.y > 6 else me.vy - 24 * dt; me.y = maxf(0, me.y + me.vy * dt)
+	_raus(0.55); if Geo.solid(me.x, me.z, me.y): var n := Geo.P[Geo.near(me.x, me.z)]; me.x = n.x; me.z = n.y
+	if me.y < 0.2 and Geo.water(me.x, me.z): me.x -= me.vx * dt * 1.05; me.z -= me.vz * dt * 1.05
+	for o in alle(): var d := _p() - o.pos(); var l := maxf(d.length(), 0.01); if l < 1.75 and me.y < 1.4: me.x = o.x + d.x / l * 1.75; me.z = o.z + d.y / l * 1.75
+	var v := Vector2(me.vx, me.vz).length(); if v > 0.5: me.a += angle_difference(me.a, atan2(me.vx, me.vz)) * minf(1, dt * 12)
+	me.ph += dt * v * 1.75
+	if me.y > 0.05: affe.air()
+	elif v > 0.6: me.emote = -1; affe.run(me.ph, minf(1, v / 7))
+	elif me.emote >= 0: affe.dance(beat, me.emote)
+	else: affe.run(0, 0); affe.sk.position.y = pow(1 - fposmod(beat, 1), 2.2) * 0.03
+	affe.position = Vector3(me.x, Geo.alt(me.x, me.z, me.y), me.z); affe.rotation = Vector3(0, me.a, 0); if ruhe > 2.2 and v > 3: var d := angle_difference(blick.x, me.a); if absf(d) < 2.4: blick.x += d * dt * 0.7
+func _kamera(dt: float) -> void:
+	beben = maxf(0, beben - dt * 1.8); var gr := get_viewport().get_visible_rect().size; var hk := gr.x / gr.y < 0.8; var sp := absf(auto.v) if auto else 0.0; var dist := ((12.0 if auto.fly else 7.4) + sp * 0.05 if auto else 5.4) * (1.22 if hk else 1.0); var p := _p3(); var soll := Vector3(p.x, (auto.gy + 1.5) if auto else Geo.alt(p.x, p.z, p.y) + 1.7, p.z)
+	if auge == Vector3.INF: auge = soll
+	auge = auge.lerp(soll, minf(1, dt * 16)); if auge.distance_to(soll) > 30: auge = soll
+	var dd := 0.0; var lift := 0.0
+	for up: float in [0.0, 0.3, 0.55]:
+		var w := minf(1.1, blick.y + up); var c := cos(w); var s := sin(w); var f := dist
+		for i in range(1, 9): var q := dist * i / 8; var X := auge.x - sin(blick.x) * c * (q + 0.4); var Z := auge.z - cos(blick.x) * c * (q + 0.4); if Geo.solid(X, Z, auge.y + s * q - Geo.ground(X, Z)): f = dist * (i - 1) / 8; break
+		if f > dd + 0.5: dd = f; lift = up
+		if dd > dist * 0.7: break
+	dd = maxf(2.9, dd); hoch += (lift - hoch) * minf(1, dt * 6); kd += (dd - kd) * minf(1, dt * (20 if dd < kd else 4)); var w := minf(1.1, blick.y + hoch); var cx := -sin(blick.x) * cos(w); var cz := -cos(blick.x) * cos(w); var k := auge + Vector3(cx, sin(w), cz) * kd; k.x += randf_range(-0.2, 0.2) * beben; k.z += randf_range(-0.2, 0.2) * beben; k.y = maxf(k.y, Geo.ground(k.x, k.z) + 0.45); cam.position = k; var fw := 3 * (1 - hoch); cam.look_at(Vector3(auge.x + sin(blick.x) * fw, auge.y + 0.25 - (blick.y - 0.28) * 1.2, auge.z + cos(blick.x) * fw))
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov += ((66.0 if hk else 56.0) + sp * 0.28 - cam.fov) * minf(1, dt * 4)
+func _wracks(dt: float) -> void:
+	for o in alle():
+		if o.k > 0:
+			o.k -= dt
+			o.x += o.kx * dt
+			o.z += o.kz * dt
+			o.a += o.ks * dt
+			var f := exp(-dt * 1.7)
+			o.kx *= f
+			o.kz *= f
+			o.ks *= f
+			var p := stosse(o.x, o.z, 1.2)
+			if p.z > 0:
+				o.x = p.x
+				o.z = p.y
+				o.kx *= -0.3
+				o.kz *= -0.3
+		elif o.fall:
+			o.y = maxf(0, o.y - 14 * dt)
+			if o.y == 0:
+				o.fall = false
+				krach(o.x, o.z, 24)
+		else: continue
+		o.v = 0; o.vx = 0; o.vz = 0; o.sync(0)
+var lt := 0.0
+func _leben(dt: float, P: Vector2, py: float) -> void: # Parkende Autos, Verkehr, Fussgaenger, Security
+	lt -= dt
+	if lt <= 0:
+		lt = 0.4; var neue := 0
+		for k: Vector2i in spots:
+			for s: Dictionary in spots[k]:
+				if neue < 2 and s.c == null and not s.weg and autos.size() < 26 and Vector2(s.x, s.z).distance_to(P) < 130: neue += 1; var c := Auto.new("kombi" if s.r < 0.6 else "van" if s.r < 0.78 else "sport" if s.r < 0.92 else "trecker", fposmod(s.r * 7.3, 1)); c.place(s.x, s.z, s.a); c.spot = s; s.c = c; add_child(c); autos.append(c)
+		for c: Auto in autos.duplicate():
+			var d := c.pos().distance_to(P)
+			if c == auto or c.keep and d < 4000:
+				c.visible = d < 420
+			elif d > 170:
+				autos.erase(c)
+				if c.spot:
+					c.spot.c = null
+				c.queue_free()
+		if verkehr.size() < [5, 9, 12][stufe]: var n := Geo.ring(P, 110, 330); var e := Geo.edge(n, 1, 4) if n >= 0 else Vector2i(-1, 0); if e.x >= 0: var c := Auto.new(["kombi", "kombi", "kombi", "sport", "van", "trecker"].pick_random()); c.von = n; c.zu = e.x; c.lane = e.y; var a := Geo.P[n]; var b := Geo.P[e.x]; c.place(a.x, a.y, atan2(b.x - a.x, b.y - a.y)); add_child(c); verkehr.append(c)
+		for c: Auto in verkehr.duplicate(): if c.pos().distance_to(P) > 400: verkehr.erase(c); c.queue_free()
+		if leute.size() < [4, 9, 14][stufe]: var n := Geo.ring(P, 25, 110); var e := Geo.edge(n, 2, 9) if n >= 0 else Vector2i(-1, 0); if e.x >= 0: var o := Affe.new(["classic", "shades", "bucket", "tactic", "circus", "storm", "white", "cyber"].pick_random()); o.scale = Vector3.ONE * randf_range(0.7, 0.85); add_child(o); leute.append({o = o, x = Geo.P[n].x, z = Geo.P[n].y, y = 0.0, von = n, zu = e.x, s = 1 if randf() < 0.5 else -1, ph = randf() * 6, v = randf_range(1.4, 2.4), fly = 0.0, vy = 0.0, fx = 0.0, fz = 0.0, tanz = randf() < 0.15})
+		for p: Dictionary in leute.duplicate(): if Vector2(p.x, p.z).distance_to(P) > 150: p.o.queue_free(); leute.erase(p)
+		var want := ceili(alarm); if polizei.size() < want: var n := Geo.ring(P, 90, 200); if n >= 0: var c := Auto.new("patrol"); c.place(Geo.P[n].x, Geo.P[n].y, 0); add_child(c); polizei.append(c)
+		if want == 0: _ruhe()
+	for c in verkehr:
+		if c.k > 0: continue
+		var a := Geo.P[c.von]; var b := Geo.P[c.zu]; var d := (b - a).normalized(); var q := b + Vector2(-d.y, d.x) * 1.55; var w := angle_difference(c.a, atan2(q.x - c.x, q.y - c.z)); var mx := 5.0 if absf(w) > 0.4 else 17.0 if c.lane < 2 else 11.0; var si := sin(c.a); var co := cos(c.a)
+		var hind := func(x: float, z: float) -> float: var ax := x - c.x; var az := z - c.z; var f := ax * si + az * co; return maxf(0, (f - 5) * 2) if f > 0 and f < 9 and absf(ax * co - az * si) < 1.7 else 99.0
+		if py < 3: mx = minf(mx, hind.call(P.x, P.y))
+		for o in alle(): if o != c and absf(o.x - c.x) < 10: mx = minf(mx, hind.call(o.x, o.z))
+		for o in leute: if absf(o.x - c.x) < 10: mx = minf(mx, hind.call(o.x, o.z))
+		c.v += (mx - c.v) * minf(1, dt * 2.5); c.steer = -w; c.a += clampf(w * 4, -2.4, 2.4) * dt * minf(1, c.v / 3); c.vx = sin(c.a) * c.v; c.vz = cos(c.a) * c.v; c.x += c.vx * dt; c.z += c.vz * dt; c.sync(dt)
+		if q.distance_to(c.pos()) < 3.4 or (q - c.pos()).dot(d) < 0:
+			var e := Geo.edge(c.zu, 0, 4, c.von)
+			if e.x < 0:
+				e = Geo.edge(c.zu, 0, 9)
+			c.von = c.zu; c.zu = e.x; c.lane = e.y
+	for p in leute:
+		var o: Affe = p.o
+		if p.fly > 0:
+			p.fly -= dt
+			p.vy -= 20 * dt
+			p.y = maxf(0, p.y + p.vy * dt)
+			p.x += p.fx * dt
+			p.z += p.fz * dt
+			if p.y == 0:
+				p.fx *= 0.9
+				p.fz *= 0.9
+			o.rotation.x = o.rotation.x - dt * 9 if p.y > 0 and p.fly > 0 else 0.0; o.position = Vector3(p.x, Geo.ground(p.x, p.z) + p.y, p.z); continue
+		var d := Vector2(p.x, p.z).distance_to(P); var c := auto
+		if c and absf(c.v) > 5 and c.y < 2:
+			if d < 2: p.fly = 2.4; p.vy = 7.0; p.fx = c.vx * 0.55; p.fz = c.vz * 0.55; splitter.los(Vector3(p.x, Geo.ground(p.x, p.z) + 1, p.z), 14, 5, [Bau.GELB, Bau.WEISS, Bau.ROT]); ton.fx("hurt"); melde(0.5); continue
+			var f: float = (p.x - c.x) * sin(c.a) + (p.z - c.z) * cos(c.a); var s: float = (p.x - c.x) * cos(c.a) - (p.z - c.z) * sin(c.a); if f > 0 and f < c.v * 0.9 and absf(s) < 2.6: var g := 8 * dt * (1 if s >= 0 else -1); p.x += cos(c.a) * g; p.z -= sin(c.a) * g; o.air(); o.position = Vector3(p.x, Geo.ground(p.x, p.z) + 0.3, p.z); continue
+		if p.tanz or d < 7 and me.emote >= 0 and not auto: o.dance(beat, 0 if p.tanz else me.emote); o.position = Vector3(p.x, Geo.ground(p.x, p.z), p.z); continue
+		var a := Geo.P[p.von]; var b := Geo.P[p.zu]; var r := (b - a).normalized(); var q: Vector2 = b + Vector2(-r.y, r.x) * 4 * p.s; var w := atan2(q.x - p.x, q.y - p.z); var n := stosse(p.x + sin(w) * p.v * dt, p.z + cos(w) * p.v * dt, 0.5); p.x = n.x; p.z = n.y; p.ph += dt * p.v * 2.4; o.run(p.ph, 0.45); o.position = Vector3(p.x, Geo.ground(p.x, p.z), p.z); o.rotation.y = w; if q.distance_to(Vector2(p.x, p.z)) < 1.5: var e := Geo.edge(p.zu, 0, 9); p.von = p.zu; p.zu = e.x
+	var dicht := false # Security verfolgt ueber das Strassennetz und stellt den Spieler, wenn er steht
+	for c in polizei:
+		if c.k > 0: continue
+		var d := c.pos().distance_to(P); var q := P; if d < 80: dicht = true
+		if d > 35:
+			c.rt -= dt
+			if c.rt <= 0:
+				c.rt = randf_range(1.2, 2.2)
+				c.pfad = Geo.route(c.pos(), P)
+				c.pi = 1
+			while c.pi < c.pfad.size() - 1 and c.pfad[c.pi].distance_to(c.pos()) < 9: c.pi += 1
+			if c.pi < c.pfad.size(): q = c.pfad[c.pi]
+		var e := angle_difference(c.a, atan2(q.x - c.x, q.y - c.z)); var weit := d > 5.5; c.drive((0.4 if absf(e) > 1.2 else 0.0 if c.v > (27 if d > 35 else 20) else 1.0) if weit else -0.6, clampf(-e * 2, -1, 1), false, 0, dt, stosse)
+		if absf(c.v) < 1 and weit: c.stuck += dt; if c.stuck > 2: var n := Geo.P[Geo.near(c.x, c.z, true)]; c.place(n.x, n.y, atan2(P.x - n.x, P.y - n.y)); c.stuck = 0
+		if d < 6 and (not auto or absf(auto.v) < 4) and py < 1: gefasst += dt
+	if not dicht: alarm = maxf(0, alarm - dt * 0.055); gefasst = 0
+	else: gefasst = maxf(0, gefasst - dt * 0.4)
+	if gefasst > 1.5: gefasst = 0; alarm = 0; _ruhe(); var f := mini(50, bananen / 10); bananen -= f; ui.toast("Erwischt! %d Bananen Strafe" % f); ton.fx("hurt"); var n := Geo.P[Geo.near(-2187, -1012, true)]; hin(n.x + 2, n.y)
+func _ruhe() -> void:
+	for c in polizei:
+		c.queue_free()
+	polizei.clear()
+func _fruechte(dt: float, P: Vector2) -> void: # Bananen am Strassenrand
+	if fruechte.size() < 14: var n := Geo.ring(P, 20, 160); var e := Geo.edge(n, 1, 9) if n >= 0 else Vector2i(-1, 0); if e.x >= 0: var q := Geo.P[n].lerp(Geo.P[e.x], randf()); var m := Bau.netz(Bau.D.props.banana.m.values()[0], "ding", false); m.position = Vector3(q.x, Geo.ground(q.x, q.y) + 1.1, q.y); m.scale = Vector3.ONE * 1.5; add_child(m); fruechte.append({m = m, p = q})
+	for f: Dictionary in fruechte.duplicate():
+		f.m.rotation.y += dt * 2.5; var d := (f.p as Vector2).distance_to(P); if d < (2.6 if auto else 1.7) and _p3().y < 2: bananen += 1; gesamt += 1; ton.fx("coin"); splitter.los(f.m.position, 5, 3, [Bau.GELB]); f.m.queue_free(); fruechte.erase(f)
+		elif d > 200: f.m.queue_free(); fruechte.erase(f)
+func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
+	ui.los(); himmel.uhr = float(probe.get("uhr", 60)); var x := float(probe.get("x", me.x)); var z := float(probe.get("z", me.z)); var a := float(probe.get("a", me.a)); hin(x, z, a); var t := str(probe.probe)
+	if t == "test": add_child(load("res://tests/spieltest.gd").new()); return
+	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if t == "plane": c.y = float(probe.get("y", 60)); c.v = 30
+	if probe.has("p"): blick.y = float(probe.p)
+	if probe.has("tanz"): me.emote = int(probe.tanz)
+	while stadt.update(_p3(), 3) > 0: pass
+	for i in int(probe.get("warte", 40)): await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+	for i in 5: await get_tree().process_frame
+	if probe.has("bild"): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(probe.bild); get_tree().quit()
+	print("LUFT ", stadt.luft)
+	print("PROBE ", JSON.stringify({fps = Engine.get_frames_per_second(), rufe = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), dreiecke = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), skript_ms = Performance.get_monitor(Performance.TIME_PROCESS) * 1000, autos = autos.size(), verkehr = verkehr.size(), leute = leute.size()}))

@@ -227,6 +227,7 @@ const bases = {}, baseOf = key => bases[key] ||= (() => {
   const fur = []; for (let i = 0; i < d.idx.length; i += 3) if ([0, 1, 2].some(k => d.kind[d.idx[i + k] * 3] < 0.45)) fur.push(d.idx[i], d.idx[i + 1], d.idx[i + 2]);
   return { ...d, si, sw, fur };
 })();
+export const baseKind = m => baseOf(m ? "mini" : "ape").kind, baseFur = m => baseOf(m ? "mini" : "ape").fur;
 export const SHELLS = { n: 14 };
 const apeMats = {};
 const glowU = () => ({ uGold: { value: 0 } });
