@@ -5534,6 +5534,21 @@ func _check_tower_3d(game) -> void:
 	lift.position = view_size*0.5+Vector2(0,80)
 	v._field_input(lift)
 	check(v.tower_3d.stand.y<before_drag.y-20.0 and v.selected==-1,"3D towers: a drag moves the view and builds nothing")
+	# The picture behind the whole screen: a finger still means the same place.
+	v.tower_3d.frame = Rect2(-8,-70,416,900)
+	v.tower_3d.size = Vector2i(416,900)
+	v.tower_3d.push(Vector2.ZERO)
+	v.tower_3d.show_run(v,0.0)
+	var off: Array = []
+	for i in range(v.run.towers.size()):
+		var finger: Vector2 = v.tower_3d.spot(v.run.towers[i].p,22.0,view_size)
+		if v.tower_3d.ground(finger,view_size,22.0).distance_to(v.run.towers[i].p)>2.0: off.append(i)
+	check(off.is_empty(),"3D towers: on the whole screen a finger hits the same place %s" % [off])
+	v._set_wide(true)
+	check(v.fills_screen() and v.wide_picture.visible and v.wide_picture.texture!=null and v.hud_label.has_theme_constant_override("outline_size"),"3D towers: the board fills the screen during a round")
+	v._set_wide(false)
+	check(not v.wide_picture.visible and v.wide_picture.texture==null and not v.hud_label.has_theme_constant_override("outline_size"),"3D towers: everything is back after it")
+	v.tower_3d.frame = Rect2()
 	game._toggle_view_3d(false)
 	v.tap_world(Vector2(-900,-900))
 	v.view_scale = 1.0

@@ -1230,4 +1230,10 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - **Explosionen:** Bodenring, Lichtstreifen und herabregnende Glut. Das Leuchten am Bildrand ist im Vollbild ein weicher Verlauf.
 - **Schwache Geräte:** Die Bildschärfe sinkt schrittweise bis 60 %. Im Sparmodus entfallen Wolken, Pfützen, Kratzer, Schatten und Schwebeteilchen.
 - **Einstellungen:** Der Schalter für die Kamera erscheint nur, wenn 3D an ist. Vorher schob er "Spielstand mitnehmen" nach unten; dadurch schlug die Geräteprüfung auf vier Geräten fehl.
-- **Nicht geprüft:** Tempo und Wärme auf einem echten Handy. Tower Defense hat die neue Optik, füllt aber noch nicht den ganzen Bildschirm.
+- **Nicht geprüft:** Tempo und Wärme auf einem echten Handy.
+
+## Paket 116: Tower Defense randlos
+
+- In Tower Defense mit der Kamera auf dem Spielfeld füllt das Bild während der Runde den ganzen Bildschirm. Anzeigen und Knöpfe liegen darüber, oben und unten ist das Bild abgedunkelt.
+- Tippen und Ziehen rechnen den Finger auf das große Bild um. Im Querformat steht die Kamera tiefer, damit der Kern über den Knöpfen liegt.
+- Auswahl der Karten, Ansicht von oben und 2D bleiben unverändert.

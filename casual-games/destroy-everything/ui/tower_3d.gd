@@ -85,7 +85,7 @@ func _build(floors: Array) -> void:
 		_put(PROPS[region][own.randi()%12],prop,own.randf_range(20,28),stage,own.randf()*TAU)
 	for tower in run.towers: board.append({"type":-1,"level":0,"base":null,"head":null,"kick":0.0,"grow":1.0,"cd":0.0})
 	fitted = Vector2i.ZERO
-	stand = run.core_position()+Vector2(0,-260)
+	stand = run.core_position()+Vector2(0,-260 if not frame.has_area() else -190 if size.x<=size.y else -40)
 	push(Vector2.ZERO)
 	stand_shown = stand
 
@@ -113,14 +113,14 @@ func _camera(view, delta: float) -> void:
 
 # Moves the low camera and keeps it over the board.
 func push(way: Vector2) -> void:
-	stand = (stand+way).clamp(Vector2(170,430),Vector2(Td.FIELD.x-170,Td.FIELD.y-120))
+	stand = (stand+way).clamp(Vector2(170,430),Vector2(Td.FIELD.x-170,Td.FIELD.y-(120 if not frame.has_area() else 20 if size.x<=size.y else -60)))
 
 func _camera_low(view, delta: float) -> void:
 	fitted = Vector2i.ZERO
 	stand_shown = stand_shown.lerp(stand,1.0-exp(-delta*18.0)) if delta>0.0 else stand
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	var tall_picture := size.x<=size.y
-	eye.fov = 58.0 if tall_picture else 46.0
+	eye.fov = (66.0 if frame.has_area() else 58.0) if tall_picture else 46.0
 	eye.near = 5.0
 	eye.far = 140.0
 	var back := 15.5 if tall_picture else 14.0
@@ -187,7 +187,8 @@ func _camera_above(view) -> void:
 
 # The point of the board under a finger (field coordinates).
 func ground(at: Vector2, field: Vector2, height: float = 0.0) -> Vector2:
-	var pixel := at/field.max(Vector2.ONE)*Vector2(size)
+	var whole := frame if frame.has_area() else Rect2(Vector2.ZERO,field)
+	var pixel := (at-whole.position)/whole.size.max(Vector2.ONE)*Vector2(size)
 	var from := eye.project_ray_origin(pixel)
 	var way := eye.project_ray_normal(pixel)
 	var hit := from+way*((height*U-from.y)/minf(way.y,-0.05))
