@@ -155,6 +155,8 @@ var focus_set := false
 var span := 640.0
 # Behind the mech: the camera stands low, looks to the horizon and turns with the player.
 var chase := false
+# Where the picture lies, in units of the field. Empty: exactly on the field. Bigger: behind the whole screen.
+var frame := Rect2()
 # How high marks on the ground lie: above painted roads.
 var lift := 0.0
 var speed_kick := 0.0
@@ -715,7 +717,7 @@ func event(e: Dictionary, blast: Color) -> void:
 # Draws one picture and puts it into the field: sharp on phones with many pixels, never more than is needed there.
 func paint_field(view, delta: float) -> void:
 	var field: Control = view.field
-	var wanted: Vector2 = field.size*view.get_viewport_transform().get_scale().x*(0.62 if lite else 1.0)
+	var wanted: Vector2 = (frame.size if frame.has_area() else field.size)*view.get_viewport_transform().get_scale().x*(0.62 if lite else 1.0)
 	wanted *= minf(1.0,1500.0/maxf(1.0,maxf(wanted.x,wanted.y)))
 	var pixels := Vector2i(wanted.max(Vector2(2,2)))
 	if size!=pixels:
@@ -723,7 +725,8 @@ func paint_field(view, delta: float) -> void:
 	show_run(view,delta)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	look_once()
-	field.draw_texture_rect(get_texture(),Rect2(Vector2.ZERO,field.size),false)
+	if not frame.has_area():
+		field.draw_texture_rect(get_texture(),Rect2(Vector2.ZERO,field.size),false)
 
 func show_run(view, delta: float) -> void:
 	run = view.run
@@ -760,7 +763,7 @@ func _camera_behind(view, delta: float) -> void:
 	var r: float = run.radius*U
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	speed_kick = lerpf(speed_kick,0.0 if calm else 1.0 if run.dash_time>0 else 0.35 if run.overdrive_left>0.0 else 0.0,1.0-exp(-delta*(14.0 if run.dash_time>0 else 5.0)))
-	eye.fov = (66.0 if size.x<=size.y else 52.0)+12.0*speed_kick
+	eye.fov = (74.0 if size.y>size.x*1.6 else 66.0 if size.x<=size.y else 52.0)+12.0*speed_kick
 	eye.near = 1.4
 	ahead = Vector2.UP.rotated(view.look_angle)
 	var target := at3(run.pos)
@@ -771,10 +774,18 @@ func _camera_behind(view, delta: float) -> void:
 	# Never far behind the wall: there the camera comes closer and rises.
 	var edge: Vector2 = run.map_size*U
 	var place := Vector2(focus.x,focus.z)-ahead*back
-	var held := place.clamp(Vector2(-2.2,-2.2),edge+Vector2(2.2,2.2))
+	var share := 1.0
+	for axis in 2:
+		var room: float = Vector2(focus.x,focus.z)[axis]+2.2 if ahead[axis]>0.0 else edge[axis]+2.2-Vector2(focus.x,focus.z)[axis]
+		share = minf(share,room/maxf(0.01,absf(ahead[axis])*back))
+	share = clampf(share,0.3,1.0)
+	# Straight along the line of sight, so the mech stays in the middle.
+	var held := Vector2(focus.x,focus.z)-ahead*back*share
 	tall += place.distance_to(held)*0.55
 	eye.position = Vector3(held.x,tall,held.y)
-	var goal := focus+Vector3(ahead.x,0,ahead.y)*(3.2+r*3.0)+Vector3(0,r*1.5+0.4,0)
+	# On a wide screen the buttons cover the bottom: look closer to the mech, so that it stands higher.
+	var far := (1.0 if size.x<=size.y else 0.35)*share
+	var goal := focus+Vector3(ahead.x,0,ahead.y)*(3.2+r*3.0)*far+Vector3(0,(r*1.5+0.4)*maxf(far,0.4),0)
 	eye.look_at(goal)
 	if not calm:
 		var beat: float = float(player.get("step",0.0)) if not player.is_empty() else 0.0
@@ -799,7 +810,7 @@ func shows(at: Vector2, extent: float) -> bool:
 # How large a length of the rules looks at a place, in units of the field.
 func measure(at: Vector2, length: float, field: Vector2) -> float:
 	var depth := (at3(at,20.0)-eye.position).dot(-eye.global_basis.z)
-	return length*U/maxf(0.5,depth)*field.y*0.5/tan(deg_to_rad(eye.fov*0.5))
+	return length*U/maxf(0.5,depth)*(frame.size.y if frame.has_area() else field.y)*0.5/tan(deg_to_rad(eye.fov*0.5))
 
 func _camera(view, delta: float) -> void:
 	if chase:
@@ -834,10 +845,11 @@ func _camera(view, delta: float) -> void:
 # Where a point of the rules is in the picture (in the units of the field).
 func spot(at: Vector2, height: float, field: Vector2) -> Vector2:
 	var place := at3(at,height)
+	var whole := frame if frame.has_area() else Rect2(Vector2.ZERO,field)
 	if chase and eye.is_position_behind(place):
 		# Behind the camera: below the picture, on the side where it is.
-		return Vector2(field.x*0.5+signf((place-eye.position).dot(side))*field.x*0.8,field.y*1.5)
-	return eye.unproject_position(place)/Vector2(size)*field
+		return whole.position+whole.size*Vector2(0.5+signf((place-eye.position).dot(side))*0.8,1.5)
+	return whole.position+eye.unproject_position(place)/Vector2(size)*whole.size
 
 # The part of the ground that can be seen.
 func seen() -> Rect2:

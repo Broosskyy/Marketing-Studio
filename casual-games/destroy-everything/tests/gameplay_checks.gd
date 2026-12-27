@@ -5593,6 +5593,30 @@ func _check_behind(game) -> void:
 		var up: Vector2 = v._minimap_point(v.run.map_size*0.5+on*200.0,Vector2.ZERO)
 		if up.y>=0.0 or absf(up.x)>4.0: wrong.append([i,"map",up])
 	check(wrong.is_empty(),"behind the mech: forward is ahead, right is right, nothing behind you is shown %s" % [wrong.slice(0,3)])
+	# In every corner, with every line of sight and both shapes of the screen the mech stays in the middle.
+	var lost: Array = []
+	for shape in [Vector2i(400,860),Vector2i(840,390)]:
+		v.arena_3d.size = shape
+		for corner in [Vector2(40,40),Vector2(v.run.map_size.x-40,40),Vector2(40,v.run.map_size.y-40),v.run.map_size-Vector2(40,40),v.run.map_size*0.5]:
+			v.run.pos = corner
+			for i in range(8):
+				v.look_angle = wrapf(TAU*i/8.0+0.2,-PI,PI)
+				v.arena_3d.focus_set = false
+				v.arena_3d.show_run(v,0.05)
+				var place: Vector2 = v.arena_3d.spot(corner,v.run.radius,Vector2(shape))/Vector2(shape)
+				if absf(place.x-0.5)>0.03 or place.y<0.40 or place.y>0.80: lost.append([shape,corner,i,place])
+	check(lost.is_empty(),"behind the mech: it stays in the middle in every corner, tall and wide %s" % [lost.slice(0,3)])
+	check(not v.fills_screen() or v.wide_picture!=null,"behind the mech: the arena may fill the screen")
+	v.start_button.hide()
+	v.arena_3d.frame = Rect2(-20,-100,440,900)
+	var on_wide: Vector2 = v.arena_3d.spot(v.run.pos,v.run.radius,field)
+	check(v.fills_screen() and absf(on_wide.x-200.0)<16.0 and on_wide.y>200.0,"behind the mech: marks follow the picture behind the whole screen %s" % [on_wide])
+	v._set_wide(true)
+	check(v.wide_picture.visible and v.wide_picture.texture!=null and v.hud.self_modulate.a<1.0,"behind the mech: the arena fills the screen during a run")
+	v._set_wide(false)
+	check(not v.wide_picture.visible and v.wide_picture.texture==null and v.hud.self_modulate.a==1.0,"behind the mech: everything is back after it")
+	v.arena_3d.frame = Rect2()
+	v.start_button.show()
 	v.look_angle = 0.0
 	v._turned(Vector2.RIGHT,0.1)
 	var turned: float = v.look_angle

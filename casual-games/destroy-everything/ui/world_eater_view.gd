@@ -312,6 +312,15 @@ func _ready() -> void:
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_to_group(SafeArea.BEHIND)
+	# Camera behind the mech: the arena fills the whole screen, the displays lie on top of it.
+	wide_picture = TextureRect.new()
+	wide_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wide_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wide_picture.draw.connect(_draw_wide)
+	wide_picture.hide()
+	add_child(wide_picture)
+	wide_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wide_picture.add_to_group(SafeArea.BEHIND)
 	var margin := MarginContainer.new()
 	layout_margin = margin
 	add_child(margin)
@@ -926,27 +935,37 @@ func _draw_boss_burst() -> void:
 			var a := boss_burst_at+dir*(60.0+t*300.0)
 			field.draw_line(a,a+dir*(80.0*(1.0-t)+10.0),Color(1,0.85,0.5,(1.0-t)*0.9),6.0*(1.0-t)+1.0)
 
-func _draw_boss_alarm() -> void:
+func _draw_alarm_edges(on: Control, whole: Rect2) -> void:
 	if reduced:
 		return
 	if boss_burst>0.6:
 		# White flash on the boss kill.
-		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1,1,1,(boss_burst-0.6)*1.4))
+		on.draw_rect(Rect2(Vector2.ZERO,whole.size),Color(1,1,1,(boss_burst-0.6)*1.4))
 	if boss_alarm<=0.0:
 		return
 	var pulse := absf(sin(boss_alarm*9.0))
 	var fade := minf(1.0,boss_alarm*2.0)
-	field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.1,0.08,0.16*pulse*fade))
+	on.draw_rect(Rect2(Vector2.ZERO,whole.size),Color(1.0,0.1,0.08,0.16*pulse*fade))
 	# Scrolling hazard stripes at the top and bottom edge.
 	var band := 18.0
 	var scroll := fmod((1.8-boss_alarm)*120.0,40.0)
-	for y in [0.0,field.size.y-band]:
-		field.draw_rect(Rect2(0,y,field.size.x,band),Color(0.08,0.02,0.02,0.85*fade))
+	for y in [0.0,whole.size.y-band]:
+		on.draw_rect(Rect2(0,y,whole.size.x,band),Color(0.08,0.02,0.02,0.85*fade))
 		var x := -40.0+scroll
-		while x<field.size.x+40.0:
+		while x<whole.size.x+40.0:
 			var stripe := PackedVector2Array([Vector2(x,y),Vector2(x+20,y),Vector2(x+20-band,y+band),Vector2(x-band,y+band)])
-			field.draw_colored_polygon(stripe,Color(1.0,0.22,0.12,0.85*fade))
+			on.draw_colored_polygon(stripe,Color(1.0,0.22,0.12,0.85*fade))
 			x += 40.0
+
+func _draw_boss_alarm() -> void:
+	if reduced:
+		return
+	if not fills_screen():
+		_draw_alarm_edges(field,Rect2(Vector2.ZERO,field.size))
+	if boss_alarm<=0.0:
+		return
+	var pulse := absf(sin(boss_alarm*9.0))
+	var fade := minf(1.0,boss_alarm*2.0)
 	var font := ThemeDB.fallback_font
 	var label := say("WARNING","WARNUNG")
 	var size := 44 if field.size.x>=360 else 34
@@ -1549,6 +1568,31 @@ const LOOK_SPEED := 0.0075
 var chase_view := false
 var look_angle := 0.0
 var look_pointer := -2
+
+var wide_picture: TextureRect
+
+# The arena behind everything, from the start of a run until the next choice of a run.
+func fills_screen() -> bool:
+	return behind_mech() and not start_button.visible
+
+func _set_wide(on: bool) -> void:
+	if wide_picture.visible==on:
+		return
+	wide_picture.visible = on
+	wide_picture.texture = arena_3d.get_texture() if on and arena_3d!=null else null
+	hud.self_modulate.a = 0.62 if on else 1.0
+	layout_title.self_modulate.a = 0.0 if on else 1.0
+	if on:
+		feedback.add_theme_constant_override("outline_size",7)
+		feedback.add_theme_color_override("font_outline_color",Color(0.03,0.06,0.1,0.95))
+	else:
+		feedback.remove_theme_constant_override("outline_size")
+		feedback.remove_theme_color_override("font_outline_color")
+
+func _draw_wide() -> void:
+	var whole := Rect2(Vector2.ZERO,wide_picture.size)
+	_draw_edges(wide_picture,whole)
+	_draw_alarm_edges(wide_picture,whole)
 
 func behind_mech() -> bool:
 	return chase_view and arena_3d!=null
@@ -3407,6 +3451,8 @@ func set_view_3d(on: bool) -> void:
 	elif not on and arena_3d!=null:
 		arena_3d.queue_free()
 		arena_3d = null
+		if wide_picture!=null:
+			_set_wide(false)
 		field.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
 	if field!=null:
 		field.queue_redraw()
@@ -3421,6 +3467,12 @@ func _blast_color() -> Color:
 	return Color(how[1][0]) if how!=null else Color("#ff9a3a")
 
 func _draw_field_3d() -> void:
+	var whole := fills_screen()
+	if whole!=wide_picture.visible:
+		_set_wide.call_deferred(whole)
+	arena_3d.frame = Rect2(field.get_global_transform().affine_inverse()*wide_picture.global_position,wide_picture.size) if whole else Rect2()
+	if whole:
+		wide_picture.queue_redraw()
 	arena_3d.paint_field(self,arena_3d_delta)
 	arena_3d_delta = 0.0
 	visible_world = arena_3d.seen()
@@ -3951,24 +4003,29 @@ func _draw_field() -> void:
 	_draw_overlay()
 
 # Everything that belongs to the screen and not to the arena; the same in 2D and 3D.
-func _draw_overlay() -> void:
-	_draw_boss_alarm()
-	_draw_callout()
+# Glow, frame and flashes at the edge of the picture: on the field, or on the whole screen.
+func _draw_edges(on: Control, whole: Rect2) -> void:
 	if not reduced and run.overdrive_left>0.0:
 		# Screen edges pulse while Overdrive is active.
 		var edge := 0.22+0.12*sin(run.elapsed*14.0)
-		for strip in [Rect2(0,0,field.size.x,10),Rect2(0,field.size.y-10,field.size.x,10),Rect2(0,0,10,field.size.y),Rect2(field.size.x-10,0,10,field.size.y)]:
-			field.draw_rect(strip,Color(0.45,0.9,1.0,edge))
+		for strip in [Rect2(0,0,whole.size.x,10),Rect2(0,whole.size.y-10,whole.size.x,10),Rect2(0,0,10,whole.size.y),Rect2(whole.size.x-10,0,10,whole.size.y)]:
+			on.draw_rect(strip,Color(0.45,0.9,1.0,edge))
 	if not reduced and vignette_texture!=null:
-		field.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,field.size),false,Color(1,1,1,0.45 if arena_3d!=null else 1.0))
+		on.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,whole.size),false,Color(1,1,1,0.45 if arena_3d!=null else 1.0))
 	if not reduced and damage_flash>0:
-		field.draw_rect(Rect2(Vector2.ZERO,field.size),Color(1.0,0.18,0.13,damage_flash*0.14))
+		on.draw_rect(Rect2(Vector2.ZERO,whole.size),Color(1.0,0.18,0.13,damage_flash*0.14))
 	if run.running and run.hp<LOW_HP:
 		# Low health: red edges beat like a heartbeat, faster the lower it gets.
 		var beat := absf(sin(run.elapsed*(5.0+(30.0-run.hp)*0.25)))
 		var danger_alpha := (0.18+0.32*beat) if not reduced else 0.3
-		for strip in [Rect2(0,0,field.size.x,14),Rect2(0,field.size.y-14,field.size.x,14),Rect2(0,0,14,field.size.y),Rect2(field.size.x-14,0,14,field.size.y)]:
-			field.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
+		for strip in [Rect2(0,0,whole.size.x,14),Rect2(0,whole.size.y-14,whole.size.x,14),Rect2(0,0,14,whole.size.y),Rect2(whole.size.x-14,0,14,whole.size.y)]:
+			on.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
+
+func _draw_overlay() -> void:
+	_draw_boss_alarm()
+	_draw_callout()
+	if not fills_screen():
+		_draw_edges(field,Rect2(Vector2.ZERO,field.size))
 	_draw_objective_arrow()
 	_draw_behind()
 	_draw_top_left()
