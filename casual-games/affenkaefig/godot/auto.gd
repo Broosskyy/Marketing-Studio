@@ -11,8 +11,11 @@ var k := 0.0; var kx := 0.0; var kz := 0.0; var ks := 0.0; var fall := false; va
 var von := -1; var zu := -1; var lane := 9; var rt := 0.0; var pfad := PackedVector2Array(); var pi := 0; var stuck := 0.0
 var korpus := Node3D.new(); var raeder: Array[MeshInstance3D] = []; var prop: MeshInstance3D
 func _init(typ: String, r := -1.0) -> void:
-	art = typ; t = T[typ]; fly = typ == "plane"; var L: Array = Bau.D.cars[typ]; var q: Dictionary = L[int((r if r >= 0 else randf()) * L.size()) % L.size()]; add_child(korpus); Bau.prop(q.body, korpus); Bau.prop(q.extra, korpus)
-	for w: Array in q.wheels: var m := Bau.netz(w[0], "ding"); m.position = w[1]; add_child(m); raeder.append(m)
+	art = typ; t = T[typ]; fly = typ == "plane"; var L: Array = Bau.D.cars[typ]; r = r if r >= 0 else randf(); var q: Dictionary = L[int(r * L.size()) % L.size()]; add_child(korpus); var rund: bool = Karosse.F.has(typ)
+	if rund: korpus.add_child(Karosse.baue(typ, r))
+	else: Bau.prop(q.body, korpus)
+	Bau.prop(q.extra, korpus)
+	for w: Array in q.wheels: var m := Bau.netz(w[0], "ding"); m.position = w[1] - Vector3(signf(w[1].x) * (0.09 if rund else 0.0), 0, 0); add_child(m); raeder.append(m)
 	if q.prop: prop = Bau.netz(q.prop, "ding", false); prop.position = Vector3(0, 1.35, 2.95); add_child(prop)
 func place(px: float, pz: float, pa: float) -> void: x = px; y = 0; z = pz; a = pa; v = 0; vx = 0; vz = 0; sync(0)
 func pos() -> Vector2: return Vector2(x, z)

@@ -26,6 +26,7 @@ signal weg_damit(k: Vector2i)
 static func _platte(g: float, n: int) -> PlaneMesh: var p := PlaneMesh.new(); p.size = Vector2(g, g); p.subdivide_width = n - 1; p.subdivide_depth = n - 1; return p
 func mat(s: Shader, k: Vector2i, t: Texture2D, order := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = s; m.render_priority = order; m.set_shader_parameter("org", Vector3(k.x * 256, k.y * 256, 1 if t else 0)); if t: m.set_shader_parameter("luft", t)
+	m.set_shader_parameter("farbe", Bau.farbe); m.set_shader_parameter("relief", Bau.relief)
 	return m
 func setup(models: Dictionary) -> void:
 	meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/town.json")); plain = mat(haus, Vector2i.ZERO, null); lampe = models.props.lamp.m.values()[0]

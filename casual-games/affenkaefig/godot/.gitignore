@@ -2,3 +2,4 @@
 data/a/
 data/*.bin
 tests/*.uid
+!data/stoff_*.bin

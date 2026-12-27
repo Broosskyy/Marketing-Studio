@@ -26,17 +26,23 @@ func _ready() -> void:
 	add_child(splitter); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
 	ui.lade(0.75, "Rathaus und Umgebung …"); await _pause(); start(); while stadt.update(_p3(), 1) > 0: ui.lade(minf(0.98, ui.stand + 0.02), "Mendig entsteht …"); await _pause()
 	bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
-	else: _luft_da("res://../luft.pck")
+	else:
+		_luft_da("res://../luft.pck")
+		if stufe == 2: Bau.foto("res://data/g/")
 	if probe.has("probe"): _probe()
 func _pause() -> void: await get_tree().process_frame; await get_tree().process_frame
 func _schatten() -> void:
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][stufe], true); var v := get_viewport(); v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]; v.positional_shadow_atlas_size = 0; v.scaling_3d_scale = [0.7, 0.85, 1.0][stufe]; skala = v.scaling_3d_scale
-func _luftbilder() -> void: # Das zweite Paket holt die Webseite nach dem Start selbst, damit das Spiel schnell losgeht
-	JavaScriptBridge.eval("window.ladeLuft&&ladeLuft()")
+func _luftbilder() -> void: # Weitere Pakete holt die Webseite nach dem Start selbst, damit das Spiel schnell losgeht
+	if await _paket("luft"): _luft_da("/tmp/luft.pck"); print("Luftbilder geladen")
+	if stufe == 2 and await _paket("foto") and ProjectSettings.load_resource_pack("/tmp/foto.pck"): Bau.foto("res://data/g/"); print("Feine Texturen geladen")
+func _paket(n: String) -> bool:
+	JavaScriptBridge.eval("window.ladePaket&&ladePaket('%s')" % n)
 	while true:
-		await get_tree().create_timer(0.5).timeout; var r := str(JavaScriptBridge.eval("window.luft||''"))
-		if r == "da": _luft_da("/tmp/luft.pck"); print("Luftbilder geladen"); return
-		if r == "fehlt": push_warning("Luftbilder fehlen"); return
+		await get_tree().create_timer(0.5).timeout; var r := str(JavaScriptBridge.eval("window.paket['%s']||''" % n))
+		if r == "da": return true
+		if r == "fehlt": push_warning("Paket fehlt: " + n); return false
+	return false
 func _luft_da(f: String) -> void: if not OS.has_feature("web") or ProjectSettings.load_resource_pack(f): stadt.nachgeladen()
 func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); var p := _p(); stand.set_value("s", "ort", [p.x, p.y]); stand.save("user://stand.cfg")
 func _figur() -> void:
@@ -265,10 +271,13 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	ui.los(); himmel.uhr = float(probe.get("uhr", 60)); var x := float(probe.get("x", me.x)); var z := float(probe.get("z", me.z)); var a := float(probe.get("a", me.a)); hin(x, z, a); var t := str(probe.probe)
 	if t == "test": add_child(load("res://tests/spieltest.gd").new()); return
 	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if t == "plane": c.y = float(probe.get("y", 60)); c.v = 30
+	if probe.has("schau"): for i in 4: var au := Auto.new(["kombi", "sport", "van", "patrol"][i], i * 0.26 + 0.02); add_child(au); au.place(x - 4.5 + i * 3.1, z + 7, float(probe.schau)); autos.append(au)
+	if probe.has("fov"): affe.visible = false; set_meta("fov", float(probe.fov))
 	if probe.has("p"): blick.y = float(probe.p)
 	if probe.has("tanz"): me.emote = int(probe.tanz)
 	while stadt.update(_p3(), 3) > 0: pass
 	for i in int(probe.get("warte", 40)): await get_tree().process_frame
+	if has_meta("fov"): cam.fov = get_meta("fov"); affe.visible = false; set_process(false)
 	RenderingServer.render_loop_enabled = true
 	for i in 5: await get_tree().process_frame
 	if probe.has("bild"): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(probe.bild); get_tree().quit()

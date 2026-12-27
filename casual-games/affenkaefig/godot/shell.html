@@ -13,7 +13,7 @@ $GODOT_HEAD_INCLUDE</head><body><canvas id="canvas" tabindex="0"></canvas>
 const F=window.fetch.bind(window);window.fetch=(u,o)=>String(u?.url||u).endsWith('index.wasm')&&window.DecompressionStream?F('motor.pck').then(r=>{if(!r.ok)throw 0;return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}})}).catch(()=>F(u,o)):F(u,o);
 const conf=$GODOT_CONFIG,engine=new Engine(conf),bar=document.querySelector('#bar i'),msg=document.getElementById('msg'),box=document.getElementById('load');
 window.gameReady=()=>{box.style.opacity=0;setTimeout(()=>box.remove(),450)};
-window.ladeLuft=(n=3)=>F('luft.pck').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{engine.copyToFS('/tmp/luft.pck',b);window.luft='da'}).catch(()=>n>1?setTimeout(()=>ladeLuft(n-1),3000):window.luft='fehlt');
+window.paket={};window.ladePaket=(p,n=3)=>F(p+'.pck').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{engine.copyToFS('/tmp/'+p+'.pck',b);paket[p]='da'}).catch(()=>n>1?setTimeout(()=>ladePaket(p,n-1),3000):paket[p]='fehlt');
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e?.message||e)};
 const miss=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
 if(miss.length)fail(miss.join(', '));else engine.startGame({onProgress(a,t){if(t>0){bar.style.width=100*a/t+'%';msg.textContent=a<t?`Mendig wird geladen … ${Math.round(100*a/t)} %`:'Die Welt wird gebaut …'}}}).catch(fail);
