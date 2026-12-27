@@ -209,7 +209,7 @@ const GERMAN = {
 	"Done": "Fertig",
 	"Close": "Schließen",
 	"3D: camera inside the game": "3D: Kamera mitten im Spiel",
-	"World Eater and Tower Defense in 3D": "World Eater und Tower Defense in 3D",
+	"3D graphics": "3D-Grafik",
 	"Particles and impact animations": "Partikel und Trefferanimationen",
 	"Sound effects": "Soundeffekte",
 	"Music": "Musik",

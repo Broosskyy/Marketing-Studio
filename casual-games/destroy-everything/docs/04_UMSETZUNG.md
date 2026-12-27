@@ -1260,3 +1260,11 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - **Server:** Laufzeit, Größe und Antwortzeit der Datenbank, letzte Sicherung, gesperrte Anmeldungen, Auslastung der Live-Arena.
 - **Käufe:** Monatsexport als Tabelle für die Buchhaltung, mit Erstattungen als Minusbetrag und ohne Spielernamen. Jeder Export steht im Protokoll.
 - Alle drei Bereiche brauchen die Rolle `admin`.
+
+## Paket 120: Live-Arena in 3D
+
+- `ui/live_3d.gd` zeichnet den Multiplayer-Kampf mit den Modellen, Explosionen und Auren der Arena. Es ist nur das Bild: Regeln, Treffer und Punkte entscheidet weiter der Server, am Protokoll ändert sich nichts.
+- Alle vier Schauplätze mit Deckung, Schnee, Förderbändern, Schloten und Abholplätzen. Jeder Mech trägt seinen eigenen Skin, Laser und seine Aura.
+- Die Kamera folgt dem Mech, dreht sich aber nicht. So bleibt das Lenken gleich, und im Duell sieht niemand durch Drehen mehr als der andere.
+- Der Schalter in den Einstellungen heißt jetzt „3D-Grafik“, weil er für alle Spiele, das Menü und die Garderobe gilt.
+- Namen, Lebensbalken, Zahlen und Zeichen bleiben flach und lesbar. Der 3D-Schalter und der Rückfall auf 2D gelten wie überall.

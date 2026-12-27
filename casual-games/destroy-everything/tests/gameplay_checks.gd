@@ -5421,6 +5421,7 @@ func _check_3d(game) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://view3d.json"))
 	_check_behind(game)
 	_check_showroom(game)
+	_check_live_3d(game)
 	game._toggle_view_chase(true)
 	v.view_3d_button.pressed.emit()
 	check(game.data.view_3d and not game.data.view_chase and not v.behind_mech() and not game.view_chase_toggle.button_pressed,"3D view: the second press shows the arena from above")
@@ -5584,6 +5585,51 @@ func _check_tower_3d(game) -> void:
 	game._refresh()
 
 # Camera behind the mech: the stick follows the view, nothing behind the camera is drawn in front of it.
+# The live arena in 3D: same places as the server says, nobody forgotten, steering untouched.
+func _check_live_3d(game) -> void:
+	var kept := bool(game.data.view_3d)
+	var Field = load("res://ui/online_arena_field.gd")
+	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/arena_places.json"))
+	game._toggle_view_3d(true)
+	var field: Control = Field.new()
+	game.add_child(field)
+	field.size = Vector2(440,600)
+	var number := 900
+	var broken: Array = []
+	for name in places:
+		number += 1
+		var crew := [{"id":1,"name":"A","x":200,"y":200,"hp":90,"seq":0,"team":0,"look":{"mech":"mech_neon","aura":"aura_ice"},"power":2.0},{"id":2,"name":"B","x":300,"y":210,"hp":0,"seq":0,"team":0,"look":{},"rescue":0.5},{"id":3,"name":"C","x":420,"y":260,"hp":50,"seq":0,"team":0,"look":{},"shield":1.0,"left":true}]
+		var foes: Array = []
+		for kind in Field.FOES: foes.append({"id":foes.size()+1,"kind":kind,"x":300+foes.size()*60,"y":400,"hp":20,"max":44})
+		var state := {"id":number,"tick":10,"status":"active","mode":"coop","you":1,"wait":0,"players":crew,"enemies":foes,"shots":[{"id":9,"x":350,"y":300}],"marks":[{"x":300,"y":300,"r":60,"t":0.5}],"packs":[true,false,true],"events":[],"place":places[name].place}
+		field.update_state(state)
+		if not field._in_3d(): broken.append(name)
+		for i in range(3): field.room.act(field,0.05)
+		if field.room.foes.size()!=Field.FOES.size() or field.room.mechs.size()!=4 or field.room.used<8: broken.append([name,field.room.foes.size(),field.room.mechs.size()])
+		var own: Vector2 = field._screen(Vector2(200,200))
+		if not Rect2(Vector2.ZERO,field.size).has_point(own): broken.append([name,own])
+		# Right on the stick stays right, up stays up.
+		if field._screen(Vector2(260,200)).x<=own.x or field._screen(Vector2(200,140)).y>=own.y: broken.append([name,"turned"])
+		for kind in ["boom","fire","spark","pulse","back","gain","beam","trail"]:
+			field._effect({"kind":kind,"p":Vector2(300,300),"size":80.0,"life":0.5,"tone":Color.WHITE,"from":1,"look":"beam_neon"})
+		state = state.duplicate(true)
+		state.tick = 12
+		state.enemies = []
+		state.players = crew.slice(0,1)
+		field.update_state(state)
+		field.room.act(field,0.05)
+		if not field.room.foes.is_empty() or field.room.mechs.size()!=2: broken.append([name,"left behind"])
+	check(broken.is_empty(),"live arena in 3D: every place, mechs, foes and effects %s" % [broken])
+	for cover in Field.COVER_ART+["frost_crystal"]:
+		check(field.Live3D.COVERS.get(cover,"") in field.Live3D.Models.names(),"live arena in 3D: model for "+cover)
+	field.update_state({})
+	check(not field._in_3d() and field.room==null,"live arena in 3D: gives its picture back after the fight")
+	game._toggle_view_3d(false)
+	field.update_state({"id":1,"tick":1,"status":"active","mode":"pvp","you":1,"players":[]})
+	check(not field._in_3d(),"live arena: flat while 3D is off")
+	field.queue_free()
+	game._toggle_view_3d(kept)
+
 # The mech in the wardrobe and in the menu: 3D only where the player switched it on, flat pictures otherwise.
 func _check_showroom(game) -> void:
 	var kept := bool(game.data.view_3d)

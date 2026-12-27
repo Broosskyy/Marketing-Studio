@@ -176,6 +176,7 @@ var vent_nodes: Array = []
 var drone: Node3D
 var rocks: Array = []
 var aim_at := Vector2.ZERO
+var ring_tone := Color("#82e9ca")
 var aim_left := 0.0
 var tones := {}
 
@@ -1275,7 +1276,7 @@ func _player(view, delta: float) -> void:
 			var beat := 0.8 if calm else maxf(0.0,sin(clock*2.6+float(i)*1.9))
 			shape(8,at3(run.pos,r*(0.5+0.42*float(i)))+side*sin(float(i)*2.3+0.4)*r*U*0.85+eye.basis.z*r*U*0.9,r*U*0.34*beat,Color(1.0,1.0,0.88,beat))
 	# Rings on the ground around you.
-	disc(run.pos,r*1.18,Color("#82e9ca"),3.0,0.12)
+	disc(run.pos,r*1.18,ring_tone,3.0,0.12)
 	if kit>0: disc(run.pos,r*1.38,view.KIT_COLORS[kit],4.0)
 	if view.look_aura!="aura_original": _aura(view,r)
 	if run.overdrive_left>0:

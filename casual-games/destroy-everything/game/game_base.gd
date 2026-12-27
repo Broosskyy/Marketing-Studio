@@ -1300,7 +1300,7 @@ func _upgrade_auto() -> void:
 	_refresh()
 
 
-# World Eater and Tower Defense in 3D or flat: the switch in the settings and the button above the arena are the same thing.
+# The whole game in 3D or flat: the switch in the settings and the button above the arena are the same thing.
 var view_3d_toggle: CheckButton
 var view_chase_toggle: CheckButton
 

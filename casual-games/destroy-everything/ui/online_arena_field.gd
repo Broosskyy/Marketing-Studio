@@ -59,6 +59,26 @@ var steer := Vector2.ZERO
 var history: Array[Dictionary] = []
 var dash_left := 0.0
 var dash_wait := 0.0
+# The same fight in 3D, where the player switched it on (see ui/showroom_3d.gd for the switch).
+const Live3D = preload("res://ui/live_3d.gd")
+const Showroom = preload("res://ui/showroom_3d.gd")
+var room: Live3D
+var room_delta := 0.0
+var frame_average := 0.016
+
+func _in_3d() -> bool:
+	var wanted := Showroom.allowed and not snapshot.is_empty()
+	if wanted and room==null:
+		room = Live3D.new()
+		add_child(room)
+		room.picture_empty.connect(func() -> void:
+			Showroom.refused = true
+			Showroom.allowed = false
+			queue_redraw())
+	elif not wanted and room!=null:
+		room.queue_free()
+		room = null
+	return room!=null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -334,6 +354,8 @@ func _effect(effect: Dictionary) -> void:
 	if effects.size()<70:
 		effect["age"] = 0.0
 		effects.append(effect)
+		if room!=null:
+			room.happen(effect,self)
 
 func _hit(at: Vector2, key: String, amount: int, final: bool) -> void:
 	sound.emit("explosive" if final else "hit")
@@ -353,6 +375,8 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	clock += delta
+	room_delta += delta
+	frame_average = lerpf(frame_average,delta,0.05)
 	quiet += delta
 	for effect in effects:
 		effect.age += delta
@@ -405,7 +429,9 @@ func _view_scale() -> float:
 	var tall := size.y/WORLD.y
 	return maxf(minf(size.x/WORLD.x,tall),minf(minf(maxf(size.x/WORLD.x,tall),tall*1.5),1.35))
 
-func _screen(point: Vector2) -> Vector2:
+func _screen(point: Vector2, height: float = 24.0) -> Vector2:
+	if room!=null:
+		return room.spot(point,height,size)
 	return size*0.5+(point-camera)*_view_scale()
 
 func _sprite(texture: Texture2D, at: Vector2, extent: float, flip: bool = false, tint: Color = Color.WHITE, angle: float = 0.0) -> void:
@@ -437,7 +463,14 @@ func _write(value: String, at: Vector2, points: int, ink: Color, edge: int = 6) 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#0f1c28"))
+	var deep := _in_3d()
 	if snapshot.is_empty() or size.x<60.0 or size.y<60.0:
+		return
+	if deep:
+		room.show_field(self,room_delta)
+		room_delta = 0.0
+		_draw_over()
+		_draw_front()
 		return
 	var zoom := _view_scale()
 	var own_place: Vector2 = display_positions.get(int(snapshot.get("you",-1)),WORLD*0.5)
@@ -471,6 +504,10 @@ func _draw() -> void:
 		draw_circle(place,7*zoom,Color("#ffd9a0"))
 	for effect in effects:
 		_draw_effect(effect,zoom)
+	_draw_front()
+
+# What always lies over the picture: arrows, boss bar, words, stick.
+func _draw_front() -> void:
 	_draw_pointers()
 	_draw_boss_bar()
 	var wait := float(snapshot.get("wait",0))
@@ -482,6 +519,24 @@ func _draw() -> void:
 	if pointer!=-2:
 		_sprite(art.joystick_base,touch_origin,120,false,Color(1,1,1,0.72))
 		_sprite(art.joystick_knob,touch_origin+stick*44,44)
+
+# Over the 3D picture: names, bars, numbers and signs stay flat and readable.
+func _draw_over() -> void:
+	for enemy in snapshot.get("enemies",[]):
+		var most := maxf(1.0,float(enemy.get("max",enemy.get("hp",1))))
+		if float(enemy.hp)<most and str(enemy.get("kind",""))!="boss":
+			_bar(_screen(_place("e"+str(int(enemy.get("id",0))),Vector2(float(enemy.x),float(enemy.y))),76.0),46.0,float(enemy.hp)/most,HURT,6.0)
+	for player in snapshot.get("players",[]):
+		var id := int(player.id)
+		var place: Vector2 = display_positions.get(id,Vector2(float(player.x),float(player.y)))
+		if int(player.hp)>0:
+			var bar := _bar(_screen(place,Live3D.HEADS+18.0),66.0,float(player.hp)/100.0,_team_color(player))
+			_write(str(player.get("name","")),bar.position+Vector2(bar.size.x*0.5,-6),17,Color.WHITE,5)
+		elif snapshot.get("mode")=="coop" and not player.get("left",false):
+			_write(words.help,_screen(place,60.0),20,Color("#ffe39a"))
+	for effect in effects:
+		if effect.kind in ["red","banner","sign","number"]:
+			_draw_effect(effect,_view_scale())
 
 func _shadow(at: Vector2, radius: float) -> void:
 	draw_set_transform(at+Vector2(0,radius*0.95),0.0,Vector2(1.0,0.38))

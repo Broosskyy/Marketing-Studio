@@ -311,7 +311,7 @@ func _ready() -> void:
 	view_3d_toggle = CheckButton.new()
 	view_3d_toggle.custom_minimum_size.y = 68
 	view_3d_toggle.add_theme_font_size_override("font_size",22)
-	view_3d_toggle.text = "World Eater and Tower Defense in 3D"
+	view_3d_toggle.text = "3D graphics"
 	view_3d_toggle.button_pressed = data.view_3d
 	view_3d_toggle.toggled.connect(_toggle_view_3d)
 	options.add_child(view_3d_toggle)
