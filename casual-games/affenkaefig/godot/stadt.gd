@@ -43,7 +43,7 @@ static func name_of(k: Vector2i) -> String: return "%d_%d" % [k.x, k.y]
 func _baeume() -> void:
 	var b := Geo.file("baeume"); var nc := 29 * 32; start = PackedInt32Array([0]); var s := 0
 	for i in nc: s += b.decode_u32(i * 4); start.append(s)
-	var rows := b.decode_u32(nc * 4 + 4); var o := nc * 4 + 8; var l := rows * 512 * 4; var t := [ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o, o + l))), ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o + l, o + l * 2)))]
+	var rows := b.decode_u32(nc * 4 + 4); var o := nc * 4 + 8; var l := rows * 512 * 4; _frei(b, o, l); b = bdat; var t := [ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o, o + l))), ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o + l, o + l * 2)))]
 	for q: Array in [[nah_mat, "baum_nah", "zweig"], [fern_mat, "baum_fern", "baumbild"]]:
 		var im := Image.new(); im.load_png_from_buffer(Geo.file(q[2])); im.generate_mipmaps(); q[0].shader = load("res://shaders/%s.gdshader" % q[1]); q[0].set_shader_parameter("dat", t[0]); q[0].set_shader_parameter("dat2", t[1]); q[0].set_shader_parameter("bild", ImageTexture.create_from_image(im))
 	nah_netz = _krone(44 if stufe else 30); var x := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
@@ -53,6 +53,29 @@ func _baeume() -> void:
 		for j in range(0, 32, 4):
 			var u := start[i * 32 + j]; var n := (start[i * 32 + j + 4] - u) / st
 			if n: _wald(self, x, fern_mat, u, n, AABB(Vector3(Geo.X0 + i * 256, -80, Geo.Z0 + j * 256), Vector3(256, 480, 1024)), false)
+var dat: PackedByteArray
+func _baum(u: int) -> Vector2: return Vector2(Geo.X0 + dat[wo2 + u * 4] * 256 + dat[wo + u * 4] + 0.5, Geo.Z0 + dat[wo2 + u * 4 + 1] * 256 + dat[wo + u * 4 + 1] + 0.5)
+var wo := 0; var wo2 := 0
+func _frei(b: PackedByteArray, o: int, l: int) -> void: # keine Baeume auf Gleisen, Bahnsteig und Zeltplatz
+	dat = b; wo = o; wo2 = o + l; var netz := {}; var fl := {}; var pu: Array = [[Orte.CAMP, 58.0], [(Orte.BAHNSTEIG[0] + Orte.BAHNSTEIG[1]) / 2, 26.0], [Orte.BAHNSTEIG[0], 14.0], [Orte.BAHNSTEIG[1], 14.0], [Vector2(-20, 225), 16.0]]; var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gleise.json"))
+	for g: Array in [D.strecke] + D.neben:
+		for i in range(0, g.size() - 2, 2): var a := Vector2(g[i], g[i + 1]); var c := Vector2(g[i + 2], g[i + 3]); var n := ceili(a.distance_to(c) / 6) + 1; for k in n: netz[Vector2i((a.lerp(c, k / float(n)) / 6).round())] = true
+	for k: Vector2i in netz: fl[Vector2i((Vector2(k) * 6 / 256).floor())] = true
+	for p: Array in pu: for x in [-1, 1]: for z in [-1, 1]: fl[Vector2i(((p[0] + Vector2(x, z) * p[1]) / 256).floor())] = true
+	for k: Vector2i in fl:
+		var i := k.x + 21; var j := k.y + 27
+		if i < 0 or j < 0 or i > 28 or j > 31: continue
+		for u in range(start[i * 32 + j], start[i * 32 + j + 1]):
+			var p := _baum(u); var q := Vector2i((p / 6).round()); var weg_: bool = netz.has(q) or netz.has(q + Vector2i(1, 0)) or netz.has(q - Vector2i(1, 0)) or netz.has(q + Vector2i(0, 1)) or netz.has(q - Vector2i(0, 1))
+			for z: Array in pu: weg_ = weg_ or p.distance_to(z[0]) < z[1]
+			if weg_: b[wo + u * 4 + 2] = 0; dat[wo + u * 4 + 2] = 0
+	bdat = b
+var bdat: PackedByteArray
+func baum_nah(x: float, z: float, r: float) -> bool:
+	var i := floori(x / 256) + 21; var j := floori(z / 256) + 27
+	if i < 0 or j < 0 or i > 28 or j > 31: return false
+	for u in range(start[i * 32 + j], start[i * 32 + j + 1]): if dat[wo + u * 4 + 2] > 0 and _baum(u).distance_to(Vector2(x, z)) < r: return true
+	return false
 func _wald(on: Node, m: Mesh, ma: Material, u: int, n: int, box: AABB, cast: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = n; mm.custom_aabb = box; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = ma; o.custom_aabb = box; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; on.add_child(o); o.set_instance_shader_parameter("start", u); return o
 func _krone(n: int) -> ArrayMesh: # Stamm und Blattkarten auf einer Kronenkugel

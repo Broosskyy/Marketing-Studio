@@ -10,7 +10,7 @@ const GH := 2049
 const CS := 48.0
 const BREIT := [13.0, 8.0, 6.8, 6.0, 4.2, 3.2, 1.8, 32.0, 14.0]
 const KOSTEN := [0.8, 0.85, 0.95, 1.15, 1.5, 2.4, 9.0, 1.3, 1.3]
-const ORTE := {"fest": ["Affenkäfig Festival", 0, 20], "rathaus": ["Rathaus", -2187, -1012], "cyriakus": ["St. Cyriakus", -2500, -934], "dome": ["Lava-Dome", -2010, -1390], "brau": ["Vulkan Brauerei", -2052, -1579], "keller": ["Lavakeller", -1868, -1657], "wand": ["Wingertsbergwand", -2542, -3137], "abtei": ["Maria Laach", -4161, -4360], "see": ["Laacher See", -3300, -4600], "bahn": ["Landebahn", -300, -120]}
+const ORTE := {"fest": ["Affenkäfig Festival", 0, 20], "rathaus": ["Rathaus", -2187, -1012], "cyriakus": ["St. Cyriakus", -2500, -934], "dome": ["Lava-Dome", -2010, -1390], "brau": ["Vulkan Brauerei", -2052, -1579], "keller": ["Lavakeller", -1868, -1657], "wand": ["Wingertsbergwand", -2542, -3137], "abtei": ["Maria Laach", -4161, -4360], "see": ["Laacher See", -3300, -4600], "bahn": ["Landebahn", -300, -120], "bahnhof": ["Bahnhof", -1430, -655], "camp": ["Campingplatz", 112, 66]}
 static var hb: PackedByteArray # je Punkt: Oberbyte, Unterbyte, Zehntelmeter
 static var mb: PackedByteArray
 static var B: PackedFloat32Array # Haeuser: x z h y n, dann Ecken relativ
@@ -103,7 +103,7 @@ static func alt(x: float, z: float, y: float) -> float:
 	if y <= 0.0: return h
 	var s := 0.0
 	for i in 8: s += ground(x + sin(i * 0.785) * 130, z + cos(i * 0.785) * 130)
-	return maxf(h + y * 0.35, h + (s / 8 - h) * minf(1, y / 40) + y)
+	return maxf(h + y * 0.35, h + (s / 8 - h) * clampf((y - 12) / 40, 0, 1) + y)
 static func at(x: float, z: float) -> int:
 	var i := int((x - X0) * 2048 / W); var j := int((z - Z0) * 2048 / H); return -1 if x < X0 or z < Z0 or i > 2047 or j > 2047 else (j * 2048 + i) * 3
 static func water(x: float, z: float) -> bool: var i := at(x, z); return i < 0 or mb[i] > 128
