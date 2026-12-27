@@ -32,11 +32,13 @@ const ui = {
   setGuides(zs) { $('guides').replaceChildren(...zs.map(z => { const b = el('button', '', z.t); b.onclick = () => app.go(z.go); return b; })); },
   guides(list) {
     const w = innerWidth, h = innerHeight;
-    [...$('guides').children].forEach((b, i) => {
-      const a = list[i]; b.hidden = a === null; if (a === null) return;
-      const right = Math.cos(a) > 0, y = h * (0.5 + 0.3 * Math.sin(a));
-      b.className = right ? 'r' : 'l'; b.style.transform = `translate(${right ? w - b.offsetWidth : 0}px,${Math.max(100, Math.min(h - 200, y))}px)`;
-    });
+    const btn = [...$('guides').children]; btn.forEach((b, i) => { b.hidden = list[i] === null; });
+    for (const right of [false, true]) {
+      const side = btn.map((b, i) => ({ b, a: list[i] })).filter(q => q.a !== null && Math.cos(q.a) > 0 === right)
+        .map(q => ({ ...q, y: Math.max(100, Math.min(h - 200, h * (0.5 + 0.3 * Math.sin(q.a)))) })).sort((p, q) => p.y - q.y);
+      for (let i = side.length - 2; i >= 0; i--) side[i].y = Math.min(side[i].y, side[i + 1].y - 50); // nie uebereinander
+      side.forEach(({ b, y }) => { b.className = right ? 'r' : 'l'; b.style.transform = `translate(${right ? w - b.offsetWidth : 0}px,${y}px)`; });
+    }
   },
   toast(t, ms = 2200, big = false) { const e = $('toast'); e.textContent = t; e.className = big ? 'on big' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => { e.className = ''; }, ms); },
   pop(t, n) { const e = $('pop'); e.textContent = n > 1 ? `${t} ${n}` : t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(popT); popT = setTimeout(() => e.classList.remove('on'), 500); },

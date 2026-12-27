@@ -10,6 +10,8 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
   await p.click('#start'); await wait(1500); await shot('2-gelaende');
   if (part === 'runner') {
   await p.evaluate(() => __game.modes.hub.pos.set(-13, 0, 3)); await p.waitForSelector('#zone:not([hidden])'); await wait(900); await shot('3-tor');
+  const ov = await p.evaluate(() => { const r = [...document.querySelectorAll('#guides button:not([hidden])')].map(b => b.getBoundingClientRect()); return r.some((a, i) => r.some((c, j) => j > i && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom)); });
+  assert(!ov, 'Wegweiser ueberlappen');
   await p.click('#zone'); await p.waitForFunction(() => __game.mode === 'runner');
 
   // Autopilot: haelt nur die als sicher markierte Spur ein. Verliert er ein Leben, ist die Strecke unfair.
