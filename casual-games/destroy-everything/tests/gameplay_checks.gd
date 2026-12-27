@@ -6054,6 +6054,27 @@ func _check_city(game) -> void:
 		v.mode_buttons[i].pressed.emit()
 		texts.append(v.column.get_child(2).text)
 	check(v.fight.mode==City.FREE and v.level_button.disabled and texts.size()==4 and texts[0]!=texts[1] and texts[1]!=texts[2] and texts[2]!=texts[3],"City: four modes on the first page, each explained")
+	# Sideways and back: the menu must get its old measure while the window is still sideways.
+	var phone: Window = game.get_window()
+	var upright_size := phone.size
+	var upright_measure := phone.content_scale_size
+	var had_touch: bool = v.touch
+	v.touch = true
+	phone.size = Vector2i(1800,900)
+	v._turn(true)
+	await process_frame
+	await process_frame
+	var across: Vector2i = phone.content_scale_size
+	# The test game keeps its size, so the view is told here that the window changed.
+	phone.size_changed.connect(v._fit)
+	v.leave()
+	await process_frame
+	phone.size_changed.disconnect(v._fit)
+	check(across==Vector2i(upright_measure.y,upright_measure.x) and phone.content_scale_size==upright_measure,"City: sideways inside, the menu keeps its size afterwards (%s, %s)" % [across,phone.content_scale_size])
+	phone.size = upright_size
+	game.city_button.pressed.emit()
+	v.touch = had_touch
+	await process_frame
 	v._show_page(v.Page.LOADING)
 	v._lay_out_again()
 	check(v.page==v.Page.LOADING,"City: turning the phone does not throw a starting match back")

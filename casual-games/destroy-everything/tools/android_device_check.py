@@ -412,7 +412,7 @@ else:
     # The old graphics software of the emulator cannot draw any 3D of the engine, not even a plain cube.
     # The game has to notice it, say so and be back in its menu. The back key closes the message.
     shell("input keyevent 4"); time.sleep(3); again = green_button(picture("16_city_later"))
-    back = play is not None and again is not None and abs(again[0] - play[0]) < 0.02 and abs(again[1] - play[1]) < 0.02
+    back = play is not None and again is not None and abs(again[0] - play[0]) < 0.011 and abs(again[1] - play[1]) < 0.011
     check(running() and in_front() and back, "without 3D graphics the game is back in its menu (PLAY before %s, now %s)" % (play, again))
 shell("input keyevent 3"); time.sleep(3)
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))

@@ -101,21 +101,24 @@ func set_look_speed(step: int) -> void:
 
 # The city is played sideways: phones turn the picture for it and turn it back afterwards.
 var upright_scale := Vector2i.ZERO
+var inside_city := false
 
 func _turn(sideways: bool) -> void:
+	# First: changing the measure lays out this page again at once.
+	inside_city = sideways
 	if DisplayServer.has_feature(DisplayServer.FEATURE_ORIENTATION) and touch:
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE if sideways else DisplayServer.SCREEN_PORTRAIT)
-	_measure(sideways)
+	_measure()
 
 func _wide() -> bool:
 	return size.x>size.y*1.2
 
 # Sideways the short side of the screen is the height, so buttons keep the size a thumb needs.
-func _measure(inside: bool) -> void:
+func _measure() -> void:
 	var window := get_window()
 	if window==null: return
 	if upright_scale==Vector2i.ZERO: upright_scale = window.content_scale_size
-	var goal := Vector2i(upright_scale.y,upright_scale.x) if inside and touch and window.size.x>window.size.y*1.2 else upright_scale
+	var goal := Vector2i(upright_scale.y,upright_scale.x) if inside_city and touch and window.size.x>window.size.y*1.2 else upright_scale
 	if window.content_scale_size!=goal: window.content_scale_size = goal
 
 func open() -> void:
@@ -341,7 +344,7 @@ func report(got: Dictionary, state: Dictionary, problem: String = "") -> void:
 
 func _fit() -> void:
 	if sheet==null: return
-	if visible: _measure(true)
+	if inside_city: _measure()
 	if visible and page==Page.START and _wide()!=built_wide: _lay_out_again.call_deferred()
 	built_wide = _wide()
 	var wide := minf(660.0 if _wide() and touch else 560.0,size.x-28.0)

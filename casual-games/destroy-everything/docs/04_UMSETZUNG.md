@@ -1340,3 +1340,4 @@ Anlass: „Grafik geht besser und krasser".
 - „Weniger Effekte" schaltet Druckwellen und Sogunschärfe ab.
 - **Nicht geprüft:** ein echtes Handy. Das neue Bild kostet mehr Rechenzeit der Grafikeinheit als das alte.
 - **Querformat:** Die Stadt dreht das Handy beim Öffnen ins Querformat und beim Verlassen zurück ins Hochformat; der Rest des Spiels bleibt hoch. Im Browser entscheidet, wie das Handy gehalten wird, beides funktioniert.
+- **Behoben:** Nach dem Verlassen der Stadt blieb das Menü auf dem Handy verkleinert (Maßstab vom Querformat). Der Spieltest und die Geräteprüfung achten jetzt darauf; die Geräteprüfung lässt nur noch gut 1 % Abweichung zu.
