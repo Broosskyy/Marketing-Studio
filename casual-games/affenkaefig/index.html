@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Affenkäfig Spiel</title>
-<meta name="claude:search" content="3D-Spiel im Browser: Als Affe läuft man über ein nächtliches Techno-Festival mit Bühne, Zirkuszelten und tanzendem Publikum. Enthält einen Endless Runner im Takt der Musik, eine Zerstörungs-Arena, einen kleinen Festival-Manager und versteckte Bananen. Rot, Weiß und Bananengelb, spielbar mit Touch oder Tastatur.">
+<meta name="claude:search" content="3D-Spiel im Browser: Als Affe läuft man über ein nächtliches Techno-Festival mit Gorilla-Bühne, Lasern und tanzendem Publikum. Enthält einen Endless Runner im Takt der Musik durch sechs Welten, eine Zerstörungs-Arena mit Super-Modus, einen kleinen Festival-Manager, Emotes und elf Affen-Looks. Spielbar mit Touch oder Tastatur.">
 <meta name="theme-color" content="#140c12">
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="3D-Spielansicht"></canvas>
 <div id="bar"><div id="stats"></div><div id="purse"><span id="wallet">0</span> <small>Bananen</small></div><button id="pause" aria-label="Menü"><i></i><i></i></button></div>
+<canvas id="mini" width="260" height="260" role="button" aria-label="Karte öffnen"></canvas><div id="mission" hidden><small id="missionH"></small><b id="missionT"></b></div>
+<div id="pad"><button id="use" hidden></button><button id="fire">Tanzen</button><button id="jump">Springen</button></div>
 <div id="lives" role="img"></div><div id="hint"></div><div id="pulse"></div>
 <nav id="guides" aria-label="Orte auf dem Gelände"></nav>
 <div id="stick"><div id="knob"></div></div>
@@ -19,13 +21,17 @@
 <button id="zone" hidden><b id="zoneT"></b><span id="zoneS"></span></button>
 <div id="pop"></div><div id="toast" role="status"></div>
 <section id="panel" hidden></section>
-<div id="title"><div><h1>Affenkäfig</h1><p>Das Spiel. Der Käfig ist offen, das Festival gehört dir.</p></div><button id="start" class="btn main">Käfig öffnen</button></div>
+<div id="title"><div><h1>Affenkäfig</h1><p>Der Käfig ist offen. Mendig gehört dir.</p></div><div class="starts"><button id="start" class="btn main" data-start="story">Story spielen</button><button class="btn" data-start="free">Mendig frei erkunden</button><button class="btn" data-start="royale">Mendig Royale</button><button class="btn" data-start="hub">Festival und Minispiele</button><button class="btn quiet" data-start="online">Online</button></div></div>
 
 <div class="box" id="menuBox" hidden><div class="card"><h2>Menü</h2>
-<button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="runner">Rave Runner</button><button class="btn" data-do="arena">Affen-Arena</button><button class="btn" data-do="fest">Festival-Büro</button><button class="btn" data-do="shop">Garderobe</button><button class="btn quiet gfx"></button><button class="btn quiet mute"></button></div></div>
-<div class="box" id="pauseBox" hidden><div class="card"><h2>Pause</h2><button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="hub">Zurück zum Gelände</button><button class="btn quiet gfx"></button><button class="btn quiet mute"></button></div></div>
+<button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="free">Offene Welt Mendig</button><button class="btn" data-do="storyList">Story</button><button class="btn" data-do="royale">Mendig Royale</button><button class="btn" data-do="runner">Rave Runner</button><button class="btn" data-do="arena">Affen-Arena</button><button class="btn" data-do="fest">Festival-Büro</button><button class="btn" data-do="shop">Garderobe</button><button class="btn quiet gfx"></button><button class="btn quiet mute"></button><p class="fine">Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> (ODbL)</p></div></div>
+<div class="box" id="pauseBox" hidden><div class="card"><h2>Pause</h2><button class="btn main" data-do="close">Weiter</button><button class="btn" data-do="hub">Zum Festivalgelände</button><button class="btn quiet gfx"></button><button class="btn quiet mute"></button></div></div>
 <div class="box" id="endBox" hidden><div class="card"><h2 id="endT"></h2><div class="num" id="endScore"></div><p id="endInfo"></p><p id="endCoins"></p><button class="btn main" data-do="again">Nochmal</button><button class="btn" data-do="hub">Zurück zum Gelände</button><button class="btn quiet" data-do="tickets">Zum echten Festival</button></div></div>
 <div class="box" id="shopBox" hidden><div class="card wide"><h2>Garderobe</h2><div class="items" id="looks"></div><button class="btn main" data-do="close">Fertig</button></div></div>
+<div class="box low" id="dlgBox" hidden><div class="card wide"><h2 id="dlgN"></h2><p id="dlgT"></p><button class="btn main" id="dlgGo">Weiter</button></div></div>
+<div class="box" id="storyBox" hidden><div class="card wide"><h2>Rettet den Bass</h2><div class="items" id="missions"></div><button class="btn quiet" data-do="hub">Zurück zum Festival</button></div></div>
+<div class="box" id="onlineBox" hidden><div class="card"><h2>Online</h2><p>Gemeinsam durch Mendig: Der Online-Modus ist gebaut, braucht aber noch einen eigenen Server. Bis dahin spielst du Mendig Royale gegen Computer-Affen.</p><button class="btn main" data-do="close">Verstanden</button></div></div>
+<div class="box" id="mapBox" hidden><div class="card wide"><h2>Mendig</h2><canvas id="bigmap" width="1000" height="960"></canvas><p class="fine">Antippen setzt ein Ziel. Kartendaten © OpenStreetMap-Mitwirkende</p><button class="btn quiet" id="zoomMap"></button><button class="btn main" data-do="close">Zurück ins Spiel</button></div></div>
 <div class="box" id="worldBox" hidden><div class="card wide"><h2>Wähle deine Welt</h2><div class="items" id="worlds"></div><button class="btn quiet" data-do="close">Zurück</button></div></div>
 <div class="box" id="ticketsBox" hidden><div class="card"><h2>Affenkäfig Festival 2027</h2><p>11. und 12. Juni 2027, Flugplatz Mendig</p><a class="btn main" href="https://affenkaefig-festival.de/" target="_blank" rel="noopener">Zur Festivalseite</a><button class="btn" data-do="hub">Zurück zum Gelände</button></div></div>
 <div id="fade"></div>

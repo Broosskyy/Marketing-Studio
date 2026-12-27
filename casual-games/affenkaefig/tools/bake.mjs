@@ -104,6 +104,6 @@ function pack({ P, N, K, I }) {
   P.forEach(p => p.forEach(x => { buf.writeInt16LE(Math.round(x / m * 32767), o); o += 2; })); N.forEach(p => p.forEach(x => { buf.writeInt8(Math.round(x * 127), o++); })); K.forEach(p => p.forEach(x => { buf.writeUInt8(Math.round(x * 255), o++); })); I.forEach(i => { buf.writeUInt16LE(i, o); o += 2; });
   return { n, m, i: I.length, d: buf.toString('base64') };
 }
-const out = { ape: mesh(p => ape(p, false, false), [-1.5, -0.1, -0.65], [1.5, 2.7, 0.8], 0.036, 0.22), fan: mesh(p => ape(p, true, true), [-1.2, -0.2, -0.75], [1.2, 2.8, 0.9], 0.155, 0.35), king: mesh(king, [-7, -1.2, -7.2], [7, 16, 5], 0.24, 1.6) };
+const out = { ape: mesh(p => ape(p, false, false), [-1.5, -0.1, -0.65], [1.5, 2.7, 0.8], 0.036, 0.22), mini: mesh(p => ape(p, false, false), [-1.5, -0.1, -0.65], [1.5, 2.7, 0.8], 0.08, 0.25), fan: mesh(p => ape(p, true, true), [-1.2, -0.2, -0.75], [1.2, 2.8, 0.9], 0.155, 0.35), king: mesh(king, [-7, -1.2, -7.2], [7, 16, 5], 0.24, 1.6) };
 for (const k in out) { console.log(k, out[k].P.length, 'Punkte', out[k].I.length / 3, 'Dreiecke'); out[k] = pack(out[k]); }
 writeFileSync(new URL('../src/models.js', import.meta.url), '// Erzeugt von tools/bake.mjs, nicht von Hand aendern\nexport default ' + JSON.stringify(out) + ';\n');

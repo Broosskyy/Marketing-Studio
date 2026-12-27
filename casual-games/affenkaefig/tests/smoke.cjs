@@ -8,7 +8,7 @@ const errs = [];
   const shot = n => out && p.screenshot({ path: path.join(out, n + '.png') }), wait = ms => p.waitForTimeout(ms);
   const to = async m => { await p.evaluate(x => __game.switchTo(x), m); await p.waitForFunction(x => __game.mode === x, m); await wait(500); };
   await p.goto('file://' + path.resolve(__dirname, '../dist/index.html') + '?q=0'); await wait(1500); await shot('1-titel');
-  await p.click('#start'); await wait(1500); await shot('2-gelaende');
+  await p.click('[data-start=hub]'); await wait(1500); await shot('2-gelaende');
   if (part === 'runner') {
   await p.evaluate(() => __game.modes.hub.pos.set(-13, 0, 3)); await p.waitForSelector('#zone:not([hidden])'); await wait(900); await shot('3-tor');
   const ov = await p.evaluate(() => { const r = [...document.querySelectorAll('#guides button:not([hidden])')].map(b => b.getBoundingClientRect()); return r.some((a, i) => r.some((c, j) => j > i && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom)); });

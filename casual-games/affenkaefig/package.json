@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node tests/smoke.cjs runner & A=$!; node tests/smoke.cjs modes && wait $A"
+    "test": "node tests/smoke.cjs runner & A=$!; node tests/world.cjs story & B=$!; node tests/world.cjs royale & D=$!; node tests/smoke.cjs modes; E=$?; wait $A && wait $B && wait $D && exit $E"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "vite": "^8.4.6",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "ws": "^8.23.4"
   }
 }

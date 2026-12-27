@@ -50,6 +50,7 @@ export function makeHub(app) {
     { x: 10.6, z: 0, r: 4.2, t: 'Affen-Arena', s: '60 Sekunden alles zerlegen', go: 'arena' },
     { x: 11.6, z: 14.4, r: 4, t: 'Festival-Büro', s: 'Bau dein eigenes Festival', go: 'fest' },
     { x: -11.6, z: 14.4, r: 4, t: 'Garderobe', s: 'Neue Looks für Bananen', go: 'shop' },
+    { x: 0, z: 36, r: 4, t: 'Ausgang nach Mendig', s: 'Raus in die offene Welt', go: 'free' },
     { x: 7, z: 23.6, r: 3.4, t: 'Ticketbude', s: 'Das echte Affenkäfig Festival', go: 'tickets' },
   ];
   const ringGeo = new T.RingGeometry(1.7, 2, 36).rotateX(-Math.PI / 2);

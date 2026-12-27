@@ -104,12 +104,20 @@ class Music {
     o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
     o.connect(this.env(t, len, vol, this.out)); o.start(t); o.stop(t + len + 0.02);
   }
+  // Motorgeraeusch: g = Lautstaerke 0..1, r = Drehzahl 0..1
+  engine(g, r = 0) {
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    if (!this.eng) { if (!g) return; const o = this.ctx.createOscillator(), o2 = this.ctx.createOscillator(), l = this.ctx.createBiquadFilter(), v = this.ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; l.type = 'lowpass'; v.gain.value = 0; o.connect(l); o2.connect(l); l.connect(v).connect(this.out); o.start(); o2.start(); this.eng = { o, o2, l, v }; }
+    const e = this.eng; e.v.gain.setTargetAtTime(g * 0.11, t, 0.08); e.o.frequency.setTargetAtTime(38 + r * 130, t, 0.06); e.o2.frequency.setTargetAtTime(19 + r * 66, t, 0.06); e.l.frequency.setTargetAtTime(220 + r * 900, t, 0.06);
+  }
   sfx(name) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     if (name === 'coin') this.blip(880, 1320, 0.08, 0.1);
     if (name === 'jump') this.blip(240, 620, 0.13, 0.1, 'triangle');
     if (name === 'beat') this.blip(1200, 1800, 0.12, 0.14, 'triangle');
+    if (name === 'shot') { this.blip(900, 180, 0.09, 0.12, 'square'); this.hit(t, 0.05, 2500, 0.12, this.out); }
+    if (name === 'horn') { this.blip(392, 392, 0.35, 0.12); this.blip(494, 494, 0.35, 0.12); }
     if (name === 'hurt') { this.blip(320, 70, 0.3, 0.25, 'sawtooth'); this.hit(t, 0.2, 500, 0.3, this.out); }
     if (name === 'smash') { this.blip(140, 40, 0.22, 0.5, 'sine'); this.hit(t, 0.25, 700, 0.35, this.out); }
     if (name === 'build') { this.blip(300, 600, 0.12, 0.15); this.hit(t, 0.08, 1500, 0.2, this.out); }

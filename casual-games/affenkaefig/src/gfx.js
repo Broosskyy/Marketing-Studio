@@ -3,7 +3,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // Zeichnen: HDR-Szene -> Bloom -> Farblook. Dazu Bodenspiegelung und Qualitaetsstufen.
 export const U = {
-  beat: { value: 0 }, time: { value: 0 }, rim: { value: new T.Color(1, 0.4, 0.2) }, px: { value: 800 },
+  night: { value: 1 }, beat: { value: 0 }, time: { value: 0 }, rim: { value: new T.Color(1, 0.4, 0.2) }, px: { value: 800 },
   mir: { value: null }, mirM: { value: new T.Matrix4() }, mirOn: { value: 0 },
 };
 export const NOISE = `

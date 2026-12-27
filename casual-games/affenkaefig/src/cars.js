@@ -1,0 +1,51 @@
+import * as T from 'three';
+import { C, E, M, part, box, cube, cyl, mesh, geoOf, lit, sign } from './kit.js';
+
+// Fahrzeuge: eigene Formen, keine echten Marken. Nase zeigt nach +z.
+const hull = (pts, w, col, bev = 0.12) => { const s = new T.Shape(pts.map(p => new T.Vector2(...p))); return part(new T.ExtrudeGeometry(s, { depth: w - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -(w - bev * 2) / 2).rotateY(-Math.PI / 2), col); };
+export const TYPES = {
+  kombi: { n: 'Dorf-Flitzer', max: 33, acc: 13, turn: 2.1, len: 4.2, w: 1.85, wh: 0.34, z: [1.3, -1.25] },
+  sport: { n: 'Silberrücken GT', max: 52, acc: 21, turn: 2.35, len: 4.4, w: 1.95, wh: 0.36, z: [1.4, -1.35] },
+  van: { n: 'Festival-Van', max: 28, acc: 10, turn: 1.8, len: 4.8, w: 2.05, wh: 0.38, z: [1.5, -1.45] },
+  trecker: { n: 'Eifel-Trecker', max: 17, acc: 11, turn: 1.9, len: 3.6, w: 2, wh: 0.5, z: [1.25, -0.9], off: 1.15 },
+  patrol: { n: 'Security', max: 40, acc: 16, turn: 2.3, len: 4.4, w: 1.95, wh: 0.38, z: [1.35, -1.3] },
+  plane: { n: 'Bananen-Doppeldecker', max: 62, acc: 13, turn: 1.3, len: 6.5, w: 2.4, wh: 0.35, z: [1.4, -2.2], fly: true },
+};
+const PAINT = [0xc01a22, 0xf0f0ee, 0x1c1d22, 0x2b5fa8, 0x8e959c, 0xffb80a, 0x2f6e4a, 0x5a2f6a];
+const bodies = {}, wheelG = {};
+export function makeCar(type, r = Math.random()) {
+  const t = TYPES[type], col = type === 'patrol' ? C.banana : type === 'van' ? 0xc01a22 : type === 'trecker' ? 0x2f7d3a : type === 'plane' ? C.banana : PAINT[Math.floor(r * PAINT.length) % PAINT.length], id = type + col;
+  const paint = M(col, 0.22, 0.25), glass = M(0x0a0d12, 0.05, 0.5), dark = M(0x15151a, 0.6), lamp = E(0xfff0d0, 5), tail = E(0xff1a10, 4);
+  const geo = bodies[id] ||= geoOf((() => {
+    const lights = (y, z0, z1, x = 0.66) => [box(0.36, 0.16, 0.1, lamp, -x, y, z0), box(0.36, 0.16, 0.1, lamp, x, y, z0), box(0.36, 0.13, 0.08, tail, -x, y, z1), box(0.36, 0.13, 0.08, tail, x, y, z1)];
+    if (type === 'sport') return [hull([[-2.1, 0.35], [2.05, 0.3], [2.15, 0.55], [1.3, 0.78], [-0.4, 0.92], [-2.05, 0.92]], 1.9, paint), hull([[1, 0.8], [0.15, 1.24], [-0.75, 1.26], [-1.8, 0.95]], 1.5, glass), hull([[0.1, 1.24], [-0.7, 1.27], [-0.75, 1.33], [0.05, 1.3]], 1.3, paint, 0.04), box(1.9, 0.07, 0.35, dark, 0, 1.22, -1.95), box(0.1, 0.3, 0.2, dark, -0.7, 1.06, -1.95), box(0.1, 0.3, 0.2, dark, 0.7, 1.06, -1.95), box(1.96, 0.12, 3.9, dark, 0, 0.3, 0), box(0.36, 0.09, 0.1, lamp, -0.66, 0.6, 2.24), box(0.36, 0.09, 0.1, lamp, 0.66, 0.6, 2.24), box(1.6, 0.07, 0.08, tail, 0, 0.74, -2.2), box(1.2, 0.2, 0.06, dark, 0, 0.45, 2.24), box(0.5, 0.12, 0.04, C.white, 0, 0.55, -2.22), cyl(0.09, 0.09, 0.2, 10, C.steel, -0.4, 0.38, -2.2, Math.PI / 2), cyl(0.09, 0.09, 0.2, 10, C.steel, 0.4, 0.38, -2.2, Math.PI / 2), cube(0.24, 0.02, 1.2, C.white, -0.2, 0.86, 1.2), cube(0.24, 0.02, 1.2, C.white, 0.2, 0.86, 1.2), box(0.2, 0.12, 0.1, paint, -1.02, 0.98, 0.6), box(0.2, 0.12, 0.1, paint, 1.02, 0.98, 0.6)];
+    if (type === 'van') return [hull([[-2.3, 0.4], [2.25, 0.4], [2.35, 1.05], [1.75, 1.9], [1.35, 2.15], [-2.3, 2.15]], 2, M(0xf3ead8, 0.35)), hull([[-2.38, 0.42], [2.36, 0.42], [2.42, 1.02], [-2.38, 1.02]], 2.04, paint, 0.06), box(1.75, 0.62, 0.1, glass, 0, 1.52, 2.03, -0.62), cube(2.06, 0.55, 2.6, glass, 0, 1.58, 0), cube(2.07, 0.6, 0.12, M(0xf3ead8, 0.35), 0, 1.58, 0.5), cube(2.07, 0.6, 0.12, M(0xf3ead8, 0.35), 0, 1.58, -0.6), ...lights(0.8, 2.47, -2.43, 0.72), box(1.5, 0.6, 0.05, glass, 0, 1.6, -2.41), box(0.52, 0.12, 0.04, C.white, 0, 0.6, -2.44), box(2.06, 0.18, 0.14, dark, 0, 0.42, 2.45), box(2.06, 0.18, 0.14, dark, 0, 0.42, -2.42), cube(1.7, 0.08, 2.6, dark, 0, 2.3, -0.4), cube(0.6, 0.3, 0.6, M(0x1a1a1f, 0.5), -0.4, 2.45, -0.6), cube(0.6, 0.3, 0.6, M(0x1a1a1f, 0.5), 0.4, 2.45, -0.6)];
+    if (type === 'trecker') return [box(0.8, 0.75, 1.9, paint, 0, 1.15, 1), box(1.3, 0.5, 1.3, paint, 0, 0.95, -0.6), box(1.6, 0.12, 1.5, paint, 0, 2.75, -0.55), ...[[-0.7, 0.1], [0.7, 0.1], [-0.7, -1.2], [0.7, -1.2]].map(([x, z]) => cyl(0.05, 0.05, 1.5, 6, dark, x, 2, z)), cyl(0.06, 0.06, 1.1, 8, C.steel, 0.3, 2, 1.4), box(0.7, 0.5, 0.05, dark, 0, 1.15, 1.97), ...lights(1.35, 1.98, -1.28, 0.3), box(0.6, 0.12, 0.6, dark, 0, 1.28, -0.7)];
+    if (type === 'plane') return [part(new T.CylinderGeometry(0.62, 0.24, 5.4, 14), paint, 0, 1.35, -0.4, Math.PI / 2), part(new T.SphereGeometry(0.62, 14, 10), M(C.red, 0.3), 0, 1.35, 2.3), box(8.6, 0.12, 1.35, M(C.red, 0.4), 0, 0.98, 0.9), box(8.6, 0.12, 1.35, M(C.red, 0.4), 0, 2.75, 1.1), ...[-3.4, -1.1, 1.1, 3.4].flatMap(x => [cyl(0.04, 0.04, 1.75, 5, C.steel, x, 1.87, 0.7), cyl(0.04, 0.04, 1.75, 5, C.steel, x, 1.87, 1.4)]), box(2.8, 0.09, 0.8, M(C.red, 0.4), 0, 1.45, -2.9), box(0.09, 1.2, 0.9, M(C.red, 0.4), 0, 2, -2.9), box(0.7, 0.36, 0.08, glass, 0, 1.98, 0.45, -0.5), cyl(0.05, 0.05, 1.5, 5, dark, -0.55, 0.65, 1.5, 0, 0, -0.4), cyl(0.05, 0.05, 1.5, 5, dark, 0.55, 0.65, 1.5, 0, 0, 0.4)];
+    const p = [hull([[-2, 0.36], [2, 0.36], [2.08, 0.72], [1.9, 0.92], [1.05, 1.0], [-2.02, 1.02]], 1.84, paint), hull([[1.05, 0.98], [0.35, 1.5], [-1.55, 1.52], [-1.98, 1.0]], 1.62, glass), hull([[0.36, 1.48], [-1.5, 1.5], [-1.5, 1.57], [0.3, 1.55]], 1.5, paint, 0.05), box(1.9, 0.14, 4.1, dark, 0, 0.32, 0), ...lights(0.76, 2.19, -2.13), box(1.5, 0.12, 0.05, dark, 0, 0.6, 2.19), box(1.3, 0.42, 0.05, glass, 0, 1.24, -1.86, -0.68), box(0.52, 0.12, 0.04, C.white, 0, 0.55, -2.13), box(0.52, 0.12, 0.04, C.white, 0, 0.46, 2.18), box(1.88, 0.16, 0.1, dark, 0, 0.42, -2.12), cube(1.87, 0.03, 0.04, dark, 0, 0.74, 0.42), cube(1.64, 0.46, 0.07, paint, 0, 1.25, -0.42), ...[-1, 1].flatMap(q => [box(0.2, 0.13, 0.1, paint, q * 1.02, 1.05, 0.72), cube(0.04, 0.04, 1.9, dark, q * 0.62, 1.62, -0.6), part(new T.TorusGeometry(0.4, 0.06, 6, 14, Math.PI), dark, q * 0.93, 0.36, 1.3, 0, Math.PI / 2), part(new T.TorusGeometry(0.4, 0.06, 6, 14, Math.PI), dark, q * 0.93, 0.36, -1.25, 0, Math.PI / 2)])];
+    if (type === 'patrol') p.push(cube(1.87, 0.24, 2.4, M(0x121216, 0.4), 0, 0.72, -0.2), box(1.1, 0.13, 0.32, dark, 0, 1.63, -0.5), box(0.42, 0.18, 0.3, { c: C.red, s: [0.3, 0, -14] }, -0.32, 1.72, -0.5), box(0.42, 0.18, 0.3, E(0xfff0d0, 5), 0.32, 1.72, -0.5)); return p;
+  })());
+  const g = new T.Group(), b = new T.Mesh(geo, lit); b.castShadow = b.receiveShadow = true; g.add(b); const wheels = [];
+  const wheel = (rad, w) => wheelG[rad] ||= geoOf([part(new T.CylinderGeometry(rad, rad, w, 18).rotateZ(Math.PI / 2), M(0x101013, 0.85)), part(new T.CylinderGeometry(rad * 0.6, rad * 0.6, w + 0.02, 10).rotateZ(Math.PI / 2), M(0xb8bcc2, 0.25, 0.9)), ...[0, 1, 2].map(i => part(new T.BoxGeometry(w + 0.04, rad * 1.1, 0.07), M(0x3a3b40, 0.4, 0.8), 0, 0, 0, i * 1.05))]);
+  for (const [i, z] of t.z.entries()) for (const s of [-1, 1]) { const big = type === 'trecker' && i ? 0.85 : t.wh, m = new T.Mesh(wheel(big, type === 'trecker' && i ? 0.45 : 0.26), lit); m.castShadow = true; m.position.set(s * (type === 'plane' ? (i ? 0.12 : 0.85) : t.w / 2 - 0.08), big, z); m.rotation.order = 'YXZ'; m.userData = { r: big, front: !i }; g.add(m); wheels.push(m); }
+  let prop; if (type === 'plane') { prop = mesh([box(0.18, 2.6, 0.06, dark, 0, 0, 0), part(new T.SphereGeometry(0.2, 10, 8), C.steel, 0, 0, 0.08)]); prop.position.set(0, 1.35, 2.95); g.add(prop); }
+  if (type === 'van') for (const s of [-1, 1]) { const q = sign('AFFENKÄFIG', { w: 2.4, bg: '#c01a22', hdr: 1, line: false }); q.position.set(s * 1.045, 0.74, -0.2); q.rotation.y = s * Math.PI / 2; g.add(q); }
+  return { type, t, g, b, x: 0, y: 0, z: 0, a: 0, v: 0, vx: 0, vz: 0, steer: 0, spin: 0, tilt: 0, pitch: 0, place(x, z, a) { this.x = x; this.y = 0; this.z = z; this.a = a; this.v = this.vx = this.vz = 0; this.sync(0); },
+    sync(dt) { g.position.set(this.x, this.y, this.z); g.rotation.set(0, this.a, 0); b.rotation.set(-this.pitch, 0, this.tilt); this.spin += this.v * dt; wheels.forEach(m => { m.rotation.x = this.spin / m.userData.r; m.rotation.y = m.userData.front ? this.steer * 0.45 : 0; }); if (prop) prop.rotation.z += dt * (this.v > 1 ? 45 : this.on ? 12 : 0); } };
+}
+// Fahrphysik. inp: gas -1..1, steer -1..1, brake (Handbremse). Rueckgabe: Aufprallstaerke
+export function drive(c, inp, dt, w) {
+  const t = c.t, onRoad = w.road(c.x, c.z), lim = t.max * (onRoad || c.y > 0.5 ? 1 : (t.off || 0.62)), dir = [Math.sin(c.a), Math.cos(c.a)]; c.on = true;
+  if (inp.gas > 0.05) c.v += (c.v < 0 ? 26 : t.acc * (1 - Math.max(0, c.v) / lim)) * inp.gas * dt; else if (inp.gas < -0.05) c.v += (c.v > 0 ? 30 : c.v > -9 ? 9 : 0) * inp.gas * dt; else c.v -= c.v * dt * 0.5;
+  if (c.v > lim) c.v -= (c.v - lim) * dt * 1.6; if (inp.brake && c.y < 0.5) c.v -= c.v * dt * 1.1;
+  c.steer += (inp.steer - c.steer) * Math.min(1, dt * 9); const sp = Math.abs(c.v);
+  if (t.fly && (c.y > 0.05 || c.v > 24)) { // Fliegen: Gas halten, Knueppel hoch steigt nicht von allein
+    c.v = Math.max(c.y > 0.5 ? 20 : 0, Math.min(t.max, c.v + (inp.brake ? -14 : 9) * dt)); const lift = inp.climb ?? 0; c.vy = (c.vy || 0) + (lift * 15 - (c.vy || 0)) * Math.min(1, dt * 2.5); c.y = Math.max(0, Math.min(190, c.y + c.vy * dt)); c.a -= c.steer * t.turn * dt; c.tilt += (c.steer * 0.75 - c.tilt) * Math.min(1, dt * 4); c.pitch += (c.vy * 0.03 - c.pitch) * Math.min(1, dt * 4); c.vx = dir[0] * c.v; c.vz = dir[1] * c.v;
+  } else {
+    c.a -= c.steer * t.turn * Math.min(1, sp / 7) / (1 + sp / 45) * Math.sign(c.v || 1) * (inp.brake ? 1.35 : 1) * dt; const g = Math.min(1, dt * (inp.brake ? 1.8 : 7)); c.vx += (dir[0] * c.v - c.vx) * g; c.vz += (dir[1] * c.v - c.vz) * g;
+    c.tilt += (-c.steer * Math.min(1, sp / 25) * 0.07 - c.tilt) * Math.min(1, dt * 6); c.pitch += (inp.gas * -0.02 - c.pitch) * Math.min(1, dt * 5); c.y = 0; c.vy = 0;
+  }
+  c.x += c.vx * dt; c.z += c.vz * dt; let crash = 0;
+  for (const s of [1, -1]) { const o = t.len * 0.32 * s, p = { x: c.x + Math.sin(c.a) * o, z: c.z + Math.cos(c.a) * o }, x = p.x, z = p.z; if (w.push(p, 1, c.y)) { c.x += p.x - x; c.z += p.z - z; const [nx, nz] = w.n, vn = c.vx * nx + c.vz * nz; if (vn < 0) { crash = Math.max(crash, -vn); c.vx -= nx * vn * 1.25; c.vz -= nz * vn * 1.25; c.v = (c.vx * Math.sin(c.a) + c.vz * Math.cos(c.a)); if (c.y > 0.5) c.vy = 4; } } }
+  c.slip = Math.abs(c.vx * Math.cos(c.a) - c.vz * Math.sin(c.a)); c.sync(dt); return crash;
+}

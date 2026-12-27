@@ -90,7 +90,7 @@ export function sky(scene, o = {}) {
     vec3 m=normalize(vec3(-.42,.5,-1.));float a=dot(n,m);c+=moon*(smoothstep(.9972,.9978,a)*vec3(2.2,2.,1.7)*(.7+.5*n3(n*60.))+pow(max(a,0.),90.)*vec3(.35,.3,.4));
     float cl=fbm(vec3(n.xz/(y+.12)*1.4+uTime*.012,uTime*.01));c+=glow*smoothstep(.48,.85,cl)*(1.-y)*(.35+.45*beatK(uBeat));c+=glow*pow(1.-y,9.)*(.5+.4*beatK(uBeat));
     if(storm>0.){float b=fbm(vec3(n.xz/(y+.2)*2.,uTime*.3));c+=storm*vec3(.45,.08,.9)*pow(b,2.)*2.;c+=storm*vec3(1.6,1.2,2.4)*step(.93,h21(vec2(floor(uTime*7.))))*pow(b,3.);}
-    float az=atan(n.x,-n.z);float rg=.035+.05*n3(vec3(az*3.,1.,2.))+.02*n3(vec3(az*14.,4.,2.));c=mix(hor*.25,c,smoothstep(rg-.003,rg+.003,n.y));gl_FragColor=vec4(c,1.);}`,
+    vec2 az=normalize(n.xz+1e-5);float rg=.035+.05*n3(vec3(az*3.,2.))+.02*n3(vec3(az*14.,2.));c=mix(mix(hor*.25,hor,smoothstep(.05,-.004,n.y)),c,smoothstep(rg-.003,rg+.003,n.y));gl_FragColor=vec4(c,1.);}`,
   }));
   dome.frustumCulled = false; dome.renderOrder = -10; dome.onBeforeRender = (r, s, cam) => { dome.position.setFromMatrixPosition(cam.matrixWorld); dome.updateMatrixWorld(); dome.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, dome.matrixWorld); };
   scene.add(dome); scene.fog = new T.Fog(0, 30, 95);
@@ -213,8 +213,8 @@ const BONES = [ // Name, Elternteil, Gelenk, Ende, Dicke
   ['hips', -1, [0, 0.85, 0], [0, 1, 0], 0.34], ['chest', 0, [0, 1.1, 0], [0, 1.5, 0], 0.4], ['head', 1, [0, 1.76, 0], [0, 2.25, 0], 0.36],
   ['armL', 1, [-0.43, 1.5, 0], [-0.78, 1.17, 0], 0.17], ['foreL', 3, [-0.8, 1.15, 0], [-1.25, 0.68, 0.06], 0.14], ['armR', 1, [0.43, 1.5, 0], [0.78, 1.17, 0], 0.17], ['foreR', 5, [0.8, 1.15, 0], [1.25, 0.68, 0.06], 0.14],
   ['legL', 0, [-0.21, 0.78, 0], [-0.27, 0.46, 0.05], 0.18], ['shinL', 7, [-0.27, 0.44, 0.05], [-0.28, 0.08, 0.08], 0.14], ['legR', 0, [0.21, 0.78, 0], [0.27, 0.46, 0.05], 0.18], ['shinR', 9, [0.27, 0.44, 0.05], [0.28, 0.08, 0.08], 0.14]];
-const base = (() => {
-  const d = decode('ape'), si = new Uint16Array(d.n * 4), sw = new Float32Array(d.n * 4);
+const bases = {}, baseOf = key => bases[key] ||= (() => {
+  const d = decode(key), si = new Uint16Array(d.n * 4), sw = new Float32Array(d.n * 4);
   for (let i = 0; i < d.n; i++) {
     const p = [d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]];
     const w = BONES.map(([nm, , a, b, r], j) => { if (/[LR]$/.test(nm) && Math.sign(a[0]) * p[0] < -0.02) return [0, j]; const v = b.map((x, k) => x - a[k]), q = p.map((x, k) => x - a[k]), h = Math.min(1, Math.max(0, v.reduce((s, x, k) => s + x * q[k], 0) / v.reduce((s, x) => s + x * x, 0))); return [1 / (Math.max(0, Math.hypot(...q.map((x, k) => x - v[k] * h)) - r) + 0.035) ** 4, j]; }).sort((a, b) => b[0] - a[0]).slice(0, 4), t = w.reduce((s, x) => s + x[0], 0);
@@ -224,6 +224,7 @@ const base = (() => {
   return { ...d, si, sw, fur };
 })();
 export const SHELLS = { n: 14 };
+const apeMats = {};
 const glowU = () => ({ uGold: { value: 0 } });
 const apeMat = g => patch(std(), { rim: 1.1, grunge: 0, key: 'ape', uni: g, frag: 'diffuseColor.rgb*=.8+.4*fbm(vLp*9.);', vhead: 'uniform float uGold;', emis: '' });
 const FURV = 'attribute float shell;varying float vSh;';
@@ -251,7 +252,9 @@ const auraMat = new T.ShaderMaterial({ uniforms: { uTime: U.time, uBeat: U.beat 
   vertexShader: 'varying vec2 v;void main(){v=uv;vec4 m=modelViewMatrix*vec4(0.,position.y,0.,1.);m.x+=position.x;m.z-=.7;gl_Position=projectionMatrix*m;}',
   fragmentShader: NOISE + 'varying vec2 v;uniform float uTime,uBeat;void main(){vec2 p=vec2((v.x-.5)*2.,v.y);float n=fbm(vec3(p.x*4.,p.y*4.-uTime*5.,uTime));float w=.62*pow(max(0.,1.-p.y),.55)*(.6+.8*n)*smoothstep(-.12,.22,p.y);float d=abs(p.x);float f=smoothstep(w,w*.35,d);float e=smoothstep(.0,.25,f)*smoothstep(1.,.35,f);gl_FragColor=vec4(vec3(2.6,1.35,.16)*(f*.16+e*1.1)*(.8+.4*beatK(uBeat)),f);}' });
 
-export function makeApe(look = LOOKS[0], hero = false) {
+// hero: mit Fell (Spielfigur), mini: vereinfachtes Netz fuer viele Figuren
+export function makeApe(look = LOOKS[0], hero = false, mini = false) {
+  const base = look.block ? null : baseOf(mini ? 'mini' : 'ape');
   const F = look.fur, S = look.skin || C.skin, g = new T.Group(), body = new T.Group(), gu = glowU(), extras = {};
   const bones = BONES.map(([n]) => { const b = new T.Bone(); b.name = n; return b; }), B = Object.fromEntries(bones.map(b => [b.name, b]));
   BONES.forEach(([, p, a], i) => { const o = p < 0 ? [0, 0, 0] : BONES[p][2]; bones[i].position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p < 0 ? body : bones[p]).add(bones[i]); });
@@ -267,7 +270,7 @@ export function makeApe(look = LOOKS[0], hero = false) {
     for (let i = 0; i < base.n; i++) { const k = base.kind[i * 3], ao = base.kind[i * 3 + 1]; c.copy(f).multiplyScalar(0.72).lerp(s, k).multiplyScalar(0.3 + 0.7 * ao); c.toArray(col, i * 3); surf[i * 3] = 0.85 - 0.4 * k; c.copy(f).lerp(s, Math.max(0, k * 0.5)).multiplyScalar(0.35 + 0.65 * ao); c.toArray(fs, i * 3); }
     const attr = (geo, cl, sf) => { geo.setAttribute('position', base.aP ||= new T.BufferAttribute(base.pos, 3)); geo.setAttribute('normal', base.aN ||= new T.BufferAttribute(base.nor, 3)); geo.setAttribute('skinIndex', base.aI ||= new T.BufferAttribute(base.si, 4)); geo.setAttribute('skinWeight', base.aW ||= new T.BufferAttribute(base.sw, 4)); geo.setAttribute('color', new T.BufferAttribute(cl, 3)); geo.setAttribute('surf', sf); return geo; };
     const geo = attr(new T.BufferGeometry(), col, new T.BufferAttribute(surf, 3)); geo.setIndex(base.aX ||= new T.BufferAttribute(base.idx, 1));
-    const m = new T.SkinnedMesh(geo, apeMat(gu)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); body.updateMatrixWorld(true); const sk = new T.Skeleton(bones); m.bind(sk, new T.Matrix4());
+    const m = new T.SkinnedMesh(geo, mini ? (apeMats.mini ||= apeMat(gu)) : apeMat(gu)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; body.add(m); body.updateMatrixWorld(true); const sk = new T.Skeleton(bones); m.bind(sk, new T.Matrix4());
     if (hero && SHELLS.n) {
       base.aF ||= (() => { const a = new Float32Array(base.n * 3); for (let i = 0; i < base.n; i++) { a[i * 3] = 0.8; a[i * 3 + 1] = base.kind[i * 3] < 0.42 ? 1 : 0; } return new T.BufferAttribute(a, 3); })(); base.aFX ||= new T.BufferAttribute(new Uint16Array(base.fur), 1);
       const h = attr(new T.InstancedBufferGeometry(), fs, base.aF); h.setIndex(base.aFX); h.instanceCount = SHELLS.n; h.setAttribute('shell', new T.InstancedBufferAttribute(Float32Array.from({ length: SHELLS.n }, (_, i) => (i + 1) / SHELLS.n), 1));
@@ -304,6 +307,8 @@ export function makeApe(look = LOOKS[0], hero = false) {
     body, bones: B, aura, superOn(on) { aura.visible = on || (!!look.aura && hero); if (crown) crown.visible = on; if (extras.fur && on !== extras.gold) { extras.gold = on; extras.fur.material.emissive.set(on ? 0x8a4a00 : 0); extras.fur.material.emissiveIntensity = 0.7; } },
     run(p, amt = 1) { reset(); const s = Math.sin(p) * amt, c = Math.cos(p) * amt; arms(s * 1.05, 0.62 - 0.1 * amt, -s * 1.05, 0.62 - 0.1 * amt); elbow(0.25 + amt * (0.8 - s * 0.35), 0.25 + amt * (0.8 + s * 0.35)); legs(-s * 0.95 - 0.12 * amt, s * 0.95 - 0.12 * amt, amt * (0.65 + 0.65 * Math.max(0, -c)), amt * (0.65 + 0.65 * Math.max(0, c))); body.position.y = Math.abs(c) * 0.14; body.rotation.x = 0.2 * amt; ch.rotation.y = s * 0.28; hips.rotation.y = -s * 0.22; hd.rotation.set(-0.14 * amt, -s * 0.2, 0); },
     dance(b, style = 0) { reset(); body.rotation.x = 0; D[style % D.length](b, Math.abs(Math.sin(b * Math.PI)), Math.sin(b * Math.PI)); },
+    sit() { reset(); arms(-1, 0.55, -1, 0.55); elbow(0.4, 0.4); legs(-1.45, -1.45, 1.2, 1.2); body.position.y = -0.45; body.rotation.x = 0; },
+    aim(p, amt) { g.userData.run(p, amt); aR.rotation.set(-1.5, 0, -0.62); fR.quaternion.setFromAxisAngle(axR, 0.05); aL.rotation.set(-1.25, 0.5, 0.62); fL.quaternion.setFromAxisAngle(axL, 0.6); body.rotation.x = 0.05; },
     air() { reset(); arms(-0.3, -1.2, -0.3, -1.6); elbow(0.5, 0.5); legs(-1.25, -0.5, 1.4, 0.9); body.rotation.x = 0.12; hd.rotation.x = -0.15; },
     cast() { reset(); arms(-1.45, 0.62, -1.45, 0.62); elbow(0.2, 0.2); legs(-0.5, 0.35, 0.6, 0.2); body.rotation.x = 0.1; },
     setY(v) { body.position.y = v; sh.material.opacity = 0.6 / (1 + v); },
