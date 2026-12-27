@@ -93,8 +93,12 @@ def wait(test, seconds, step=0.5):
 
 
 def save():
-    try: return json.loads(shell("run-as %s cat files/progress.json" % APP))
-    except ValueError: return {}
+    text = shell("run-as %s cat files/progress.json" % APP)
+    try: return json.loads(text)
+    except ValueError:
+        # Say whether the game wrote nothing or whether this check could not look.
+        print("note: no save read: %s | files: %s" % (" ".join(text[:160].split()), " ".join(shell("run-as %s ls -la files" % APP)[:500].split())), flush=True)
+        return {}
 
 
 def tap(x, y, rest=1.2):
