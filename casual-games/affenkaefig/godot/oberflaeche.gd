@@ -31,14 +31,15 @@ func _ordnen() -> void:
 	for q: Array in [["sprung", Vector2(-1.25, -1.35), 1.0], ["feuer", Vector2(-3.05, -1.0), 0.72], ["nutzen", Vector2(-1.1, -3.4), 0.86], ["hupe", Vector2(-3.0, -2.95), 0.6], ["pause", Vector2(-0.8, 0), 0.6]]: var b: Rund = knopf[q[0]]; b.r = R * q[2]; b.mitte = Vector2(s.x, s.y) + q[1] * R if q[0] != "pause" else Vector2(s.x - 70 * r, 76 * r); b.queue_redraw()
 	texte.links.position = Vector2(mini.gr * 2 + 40, 30); texte.alarm.position = Vector2(mini.gr * 2 + 40, 132); texte.ziel.position = Vector2(mini.gr * 2 + 40, 172); texte.strasse.position = Vector2(20, mini.gr * 2 + 34); texte.strasse.custom_minimum_size.x = mini.gr * 2; texte.toast.size.x = minf(560, s.x - 60); texte.toast.position = Vector2((s.x - texte.toast.size.x) / 2, s.y * 0.26); texte.hilfe.position = Vector2(24, s.y - 58); texte.recht.position = Vector2(24, s.y - 26)
 func toast(t: String) -> void: if texte.has("toast"): texte.toast.text = t; texte.toast.visible = true; hinweis = 2.4
-func strasse(t: String) -> void: if texte.has("strasse"): texte.strasse.text = t
+var ort_text := ""
+func strasse(t: String) -> void: ort_text = t
 func zeige() -> void:
 	if not knopf.size(): return
-	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen  ·  Level %d" % [spiel.bananen, spiel.stufe_xp()]; if spiel.netz.wunsch: texte.links.text += "\n" + spiel.netz.zeile()
-	texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
+	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen  ·  Level %d" % [spiel.bananen, spiel.stufe_xp()]; texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
 	if spiel.ziel != null: var d: float = spiel.ziel.distance_to(spiel._p()); texte.ziel.text = ("%.1f km" % (d / 1000)).replace(".", ",") if d > 950 else "%d m" % d
 	else: texte.ziel.text = ""
 	var tat: String = spiel.tat(); knopf.nutzen.visible = tat != "" and not menu; knopf.nutzen.setze(tat); knopf.nutzen.farbe = Color("#ffb80a") if tat == "Start" else Color("#f6efe4"); knopf.hupe.setze("Abwurf" if a and a.fly else "Hupe"); knopf.sprung.setze(("Hoch" if a.art == "heli" else "Gas") if a else ("Gleiter" if spiel.me.y > 3 else "Springen")); knopf.feuer.setze(("Runter" if a.art == "heli" else "Bremse") if a else {"faust": "Tanzen", "hammer": "Schlag", "klinge": "Schlag", "kraft": "Laden", "fern": "Zielen", "bauen": "Setzen"}.get(spiel.kampf.hand, "Feuer")); anzeige.queue_redraw(); knopf.hupe.visible = touch and (a != null or spiel.kaefig.an) and not menu
+	texte.strasse.text = "\n".join([ort_text, spiel.netz.zeile()].filter(func(t: String) -> bool: return t != "")) # unter der Minikarte
 	if spiel.kaefig.an: knopf.hupe.setze("Tritt"); knopf.feuer.setze("Schlag"); knopf.sprung.setze("Springen")
 	elif spiel.schwebt: knopf.sprung.setze("Landen")
 	elif not a and spiel.kampf.hand == "kraft" and spiel.me.y > 0.5: knopf.sprung.setze("Fliegen")
@@ -51,11 +52,14 @@ func zeige() -> void:
 var hilfe_art := ""; var hilfe_t := 0.0
 func hilfe(a: Auto) -> String: return _hilfe(a) + ("  ·  T rufen und Duell" if spiel.netz.online() else "")
 func _online(v: VBoxContainer, br: float) -> void: # Menue-Teil fuer das gemeinsame Spiel
-	var n: Netz = spiel.netz; v.add_child(text("Online", 22)); var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); g.custom_minimum_size.x = br; v.add_child(g); var grau := Color("#2b2229")
+	var n: Netz = spiel.netz
+	if n.url == "": return # ohne Server keine toten Knoepfe
+	v.add_child(text("Online", 22)); var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); g.custom_minimum_size.x = br; v.add_child(g); var grau := Color("#2b2229")
 	if n.wunsch:
 		var z := text(n.zeile(), 20); g.add_child(z); g.add_child(taste("Rufen und Duell", func() -> void: los(); funk(), 20, grau)); g.add_child(taste("Offline gehen", func() -> void: n.raus(); los(), 20, grau)); return
 	g.add_child(taste("Mit allen spielen", func() -> void: los(); n.rein(), 22)); g.add_child(taste("Raum für Freunde", func() -> void: los(); n.rein(Netz.neuer_code()), 20, grau))
 	var e := LineEdit.new(); e.placeholder_text = "Raumcode"; e.max_length = 6; e.custom_minimum_size = Vector2(170, 0); e.text = n.raum; e.add_theme_font_size_override("font_size", 22); g.add_child(e); var rein := func(_t := "") -> void:
+		if e.text == "" and touch and OS.has_feature("web"): e.text = str(JavaScriptBridge.eval("prompt('Raumcode')||''")) # im Handy-Browser klappt sonst keine Tastatur auf
 		if Netz.sauber(e.text) == "": return
 		var c := e.text; los(); n.rein(c)
 	e.text_submitted.connect(rein); g.add_child(taste("Beitreten", rein, 20, grau))
@@ -223,15 +227,16 @@ func _draw() -> void:
 func los() -> void:
 	if menu: menu.queue_free(); menu = null
 	if not knopf.size(): _hud()
+	if not spiel.spielt and (spiel.probe.has("raum") or spiel.probe.has("online")): spiel.netz.rein(spiel.netz.raum) # Einladungslink
 	spiel.spielt = true; spiel.ton.los(); if not touch and not spiel.probe.has("probe"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func menue() -> void:
 	loslassen()
 	if lade_feld: lade_feld.queue_free(); lade_feld = null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu = ColorRect.new(); menu.color = Color(0.078, 0.047, 0.07, 0.45); menu.set_anchors_preset(PRESET_FULL_RECT); add_child(menu); var c := CenterContainer.new(); c.size_flags_horizontal = SIZE_EXPAND_FILL; c.size_flags_vertical = SIZE_EXPAND_FILL; var ro := ScrollContainer.new(); ro.set_anchors_preset(PRESET_FULL_RECT); ro.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; menu.add_child(ro); ro.add_child(c); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); c.add_child(v); var br := minf(size.x - 60, 560); v.custom_minimum_size.x = br
 	var t := text("AFFENKÄFIG", int(minf(76, br / 7.4)), Color("#ffb80a"), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); t = text("Mendig, 11. und 12. Juni 2027", 26); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); v.add_child(taste("Weiter" if spiel.spielt else "Los geht's", los, 38))
+	_online(v, br)
 	v.add_child(text("Direkt hin", 22)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); v.add_child(g)
 	for id: String in ["fest", "camp", "bahnhof", "bahn", "rathaus", "keller", "halle", "platz", "drift", "kaefig", "getraenke", "bananen", "abtei", "see", "wand"]: var b := taste({"fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt"}.get(id, Geo.ORTE[id][0] if Geo.ORTE.has(id) else id), func() -> void: spiel.reise(id); los(), 22, Color("#2b2229")); b.custom_minimum_size.x = br / 2 - 6; g.add_child(b)
-	_online(v, br)
 	v.add_child(text("Deine Figur", 22)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 10); f.add_theme_constant_override("v_separation", 10); v.add_child(f); for id: String in Bau.D.looks: var i: Dictionary = Bau.D.looks[id].info; f.add_child(taste(i.name, func() -> void: spiel.neuer_look(id); los(), 17, Color("#ffb80a") if id == spiel.look else Color("#2b2229")))
 	var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 12); v.add_child(z); var to := taste("Ton: an" if spiel.ton.an else "Ton: aus", func() -> void: pass, 20, Color("#2b2229")); to.pressed.connect(func() -> void: spiel.ton.stumm(spiel.ton.an); to.text = "Ton: an" if spiel.ton.an else "Ton: aus"); z.add_child(to)
 	var gr := taste("Grafik: " + ["sparsam", "mittel", "hoch"][spiel.stufe], func() -> void: spiel.stufe = (spiel.stufe + 1) % 3; spiel.sichern(); get_tree().reload_current_scene(), 20, Color("#2b2229")); z.add_child(gr)

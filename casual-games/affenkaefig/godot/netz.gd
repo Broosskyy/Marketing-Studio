@@ -28,7 +28,7 @@ func online() -> bool: return ws != null and id >= 0
 func zeile() -> String:
 	if not wunsch: return ""
 	if not online(): return "Verbinde …"
-	return "%s%d online%s" % ["Raum %s  ·  " % raum if raum else "", andere.size() + 1, "  ·  Duell %d" % punkte if duell else ""]
+	return "%s%d online%s" % ["%s  ·  " % raum if raum else "", andere.size() + 1, "\nDuell  ·  %d Punkte" % punkte if duell else ""]
 
 func rein(code := "") -> void:
 	raus(); raum = sauber(code)
@@ -125,7 +125,7 @@ func _bewege(g: Dictionary, dt: float) -> void:
 		return
 	if g.o == null:
 		if d > 380: return
-		g.o = Affe.new(g.look); g.o.scale = Vector3.ONE * 0.82; add_child(g.o); g.tafel = Label3D.new(); g.tafel.font = Bau.schrift; g.tafel.font_size = 40; g.tafel.outline_size = 12; g.tafel.pixel_size = 0.006; g.tafel.billboard = BaseMaterial3D.BILLBOARD_ENABLED; g.tafel.no_depth_test = false; g.tafel.position.y = 2.55; g.tafel.visibility_range_end = 90; g.o.add_child(g.tafel); _schild(g)
+		g.o = Affe.new(g.look); g.o.scale = Vector3.ONE * 0.82; add_child(g.o); g.tafel = Label3D.new(); g.tafel.font = Bau.schrift; g.tafel.font_size = 40; g.tafel.outline_size = 12; g.tafel.pixel_size = 0.009; g.tafel.billboard = BaseMaterial3D.BILLBOARD_ENABLED; g.tafel.no_depth_test = false; g.tafel.position.y = 2.55; g.tafel.visibility_range_end = 90; g.o.add_child(g.tafel); _schild(g)
 	if g.ruf > 0: g.ruf -= dt; if g.ruf <= 0: _schild(g)
 	var o: Affe = g.o; var art: String = Auto.T.keys()[g.car] if g.car >= 0 and g.car < Auto.T.size() else ""
 	if (g.auto.art if g.auto else "") != art:
@@ -139,7 +139,7 @@ func _bewege(g: Dictionary, dt: float) -> void:
 	var im_duell: bool = duell and g.fl & 4 and not g.aus; if g.get("rot", false) != im_duell: g.rot = im_duell; g.tafel.modulate = Color("#ff6a5a") if im_duell else Color.WHITE
 	var gleitet: bool = g.fl & 1 and art == ""; if gleitet and g.schirm == null: g.schirm = Flieger.gleiter(); add_child(g.schirm)
 	if g.schirm: g.schirm.visible = gleitet
-	o.visible = not g.aus; o.position = _ort(g); o.rotation = Vector3(0, g.a, 0)
+	o.visible = not g.aus; o.sk.visible = g.auto == null or art in ["kart", "trecker", "plane"]; o.position = _ort(g) # in geschlossenen Wagen sieht man niemanden, der Name bleibt; o.rotation = Vector3(0, g.a, 0)
 	if g.auto:
 		var c: Auto = g.auto; c.x = g.x; c.y = g.y; c.z = g.z; c.a = g.a; c.v = g.v; c.on = true; c.sync(dt); o.sit(); if c.art == "kart": o.kart(0)
 		var b := -0.28 if c.art == "kart" else -0.35 if c.fly else -0.7; o.position = Vector3(c.x + sin(c.a) * b, c.gy + (-0.12 if c.art == "kart" else 0.95 if c.fly else 1.0), c.z + cos(c.a) * b); return

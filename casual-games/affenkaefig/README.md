@@ -57,7 +57,7 @@ node tests/online-last.mjs 96                                      # Lasttest
 
 Für den Betrieb: auf einem Rechner mit Docker `DOMAIN=spiel.example.de ORIGINS=https://www.example.de docker compose up -d` im Ordner `server/`.
 Die Adresse kommt dann in `godot/shell.html` (`<meta name="game-server" content="wss://...">`) und für die App in `godot/project.godot` (`affenkaefig/server`).
-**Noch nicht gehostet**, bis dahin sagt das Menü das ehrlich.
+**Noch nicht gehostet**, bis dahin zeigt das Menü keinen Online-Teil.
 
 - Räume zu 32: öffentlich oder mit Code (`?raum=CODE`). Gleiche Tageszeit für alle.
 - Kein freier Chat, nur feste Rufe (Taste T). Zufallsnamen. Der Server speichert nichts und schreibt keine Adressen mit.
