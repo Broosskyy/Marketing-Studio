@@ -5590,6 +5590,7 @@ func _check_behind(game) -> void:
 	v.run = v.Rules.new()
 	v.run.start(99,0)
 	v.arena_3d.size = Vector2i(400,600)
+	v.arena_flown = true
 	var field := Vector2(400,600)
 	var wrong: Array = []
 	for i in range(8):
@@ -5621,6 +5622,26 @@ func _check_behind(game) -> void:
 				var place: Vector2 = v.arena_3d.spot(corner,v.run.radius,Vector2(shape))/Vector2(shape)
 				if absf(place.x-0.5)>0.03 or place.y<0.40 or place.y>0.80: lost.append([shape,corner,i,place])
 	check(lost.is_empty(),"behind the mech: it stays in the middle in every corner, tall and wide %s" % [lost.slice(0,3)])
+	# The camera flies once around the mech, then stands behind it again; the stick keeps its direction.
+	v.run.pos = v.run.map_size*0.5
+	v.look_angle = 0.3
+	v.arena_flown = false
+	v.arena_3d.size = Vector2i(400,860)
+	v.arena_3d.focus_set = false
+	v.arena_3d.show_run(v,0.016)
+	var from_front: float = v.arena_3d.ahead.dot(Vector2.UP.rotated(0.3))
+	var steers: Vector2 = v._turned(Vector2.UP,0.0)
+	for i in range(40): v.arena_3d.show_run(v,0.05)
+	check(from_front<-0.8 and steers.distance_to(Vector2.UP.rotated(0.3))<0.01 and v.arena_3d.ahead.distance_to(Vector2.UP.rotated(0.3))<0.02,"3D: a run starts with a flight around the mech and ends behind it %s" % [from_front])
+	# A boss falls: the rules place it at once, the picture follows within a second.
+	v.run._spawn_enemy(true)
+	v.run.boss_spawned = true
+	v.arena_3d.show_run(v,0.016)
+	var foe: Array = v.arena_3d.actors.filter(func(e): return int(e.data.kind)==2)
+	var high: float = 0.0 if foe.is_empty() else float(foe[0].fall)
+	var stands: Vector2 = Vector2.ZERO if foe.is_empty() else foe[0].data.p
+	for i in range(20): v.arena_3d.show_run(v,0.05)
+	check(not foe.is_empty() and high>0.0 and foe[0].fall==0.0 and foe[0].data.p==stands and foe[0].made.root.position.y<0.01,"3D: a boss falls from the sky and lands where the rules put it")
 	check(not v.fills_screen() or v.wide_picture!=null,"behind the mech: the arena may fill the screen")
 	v.start_button.hide()
 	v.arena_3d.frame = Rect2(-20,-100,440,900)

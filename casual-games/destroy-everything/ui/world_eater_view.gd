@@ -938,7 +938,10 @@ func _draw_boss_burst() -> void:
 func _draw_alarm_edges(on: Control, whole: Rect2) -> void:
 	if reduced:
 		return
-	if boss_burst>0.6:
+	if behind_mech():
+		# Short here: the explosion itself is worth seeing.
+		if boss_burst>0.9: on.draw_rect(Rect2(Vector2.ZERO,whole.size),Color(1,1,1,(boss_burst-0.9)*6.0))
+	elif boss_burst>0.6:
 		# White flash on the boss kill.
 		on.draw_rect(Rect2(Vector2.ZERO,whole.size),Color(1,1,1,(boss_burst-0.6)*1.4))
 	if boss_alarm<=0.0:
@@ -1458,6 +1461,9 @@ func _pause_run() -> void:
 	pause_card.show()
 	feedback.text = say("Paused","Pausiert")
 
+# The flight around the mech happens once per run.
+var arena_flown := false
+
 func _start() -> void:
 	if paused_run:
 		paused_run = false
@@ -1473,6 +1479,7 @@ func _start() -> void:
 		if run.extract_expedition():
 			_finish()
 		return
+	arena_flown = false
 	if region_picker.selected==7:
 		run.start_survival(int(Time.get_ticks_usec()))
 	elif region_picker.selected==8:
@@ -1663,7 +1670,7 @@ func _field_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_track_frame(delta)
-	arena_3d_delta += delta
+	arena_3d_delta += delta*(0.5 if outro_left>0.0 else 1.0)
 	var direction := stick
 	if pointer == -1 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_reset_input()
@@ -1689,8 +1696,10 @@ func _process(delta: float) -> void:
 	if hitstop_left>0.0:
 		hitstop_left -= delta
 		sim_delta = 0.0
+	# The last moment of a won run in slow motion; longer when the camera stands in the arena.
+	var slow := 0.5 if behind_mech() else 0.3
 	if outro_left>0.0:
-		delta *= 0.3
+		delta *= slow
 	var hazard_was_hot := _hazard_hot()
 	run.tick(sim_delta,_turned(direction,sim_delta))
 	_update_scene_fx(delta)
@@ -1788,11 +1797,11 @@ func _process(delta: float) -> void:
 		_show_choices()
 	elif not run.running:
 		if outro_left<0.0 and run.won and not reduced and not run.expedition_pending:
-			outro_left = 1.1
+			outro_left = 2.4 if behind_mech() else 1.1
 			shake = maxf(shake,12.0)
 			_buzz(120)
 		if outro_left>0.0:
-			outro_left -= delta/0.3
+			outro_left -= delta/slow
 			if outro_left>0.0:
 				return
 			outro_left = 0.0

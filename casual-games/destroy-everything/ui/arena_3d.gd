@@ -768,6 +768,15 @@ func _destroy(entry: Dictionary) -> void:
 		for i in range(3): _bit(4,at+_any()*r*0.5,Vector3(0,0.8,0)+_any()*0.6,0.6,r*0.8,Color(0.55,0.52,0.48,0.40),r)
 	else:
 		explode(at,r*(0.9 if kind==1 else 1.2),blast_tone if blast_look!="original" else Color("#ff8a2e"))
+	if kind==2 and chase and not calm:
+		# The end of a boss: pillar of light, flames all around and glowing pieces.
+		for i in range(5): _bit(16,at3(a.p),Vector3.ZERO,0.6+0.22*i,r*(0.5+0.3*i),Color("#ffe0a0"),r*(3.0+2.0*i))
+		for i in range(8 if lite else 26):
+			var throw := _any()*dice.randf_range(6.0,13.0)
+			throw.y = absf(throw.y)+4.0
+			_bit(2,at,throw,dice.randf_range(1.0,1.9),r*0.22,Color("#ffb648"),-0.1,9.0)
+		for i in range(10): _bit(3,at+_any()*r*0.8,_any()*r*1.2,dice.randf_range(0.6,1.2),r*0.9,Color("#ff8a2e"),r*0.8)
+		_bit(18,at3(a.p),Vector3.ZERO,1.3,r*1.6,Color("#ffd890"))
 	if kind==2:
 		for i in range(7): later.append([0.12*float(i),at+_any()*r*1.4,r*0.8])
 	if kind in [1,2] and not calm:
@@ -888,6 +897,32 @@ func show_run(view, delta: float) -> void:
 	quads.visible_instance_count = used
 
 # Low behind the machine. The way it looks (view.look_angle) also turns the stick, see world_eater_view.gd.
+# Flight around the mech at the start of a run, turn towards a boss that falls, step back at an evolution.
+# Only the picture moves: the stick keeps its direction the whole time.
+const FLIGHT := 1.5
+const FALL := 0.7
+var flight := 0.0
+var swing := 0.0
+
+func _direct(view, delta: float) -> Vector2:
+	if run.running and not view.arena_flown:
+		flight = FLIGHT if run.elapsed<0.5 and not calm else 0.0
+		view.arena_flown = true
+	# Whoever wants to move at once gets the normal view sooner.
+	flight = maxf(0.0,flight-delta*(3.0 if view.stick.length()>0.2 and flight<FLIGHT-0.25 else 1.0))
+	var t := flight/FLIGHT
+	var turn := t*t*(3.0-2.0*t)
+	var goal := 0.0
+	if view.boss_burst>0.0 and not calm:
+		var way: Vector2 = Vector2(view.boss_burst_at)-run.pos
+		if way.length()>20.0:
+			goal = clampf(ahead.angle_to(way),-0.65,0.65)*minf(1.0,view.boss_burst*2.2)
+			if view.outro_left>0.0:
+				# The run is won: a slow turn around the explosion.
+				goal = clampf(ahead.angle_to(way),-1.2,1.2)+(1.0-view.boss_burst)*0.9
+	swing = lerpf(swing,goal,1.0-exp(-delta*6.0))
+	return Vector2(turn*PI*0.95+swing,1.0+turn*0.9+(0.0 if calm else clampf(view.evo_wave,0.0,1.0)*0.30+clampf(view.boss_burst,0.0,1.0)*0.25))
+
 func _camera_behind(view, delta: float) -> void:
 	var r: float = run.radius*U
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -898,8 +933,10 @@ func _camera_behind(view, delta: float) -> void:
 	var target := at3(run.pos)
 	focus = focus.lerp(target,1.0-exp(-delta*16.0)) if focus_set and delta>0.0 else target
 	focus_set = true
-	var back := 2.8+r*6.2
-	var tall := 1.9+r*4.4
+	var shot := _direct(view,delta)
+	ahead = ahead.rotated(shot.x)
+	var back := (2.8+r*6.2)*shot.y
+	var tall := (1.9+r*4.4)*shot.y
 	# Never far behind the wall: there the camera comes closer and rises.
 	var edge: Vector2 = run.map_size*U
 	var place := Vector2(focus.x,focus.z)-ahead*back
@@ -1396,7 +1433,7 @@ func _actors(view, delta: float) -> void:
 		_actor(view,entry,delta)
 
 func _gone(entry: Dictionary) -> void:
-	if float(entry.data.hp)<=0.0 and not bool(entry.data.get("escaped",false)) and run.running: _destroy(entry)
+	if float(entry.data.hp)<=0.0 and not bool(entry.data.get("escaped",false)) and (run.running or run.won): _destroy(entry)
 	else: entry.made.root.queue_free()
 
 func _new_actor(a: Dictionary) -> Dictionary:
@@ -1405,10 +1442,33 @@ func _new_actor(a: Dictionary) -> Dictionary:
 	# Things stand turned a little, always the same way for the same place.
 	if kind in [0,3]: turn = fposmod(a.p.x*0.37+a.p.y*0.71,1.4)-0.7
 	var made := _put(_name_of(a),a.p,float(a.r),null,turn)
-	return {"data":a,"made":made,"last":Vector2(a.p),"step":dice.randf()*TAU,"much":0.0,"face":turn,"hp":float(a.hp),"hit":0.0,"age":0.0 if run.elapsed>0.5 and kind!=0 else 1.0,"fade":0.0}
+	return {"data":a,"made":made,"last":Vector2(a.p),"step":dice.randf()*TAU,"much":0.0,"face":turn,"hp":float(a.hp),"hit":0.0,"age":0.0 if run.elapsed>0.5 and kind!=0 else 1.0,"fade":0.0,"fall":FALL if kind==2 and chase and not calm and run.running else 0.0}
+
+# A boss falls from the sky. The rules know it from the first moment, so the fall is short.
+func _falling(view, entry: Dictionary, delta: float) -> float:
+	if float(entry.get("fall",0.0))<=0.0: return 0.0
+	entry.fall = maxf(0.0,entry.fall-delta)
+	entry.age = 1.0
+	var at: Vector2 = entry.data.p
+	var r: float = view._boss_view_radius(float(entry.data.r))
+	var left: float = entry.fall/FALL
+	if left>0.0:
+		disc(at,r*(1.8-0.8*left),Color(1.0,0.25,0.15,0.9*(1.0-left)+0.1),8.0,0.25)
+		var top := at3(at,r)+Vector3(0,left*left*24.0,0)
+		ray(top,top+Vector3(0,7.0,0),r*U*1.5,Color(1.0,0.55,0.2,0.6),1.0,1.0)
+		return left*left*24.0
+	view.shake = maxf(view.shake,20.0)
+	var big := r*U
+	explode(at3(at,8.0),big*1.1,Color("#ffb060"))
+	for i in range(3): _bit(16,at3(at),Vector3.ZERO,0.45+0.18*i,big*(0.6+0.3*i),Color("#ffd9a0"),big*(2.2+1.5*i))
+	for i in range(22):
+		var turn := TAU*i/22.0
+		_bit(4,at3(at)+Vector3(cos(turn),0.15,sin(turn))*big*0.7,Vector3(cos(turn)*7.0,0.9,sin(turn)*7.0),0.9,big*0.35,Color(0.42,0.38,0.36,0.42),big*0.6)
+	return 0.0
 
 func _actor(view, entry: Dictionary, delta: float) -> void:
 	var a: Dictionary = entry.data
+	var height := _falling(view,entry,delta)
 	var root: Node3D = entry.made.root
 	var kind := int(a.kind)
 	var at: Vector2 = a.p
@@ -1426,7 +1486,7 @@ func _actor(view, entry: Dictionary, delta: float) -> void:
 	entry.last = at
 	var grown: float = entry.age
 	var extent: float = r*U*(1.0-pow(1.0-grown,3.0))*(1.0+0.10*entry.hit)
-	root.position = at3(at)
+	root.position = at3(at)+Vector3(0,height,0)
 	root.scale = Vector3.ONE*maxf(0.001,extent)
 	var tone := Color.WHITE
 	var power := 1.0
@@ -1578,6 +1638,9 @@ func _move_bits(delta: float) -> void:
 				# Shapes tumble while they fly; bats beat their wings instead.
 				var spin: float = 0.0 if b[0] in [11,13,14] else (b[9]-0.5)*9.0*(b[4]-b[3])+b[9]*TAU
 				shape(b[0],b[1],size*minf(1.0,left*2.5),Color(tone,minf(1.0,left*3.0)),spin,sin(b[3]*24.0+b[9]*6.0) if b[0]==11 else sin(b[3]*9.0+b[9]*6.0)*1.6)
+			18:
+				ray(b[1],b[1]+Vector3(0,30.0,0),size*(0.35+0.65*left),Color(tone,left*0.9),1.0,1.0)
+				ray(b[1],b[1]+Vector3(0,30.0,0),size*0.3*left,Color(1,1,0.95,left),1.0,1.0)
 			16:
 				disc(Vector2(b[1].x,b[1].z)/U,size/U,Color(tone,left*0.9),size/U*0.22*left+2.0,0.10*left)
 			17:

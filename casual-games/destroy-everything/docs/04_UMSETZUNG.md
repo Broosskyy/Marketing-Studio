@@ -1237,3 +1237,11 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - In Tower Defense mit der Kamera auf dem Spielfeld füllt das Bild während der Runde den ganzen Bildschirm. Anzeigen und Knöpfe liegen darüber, oben und unten ist das Bild abgedunkelt.
 - Tippen und Ziehen rechnen den Finger auf das große Bild um. Im Querformat steht die Kamera tiefer, damit der Kern über den Knöpfen liegt.
 - Auswahl der Karten, Ansicht von oben und 2D bleiben unverändert.
+
+## Paket 117: Kamera-Regie in World Eater
+
+- **Start:** Die Kamera fliegt in 1,5 s um den Mech. Wer sofort steuert, bekommt die normale Sicht früher. Die Richtung des Sticks bleibt immer gleich.
+- **Boss:** Er stürzt vom Himmel und schlägt mit Ringen und Staub ein. Die Regeln setzen ihn wie bisher sofort, nur das Bild fällt 0,7 s lang nach.
+- **Boss-Sieg:** 2,4 s Zeitlupe mit Lichtsäule, Trümmern und Kameraschwenk. Vorher verschwand der Boss im letzten Moment ohne Explosion, weil der Lauf dann schon beendet war, und ein weißer Blitz verdeckte das Bild.
+- **Evolution:** Die Kamera geht kurz zurück.
+- Mit abgeschalteten Effekten entfällt das alles. In 2D und in der Ansicht von oben gibt es keine Kameraflüge.
