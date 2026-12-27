@@ -115,7 +115,8 @@ func _leistung(dt: float) -> void: # Aufloesung faellt, wenn das Geraet nicht mi
 	fps += (1 / maxf(dt, 0.001) - fps) * 0.03; fpsT += dt
 	if fpsT > 3 and not probe.has("probe"): fpsT = 0; var lo := 0.5; var hi: float = [0.7, 0.85, 1.0][stufe]; var n := clampf(skala + (-0.08 if fps < 34 else 0.05 if fps > 54 else 0.0), lo, hi); if absf(n - skala) > 0.01: skala = n; get_viewport().scaling_3d_scale = n
 func _fahren(dt: float, i: Vector2) -> void:
-	var c := auto; var hit := c.drive(-i.y, i.x, ui.bremse, -i.y, dt, stosse); if hit > 7 and stoss <= 0: stoss = 0.3; krach(c.x, c.z, hit); if hit > 15: melde(0.15)
+	var f0: Vector3 = ui.fahren(); if probe.has("gas"): f0.y = 1
+	var c := auto; var hit := c.drive(f0.y, f0.x, ui.bremse, f0.z, dt, stosse); if hit > 7 and stoss <= 0: stoss = 0.3; krach(c.x, c.z, hit); if hit > 15: melde(0.15)
 	for o in alle():
 		if o == c or c.y > 2: continue
 		var d := o.pos() - c.pos(); var l := d.length(); var R: float = (c.t.len + o.t.len) * 0.3
@@ -125,10 +126,12 @@ func _fahren(dt: float, i: Vector2) -> void:
 				o.k = 2.6; o.kx = n.x * v * 0.95 + c.vx * 0.15; o.kz = n.y * v * 0.95 + c.vz * 0.15; o.ks = randf_range(-4, 4); c.vx -= n.x * v * 0.45; c.vz -= n.y * v * 0.45; c.v = c.vx * sin(c.a) + c.vz * cos(c.a)
 				if v > 5 and stoss <= 0: stoss = 0.3; krach(c.x + n.x * 2, c.z + n.y * 2, v); if verkehr.has(o) or polizei.has(o): melde(0.3)
 	if c.y < 0.3 and Geo.water(c.x, c.z): krach(c.x, c.z, 20); var q := Geo.near(c.x, c.z, true); c.place(Geo.P[q].x, Geo.P[q].y, Geo.dir_of(q)); ui.toast("Platsch! Zurück auf die Straße")
-	me.x = c.x; me.y = c.y; me.z = c.z; me.a = c.a; if ruhe > 0.9: blick.x += angle_difference(blick.x, c.a) * minf(1, dt * 3.2); blick.y += (0.24 - blick.y) * minf(1, dt * 2)
+	me.x = c.x; me.y = c.y; me.z = c.z; me.a = c.a; if ruhe > 0.9 and not ui.blick_an and not ui.maus_zieht: blick.x += angle_difference(blick.x, c.a) * minf(1, dt * 3.2); blick.y += (0.24 - blick.y) * minf(1, dt * 2)
 	affe.visible = c.art in ["trecker", "plane"]; if affe.visible: affe.sit(); var b := -0.35 if c.fly else -0.7; affe.position = Vector3(c.x + sin(c.a) * b, c.gy + (0.95 if c.fly else 1.0), c.z + cos(c.a) * b); affe.rotation = Vector3(0, c.a, c.tilt * 0.6)
 	kopf.light_energy = 0.0 if c.fly else 7 * minf(1, himmel.nacht); var f := Vector3(sin(c.a), 0, cos(c.a)); kopf.position = Vector3(c.x, c.gy + 1.1, c.z) + f * 1.6; var zp := kopf.position + f * 12; zp.y = Geo.ground(zp.x, zp.z) + 0.2; kopf.look_at(zp)
+var _vor := 0.0; var _seit := 0.0
 func _laufen(dt: float, i: Vector2) -> void:
+	_vor = i.y; _seit = i.x
 	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var wx := (s * -i.y - c * i.x) * 8.4; var wz := (c * -i.y + s * i.x) * 8.4; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
 	if me.y > 0: me.vy = maxf(me.vy - 22 * dt, -9) if me.y > 6 else me.vy - 24 * dt; me.y = maxf(0, me.y + me.vy * dt)
 	_raus(0.55); if Geo.solid(me.x, me.z, me.y): var n := Geo.P[Geo.near(me.x, me.z)]; me.x = n.x; me.z = n.y
@@ -140,7 +143,7 @@ func _laufen(dt: float, i: Vector2) -> void:
 	elif v > 0.6: me.emote = -1; affe.run(me.ph, minf(1, v / 7))
 	elif me.emote >= 0: affe.dance(beat, me.emote)
 	else: affe.run(0, 0); affe.sk.position.y = pow(1 - fposmod(beat, 1), 2.2) * 0.03
-	affe.position = Vector3(me.x, Geo.alt(me.x, me.z, me.y), me.z); affe.rotation = Vector3(0, me.a, 0); if ruhe > 2.2 and v > 3: var d := angle_difference(blick.x, me.a); if absf(d) < 2.4: blick.x += d * dt * 0.7
+	affe.position = Vector3(me.x, Geo.alt(me.x, me.z, me.y), me.z); affe.rotation = Vector3(0, me.a, 0); if v > 3 and ruhe > 1.0 and not ui.schaut() and _vor < -0.3: blick.x -= _seit * dt * 0.75
 func _kamera(dt: float) -> void:
 	beben = maxf(0, beben - dt * 1.8); var gr := get_viewport().get_visible_rect().size; var hk := gr.x / gr.y < 0.8; var sp := absf(auto.v) if auto else 0.0; var dist := ((12.0 if auto.fly else 7.4) + sp * 0.05 if auto else 5.4) * (1.22 if hk else 1.0); var p := _p3(); var soll := Vector3(p.x, (auto.gy + 1.5) if auto else Geo.alt(p.x, p.z, p.y) + 1.7, p.z)
 	if auge == Vector3.INF: auge = soll

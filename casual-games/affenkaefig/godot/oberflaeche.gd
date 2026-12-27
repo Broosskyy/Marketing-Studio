@@ -1,7 +1,8 @@
 class_name Oberflaeche extends Control
 # Anzeigen, Touch-Steuerung, Karte und Menue. Laeuft im Browser, als App und am PC gleich.
 var spiel: Node; var stand := 0.0; var bremse := false; var schrift: Font
-var mini := MiniKarte.new(); var knopf := {}; var texte := {}; var knueppel := {id = -1, start = Vector2.ZERO, jetzt = Vector2.ZERO}; var blickId := -1; var hinweis := 0.0; var menu: Control; var gross: Control; var touch := false; var lade_feld: Control; var balken := ProgressBar.new(); var plan: ImageTexture
+var mini := MiniKarte.new(); var knopf := {}; var texte := {}; var knueppel := {an = false, id = 0, start = Vector2.ZERO, jetzt = Vector2.ZERO}; var blickId := 0; var blick_an := false; var maus_zieht := false; var maus_weg := 0.0; var hinweis := 0.0; var menu: Control; var gross: Control; var touch := false; var lade_feld: Control; var balken := ProgressBar.new(); var plan: ImageTexture
+const HUB := 95.0; const LEER := -999999 # Fingernummern koennen am iPhone auch negativ sein
 const DUNKEL := Color(0.078, 0.047, 0.07, 0.72)
 func _init() -> void: set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; schrift = load("res://schrift/bowlby.woff2")
 static func kasten(c: Color, r := 14, rand := 12.0) -> StyleBoxFlat: var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.content_margin_left = rand; s.content_margin_right = rand; s.content_margin_top = rand * 0.6; s.content_margin_bottom = rand * 0.6; return s
@@ -15,19 +16,19 @@ func taste(t: String, f: Callable, gr := 30, c := Color("#e0262c")) -> Button:
 	for s: String in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(s, Color("#1d1a20") if c.get_luminance() > 0.45 else Color("#f6efe4"))
 	b.pressed.connect(f); return b
 func _ready() -> void:
-	touch = DisplayServer.is_touchscreen_available() or spiel.probe.has("touch"); lade_feld = ColorRect.new(); lade_feld.color = Color("#140c12"); lade_feld.set_anchors_preset(PRESET_FULL_RECT); add_child(lade_feld); var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(PRESET_CENTER); v.grow_horizontal = GROW_DIRECTION_BOTH; v.grow_vertical = GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 22); lade_feld.add_child(v)
+	touch = DisplayServer.is_touchscreen_available() or spiel.probe.has("touch"); _masse(); lade_feld = ColorRect.new(); lade_feld.color = Color("#140c12"); lade_feld.set_anchors_preset(PRESET_FULL_RECT); add_child(lade_feld); var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(PRESET_CENTER); v.grow_horizontal = GROW_DIRECTION_BOTH; v.grow_vertical = GROW_DIRECTION_BOTH; v.add_theme_constant_override("separation", 22); lade_feld.add_child(v)
 	var t := text("AFFENKÄFIG", 74, Color("#ffb80a"), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); balken.custom_minimum_size = Vector2(420, 16); balken.max_value = 1; balken.show_percentage = false; balken.add_theme_stylebox_override("background", kasten(Color(1, 1, 1, 0.12), 8, 0)); balken.add_theme_stylebox_override("fill", kasten(Color("#e0262c"), 8, 0)); v.add_child(balken); texte.lade = text("", 24); texte.lade.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(texte.lade)
 func lade(k: float, t: String) -> void: stand = k; balken.value = k; texte.lade.text = t
 func _hud() -> void:
 	mini.ui = self; add_child(mini); for k: Array in [["links", 34], ["alarm", 34], ["strasse", 26], ["ziel", 26], ["toast", 30]]: var l := text("", k[1]); texte[k[0]] = l; add_child(l)
 	texte.toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; texte.toast.add_theme_stylebox_override("normal", kasten(DUNKEL, 14, 20)); texte.toast.add_theme_constant_override("outline_size", 0); texte.toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; texte.strasse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; texte.alarm.add_theme_color_override("font_color", Color("#ff5a5f"))
-	for q: Array in [["sprung", "Springen", Color("#ffb80a")], ["feuer", "Tanzen", Color("#e0262c")], ["nutzen", "Einsteigen", Color("#f6efe4")], ["pause", "Menü", Color(0.12, 0.08, 0.11, 0.8)]]: var b := Rund.new(); b.farbe = q[2]; b.text = q[1]; add_child(b); knopf[q[0]] = b
+	for q: Array in [["sprung", "Springen", Color("#ffb80a")], ["feuer", "Tanzen", Color("#e0262c")], ["nutzen", "Einsteigen", Color("#f6efe4")], ["hupe", "Hupe", Color("#f6efe4")], ["pause", "Menü", Color(0.12, 0.08, 0.11, 0.8)]]: var b := Rund.new(); b.farbe = q[2]; b.text = q[1]; add_child(b); knopf[q[0]] = b
 	var h := text("WASD laufen/fahren  ·  Maus schauen  ·  E ein-/aussteigen  ·  Leertaste springen/driften  ·  F tanzen/hupen  ·  M Karte", 20); add_child(h); texte.hilfe = h; h.visible = not touch; texte.recht = text("Geodaten © GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (bearbeitet) · Karte © OpenStreetMap", 13, Color(1, 1, 1, 0.55)); texte.recht.add_theme_constant_override("outline_size", 3); add_child(texte.recht); texte.recht.visible = not touch
 	resized.connect(_ordnen); _ordnen()
 func _ordnen() -> void:
 	if not knopf.size(): return
-	var s := size; var r := minf(1.0, s.x / 720); var R := 84.0 * r; mini.gr = 118 * r; mini.position = Vector2(20, 24); mini.size = Vector2.ONE * mini.gr * 2
-	for q: Array in [["sprung", Vector2(-1.25, -1.35), 1.0], ["feuer", Vector2(-3.05, -1.0), 0.72], ["nutzen", Vector2(-1.1, -3.4), 0.86], ["pause", Vector2(-0.8, 0), 0.52]]: var b: Rund = knopf[q[0]]; b.r = R * q[2]; b.mitte = Vector2(s.x, s.y) + q[1] * R if q[0] != "pause" else Vector2(s.x - 64 * r, 72 * r); b.queue_redraw()
+	var s := size; var r := minf(1.0, s.x / 720); var R := 84.0 * r; mini.gr = (118 if s.y > s.x else 88) * r; mini.position = Vector2(20, 24); mini.size = Vector2.ONE * mini.gr * 2
+	for q: Array in [["sprung", Vector2(-1.25, -1.35), 1.0], ["feuer", Vector2(-3.05, -1.0), 0.72], ["nutzen", Vector2(-1.1, -3.4), 0.86], ["hupe", Vector2(-3.0, -2.95), 0.6], ["pause", Vector2(-0.8, 0), 0.6]]: var b: Rund = knopf[q[0]]; b.r = R * q[2]; b.mitte = Vector2(s.x, s.y) + q[1] * R if q[0] != "pause" else Vector2(s.x - 70 * r, 76 * r); b.queue_redraw()
 	texte.links.position = Vector2(mini.gr * 2 + 40, 30); texte.alarm.position = Vector2(mini.gr * 2 + 40, 76); texte.ziel.position = Vector2(mini.gr * 2 + 40, 120); texte.strasse.position = Vector2(20, mini.gr * 2 + 34); texte.strasse.custom_minimum_size.x = mini.gr * 2; texte.toast.size.x = minf(560, s.x - 60); texte.toast.position = Vector2((s.x - texte.toast.size.x) / 2, s.y * 0.26); texte.hilfe.position = Vector2(24, s.y - 58); texte.recht.position = Vector2(24, s.y - 26)
 func toast(t: String) -> void: if texte.has("toast"): texte.toast.text = t; texte.toast.visible = true; hinweis = 2.4
 func strasse(t: String) -> void: if texte.has("strasse"): texte.strasse.text = t
@@ -36,21 +37,55 @@ func zeige() -> void:
 	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen" % spiel.bananen; texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
 	if spiel.ziel != null: var d: float = spiel.ziel.distance_to(spiel._p()); texte.ziel.text = ("%.1f km" % (d / 1000)).replace(".", ",") if d > 950 else "%d m" % d
 	else: texte.ziel.text = ""
-	knopf.nutzen.visible = (a != null or spiel.nah != null) and not menu; knopf.nutzen.setze("Aussteigen" if a else "Einsteigen"); knopf.sprung.setze(("Bremse" if a.fly else "Drift") if a else "Springen"); knopf.feuer.setze("Hupe" if a else "Tanzen")
+	knopf.nutzen.visible = (a != null or spiel.nah != null) and not menu; knopf.nutzen.setze("Aussteigen" if a else "Einsteigen"); knopf.sprung.setze("Gas" if a else "Springen"); knopf.feuer.setze("Bremse" if a else "Tanzen"); knopf.hupe.visible = touch and a != null and not menu; texte.hilfe.text = hilfe(a)
 	for k: String in ["sprung", "feuer"]: knopf[k].visible = touch and not menu
-	bremse = knopf.sprung.finger >= 0 or Input.is_key_pressed(KEY_SPACE)
+	bremse = Input.is_key_pressed(KEY_SPACE) or touch and a != null and knopf.feuer.finger != LEER and (a.fly or knopf.sprung.finger != LEER)
+func hilfe(a: Auto) -> String:
+	var m := "Maus schauen" if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else "Maus gedrückt ziehen: umsehen"
+	if a and a.fly: return "W Gas und steigen  ·  S sinken  ·  A D lenken  ·  Leertaste bremsen  ·  E abspringen  ·  %s" % m
+	if a: return "W Gas  ·  S Bremse/rückwärts  ·  A D lenken  ·  Leertaste Drift  ·  F Hupe  ·  E aussteigen  ·  %s" % m
+	return "WASD laufen  ·  %s  ·  Leertaste springen  ·  E einsteigen  ·  F tanzen  ·  M Karte  ·  Esc Menü" % m
 func eingabe() -> Vector2:
 	if menu or gross: return Vector2.ZERO
 	var v := Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	if knueppel.id >= 0: v += (knueppel.jetzt - knueppel.start) / 85.0
-	v += Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)) if Input.get_connected_joypads().size() else Vector2.ZERO; return v.limit_length(1) if v.length() > 0.12 else Vector2.ZERO
+	if knueppel.an: v += _knueppel()
+	if Input.get_connected_joypads().size():
+		var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if j.length() > 0.18: v += j
+	return v.limit_length(1)
+func _knueppel() -> Vector2: # Tote Zone in der Mitte, danach sanft ansteigend
+	var d: Vector2 = (knueppel.jetzt - knueppel.start) / HUB; var l := minf(1, d.length())
+	return d.normalized() * smoothstep(0.1, 0.85, l) if l > 0.1 else Vector2.ZERO
+func fahren() -> Vector3: # x lenken, y Gas (minus = Bremse/rueckwaerts), z steigen
+	var i := eingabe()
+	if menu or gross: return Vector3.ZERO
+	if not touch: return Vector3(i.x, -i.y, -i.y)
+	var g := float(knopf.sprung.finger != LEER) - float(knopf.feuer.finger != LEER)
+	if g == 0 and absf(i.y) > 0.55: g = -i.y # Wer nur das Steuerkreuz nutzt, faehrt auch
+	return Vector3(signf(i.x) * pow(absf(i.x), 1.4), g, -i.y)
+func loslassen() -> void: # Menue, Karte oder Fensterwechsel: kein Finger darf haengen bleiben
+	knueppel.an = false; blick_an = false; maus_zieht = false
+	for k: String in knopf: knopf[k].finger = LEER; knopf[k].queue_redraw()
+	queue_redraw()
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT: loslassen()
+func modus(finger: bool) -> void: # Touch oder Maus/Tastatur, je nachdem was gerade benutzt wird
+	if finger == touch: return
+	touch = finger; _masse(); if texte.has("hilfe"): texte.hilfe.visible = not touch; texte.recht.visible = not touch
+func _masse() -> void: # Knoepfe bleiben hochkant, quer und am PC gleich gross
+	var n := 720 if touch else 1000; get_window().content_scale_size = Vector2i(n, n)
 func _druck(k: String) -> void:
 	match k:
 		"sprung": spiel.springen()
-		"feuer": spiel.feuer()
+		"hupe": spiel.feuer()
+		"feuer": if not spiel.auto: spiel.feuer()
 		"nutzen": spiel.benutzen()
 		"pause": get_viewport().set_input_as_handled(); menue()
 func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and e.pressed: modus(true)
+	elif (e is InputEventMouseButton and e.pressed and e.device != InputEvent.DEVICE_ID_EMULATION) or (e is InputEventKey and e.pressed and e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN]): modus(false)
+	if e is InputEventScreenTouch and not e.pressed:
+		_finger_weg(e.index)
 	if not spiel.spielt or menu or gross:
 		if e is InputEventKey and e.pressed and not e.echo and spiel.spielt and e.keycode in [KEY_ESCAPE, KEY_M]:
 			if gross:
@@ -58,30 +93,17 @@ func _input(e: InputEvent) -> void:
 			elif menu: los()
 		return
 	if e is InputEventScreenTouch:
-		touch = true; texte.hilfe.visible = false; var p: Vector2 = e.position
-		if e.pressed:
-			for k: String in knopf: if knopf[k].visible and knopf[k].mitte.distance_to(p) < knopf[k].r * 1.12: knopf[k].finger = e.index; knopf[k].queue_redraw(); _druck(k); return
-			if mini.get_rect().has_point(p): get_viewport().set_input_as_handled(); karte_auf()
-			elif p.x < size.x * 0.48 and knueppel.id < 0: knueppel = {id = e.index, start = p, jetzt = p}; queue_redraw()
-			elif blickId < 0: blickId = e.index
-		else:
-			for k: String in knopf: if knopf[k].finger == e.index: knopf[k].finger = -1; knopf[k].queue_redraw()
-			if e.index == knueppel.id: knueppel.id = -1; queue_redraw()
-			if e.index == blickId: blickId = -1
+		if e.pressed: _finger_da(e.index, e.position)
 	elif e is InputEventScreenDrag:
-		if e.index == knueppel.id:
+		if knueppel.an and e.index == knueppel.id:
 			var d: Vector2 = e.position - knueppel.start
-			if d.length() > 85:
-				knueppel.start = e.position - d.limit_length(85)
+			if d.length() > HUB * 1.25: knueppel.start = e.position - d.limit_length(HUB * 1.25)
 			knueppel.jetzt = e.position; queue_redraw()
-		elif e.index == blickId: spiel.drehen(e.relative)
-	elif e is InputEventMouseButton and not touch:
-		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.feuer()
-			elif mini.get_rect().has_point(e.position): get_viewport().set_input_as_handled(); karte_auf()
-			elif knopf.pause.mitte.distance_to(e.position) < knopf.pause.r * 1.2: get_viewport().set_input_as_handled(); menue()
-			else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.drehen(e.relative * 0.55)
+		elif blick_an and e.index == blickId: spiel.drehen(e.relative * 0.8)
+	elif e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION: _maus(e)
+	elif e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: spiel.drehen(e.screen_relative * 0.45)
+		elif maus_zieht: maus_weg += e.screen_relative.length(); spiel.drehen(e.screen_relative * 0.9)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: spiel.benutzen()
@@ -89,15 +111,41 @@ func _input(e: InputEvent) -> void:
 			KEY_F: spiel.feuer()
 			KEY_M: karte_auf()
 			KEY_ESCAPE: menue()
+func _finger_da(id: int, p: Vector2) -> void:
+	var best := ""; var bd := 1.25
+	for k: String in knopf:
+		var d: float = knopf[k].mitte.distance_to(p) / knopf[k].r
+		if knopf[k].visible and d < bd: bd = d; best = k
+	if best: knopf[best].finger = id; knopf[best].queue_redraw(); _druck(best)
+	elif mini.get_rect().has_point(p): get_viewport().set_input_as_handled(); karte_auf()
+	elif p.x < size.x * 0.45 and not knueppel.an: knueppel = {an = true, id = id, start = p, jetzt = p}; queue_redraw()
+	elif not blick_an: blick_an = true; blickId = id
+func _finger_weg(id: int) -> void:
+	for k: String in knopf: if knopf[k].finger == id: knopf[k].finger = LEER; knopf[k].queue_redraw()
+	if knueppel.an and id == knueppel.id: knueppel.an = false; queue_redraw()
+	if blick_an and id == blickId: blick_an = false
+func _maus(e: InputEventMouseButton) -> void: # Ohne Maussperre (eingebettete Seite) dreht Ziehen die Kamera
+	if not e.pressed:
+		if maus_zieht and maus_weg < 5 and e.button_index == MOUSE_BUTTON_LEFT: spiel.feuer()
+		maus_zieht = false
+	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if e.button_index == MOUSE_BUTTON_LEFT: spiel.feuer()
+	elif e.button_index > MOUSE_BUTTON_MIDDLE: pass
+	elif mini.get_rect().has_point(e.position): get_viewport().set_input_as_handled(); karte_auf()
+	elif knopf.pause.mitte.distance_to(e.position) < knopf.pause.r * 1.2: get_viewport().set_input_as_handled(); menue()
+	else: maus_zieht = true; maus_weg = 0.0
+func schaut() -> bool: return blick_an or maus_zieht or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 func _draw() -> void:
-	if knueppel.id >= 0: draw_circle(knueppel.start, 85, Color(1, 1, 1, 0.12)); draw_arc(knueppel.start, 85, 0, TAU, 48, Color(1, 1, 1, 0.35), 3, true); draw_circle(knueppel.jetzt, 38, Color(1, 0.72, 0.04, 0.85))
+	if knueppel.an: draw_circle(knueppel.start, HUB, Color(1, 1, 1, 0.12)); draw_arc(knueppel.start, HUB, 0, TAU, 48, Color(1, 1, 1, 0.35), 3, true); draw_circle(knueppel.start + (knueppel.jetzt - knueppel.start).limit_length(HUB), 42, Color(1, 0.72, 0.04, 0.85))
+	elif touch and spiel.spielt and not menu and not gross: var m := Vector2(150, size.y - 170); draw_arc(m, HUB, 0, TAU, 48, Color(1, 1, 1, 0.22), 3, true); draw_circle(m, 30, Color(1, 1, 1, 0.14))
 func los() -> void:
 	if menu: menu.queue_free(); menu = null
 	if not knopf.size(): _hud()
 	spiel.spielt = true; spiel.ton.los(); if not touch and not spiel.probe.has("probe"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func menue() -> void:
+	loslassen()
 	if lade_feld: lade_feld.queue_free(); lade_feld = null
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu = ColorRect.new(); menu.color = Color(0.078, 0.047, 0.07, 0.45); menu.set_anchors_preset(PRESET_FULL_RECT); add_child(menu); var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); menu.add_child(c); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); c.add_child(v); var br := minf(size.x - 60, 560); v.custom_minimum_size.x = br
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu = ColorRect.new(); menu.color = Color(0.078, 0.047, 0.07, 0.45); menu.set_anchors_preset(PRESET_FULL_RECT); add_child(menu); var c := CenterContainer.new(); c.size_flags_horizontal = SIZE_EXPAND_FILL; c.size_flags_vertical = SIZE_EXPAND_FILL; var ro := ScrollContainer.new(); ro.set_anchors_preset(PRESET_FULL_RECT); ro.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; menu.add_child(ro); ro.add_child(c); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); c.add_child(v); var br := minf(size.x - 60, 560); v.custom_minimum_size.x = br
 	var t := text("AFFENKÄFIG", int(minf(76, br / 7.4)), Color("#ffb80a"), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); t = text("Mendig, 11. und 12. Juni 2027", 26); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); v.add_child(taste("Weiter" if spiel.spielt else "Los geht's", los, 38))
 	v.add_child(text("Direkt hin", 22)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); v.add_child(g)
 	for id: String in ["fest", "rathaus", "abtei", "see", "bahn", "wand"]: var b := taste("Festival" if id == "fest" else Geo.ORTE[id][0], func() -> void: spiel.reise(id); los(), 22, Color("#2b2229")); b.custom_minimum_size.x = br / 2 - 6; g.add_child(b)
@@ -106,6 +154,7 @@ func menue() -> void:
 	var gr := taste("Grafik: " + ["sparsam", "mittel", "hoch"][spiel.stufe], func() -> void: spiel.stufe = (spiel.stufe + 1) % 3; spiel.sichern(); get_tree().reload_current_scene(), 20, Color("#2b2229")); z.add_child(gr)
 	var q := text("Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet). Kartendaten © OpenStreetMap-Mitwirkende, ODbL. Godot Engine, MIT-Lizenz.", 15, Color(1, 1, 1, 0.75)); q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q.custom_minimum_size.x = br; q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(q)
 func karte_auf() -> void:
+	loslassen()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; gross = GrosseKarte.new(); gross.ui = self; gross.set_anchors_preset(PRESET_FULL_RECT); add_child(gross)
 func karte_zu() -> void: gross.queue_free(); gross = null; los()
 func plan_bild() -> ImageTexture: # Uebersicht: Luftbild mit Strassen
@@ -118,12 +167,12 @@ func plan_bild() -> ImageTexture: # Uebersicht: Luftbild mit Strassen
 	im.generate_mipmaps(); plan = ImageTexture.create_from_image(im); return plan
 
 class Rund extends Control:
-	var r := 60.0; var mitte := Vector2.ZERO; var farbe := Color.WHITE; var text := ""; var finger := -1
+	var r := 60.0; var mitte := Vector2.ZERO; var farbe := Color.WHITE; var text := ""; var finger := LEER
 	func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE
 	func setze(t: String) -> void: if t != text: text = t; queue_redraw()
 	func _draw() -> void:
 		var c := farbe
-		if finger >= 0:
+		if finger != LEER:
 			c = c.lightened(0.3)
 		c.a *= 0.88; draw_circle(mitte, r, c, true, -1, true); draw_arc(mitte, r - 3, 0, TAU, 48, Color(1, 1, 1, 0.3), 3, true); var f := get_theme_default_font(); var g := int(minf(26, r * 1.6 / maxf(1, f.get_string_size(text, 0, -1, 100).x) * 100)); var w := f.get_string_size(text, 0, -1, g); draw_string(f, mitte + Vector2(-w.x / 2, g * 0.35), text, 0, -1, g, Color("#1d1a20") if farbe.get_luminance() > 0.45 and farbe.a > 0.85 else Color.WHITE)
 class MiniKarte extends Control:
@@ -155,14 +204,14 @@ class GrosseKarte extends Control:
 		for id: String in Geo.ORTE: var q := bild(Geo.ort(id)); draw_circle(q, 9, Bau.GELB); draw_string_outline(ui.schrift, q + Vector2(14, 8), Geo.ORTE[id][0], 0, -1, 20, 6, Color(0, 0, 0, 0.8)); draw_string(ui.schrift, q + Vector2(14, 8), Geo.ORTE[id][0], 0, -1, 20)
 		draw_circle(bild(s._p()), 11, Color.WHITE); draw_circle(bild(s._p()), 7, Color("#e0262c")); if s.ziel != null: draw_circle(bild(s.ziel), 11, Color("#ff2f4a"))
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventScreenDrag or e is InputEventMouseMotion and e.button_mask & 1: mitte -= e.relative / z / (maxi(1, finger.size()) if e is InputEventScreenDrag else 1); weg += e.relative.length(); 
+		if e is InputEventScreenDrag or e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION and e.button_mask & 1: mitte -= e.relative / z / (maxi(1, finger.size()) if e is InputEventScreenDrag else 1); weg += e.relative.length(); 
 		if e is InputEventScreenDrag:
 			if finger.size() == 2 and finger.has(e.index): var o: Vector2 = finger[finger.keys()[0] if finger.keys()[1] == e.index else finger.keys()[1]]; zoom(e.position.distance_to(o) / maxf(1, finger[e.index].distance_to(o)))
 			finger[e.index] = e.position
 		if e is InputEventScreenTouch:
 			if e.pressed: finger[e.index] = e.position; weg = 0.0 if finger.size() == 1 else 99.0
 			else: finger.erase(e.index); if weg < 12 and finger.is_empty(): waehle(e.position)
-		if e is InputEventMouseButton and not ui.touch:
+		if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION:
 			if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoom(1.15)
 			elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoom(1 / 1.15)
 			elif e.button_index == MOUSE_BUTTON_LEFT:
