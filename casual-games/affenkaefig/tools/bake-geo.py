@@ -114,21 +114,20 @@ if WHAT in ('alles', 'baum'):
     write('baum', dict(n=len(T), d=pack(cnt.astype('<u2').tobytes() + lx.tobytes() + lz.tobytes() + (np.clip(T[:, 2] * 5, 1, 255)).astype(np.uint8).tobytes() + (hue * 16 + shade).astype(np.uint8).tobytes() + T[:, 6].astype(np.uint8).tobytes())))
 
 if WHAT in ('alles', 'bild'):
-    from concurrent.futures import ProcessPoolExecutor
     dens = {}
     for f in glob.glob(f'{SRC}/lod/*.gml'):
         for m in re.finditer(r'<gml:lowerCorner>|<bldg:lod2TerrainIntersection>.*?<gml:posList[^>]*>(\S+) (\S+)', open(f).read(), re.S):
             if m[1]: x, z = game(float(m[1]), float(m[2])); k = (int(x // CH), int(z // CH)); dens[k] = dens.get(k, 0) + 1
     ph = Photo(); full = warp(ph, X0, Z0, X1, Z1, (3712, 4096), 2.0); full.save(f'{OUT}/karte.webp', quality=72, method=6); print('karte', os.path.getsize(f'{OUT}/karte.webp') // 1024, 'kB')
-    fine = []
     def one(k):
-        i, j = k; x, z = i * CH, j * CH; big = k in FINE; im = warp(Photo() if False else PH, x, z, x + CH, z + CH, (1024, 1024) if big else (512, 512), .25 if big else .5); p = f'{OUT}/a/{i}_{j}.webp'; im.save(p, quality=62 if big else 58, method=5); return os.path.getsize(p)
+        i, j = k; x, z = i * CH, j * CH; big = k in FINE; im = warp(PH, x, z, x + CH, z + CH, (1024, 1024) if big else (512, 512), .25 if big else .5); p = f'{OUT}/a/{i}_{j}.webp'; im.save(p, quality=62 if big else 58, method=5); return os.path.getsize(p)
     town = lambda k: (k[0] * CH > -3700 and k[0] * CH < 800 and k[1] * CH > -2300) or (k[0] * CH < -3900 and -4800 < k[1] * CH < -4000)
     FINE = {k for k, v in dens.items() if v >= 6 and town(k)} | {(i, j) for i in range(-2, 2) for j in range(-1, 1)}; PH = ph
     ks = sorted(FINE | {(i, j) for i in range(-15, 5) for j in range(-10, 3)} | {(i, j) for i in range(-21, -8) for j in range(-24, -10)}); ks = [(i, j) for i, j in ks if X0 <= i * CH < X1 and Z0 <= j * CH < Z1]
     import multiprocessing as mp
-    size = 0
     for f in glob.glob(OUT + '/a/*'): os.remove(f)
-    from concurrent.futures import ThreadPoolExecutor
-    for k in ks: size += one(k)
+    def fresh():
+        global PH
+        PH = Photo()
+    with mp.get_context('fork').Pool(4, fresh) as pool: size = sum(pool.imap_unordered(one, ks, 4))
     print('Kacheln', len(ks), 'fein', len(FINE), size // 1024, 'kB'); write('kacheln', dict(k=[f'{i}_{j}' for i, j in ks]))

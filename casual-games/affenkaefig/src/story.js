@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { alt, groundH as H } from './geo.js';
 import { C, E, M, mesh, box, cube, cyl, tor, speaker, halo, bananaGeo, lit, LOOKS } from './kit.js';
 import { music } from './audio.js';
 
@@ -23,7 +24,7 @@ export function makeStory(api) {
     gen: () => mesh([box(1.8, 1.2, 1.1, M(C.banana, 0.4), 0, 0.7, 0), box(0.5, 0.4, 0.06, E(C.red, 4), 0.4, 0.8, 0.57), cyl(0.09, 0.09, 0.8, 8, C.steel, -0.6, 1.6, 0)]), ring: () => mesh([tor(9, 0.55, E(C.banana, 4), 0, 0, 0)]),
     bomb: () => mesh([box(1.6, 0.7, 1.1, M(0x1a1a1f, 0.4, 0.4), 0, 0.35, 0), cube(0.7, 0.06, 0.5, { c: C.red, s: [0.4, 0, -10] }, 0.3, 0.73, 0), cyl(0.3, 0.3, 0.16, 20, C.steel, -0.4, 0.76, 0), tor(3, 0.07, E(C.red, 4), 0, 0.1, 0, Math.PI / 2)]),
   };
-  const put = (k, p, y = 0) => { const o = M3[k](); o.position.set(p.x, y, p.z); const h = halo(C.banana, 7, 0.5); h.position.y = k === 'ring' ? 0 : 1.4; o.add(h); scene.add(o); items.push({ o, x: p.x, y, z: p.z, k, d: 0 }); }, clear = () => { items.forEach(i => scene.remove(i.o)); items = []; if (foe) { api.removeCar(foe); foe = null; } };
+  const put = (k, p, y = 0) => { const o = M3[k](); o.position.set(p.x, alt(p.x, p.z, y), p.z); const h = halo(C.banana, 7, 0.5); h.position.y = k === 'ring' ? 0 : 1.4; o.add(h); scene.add(o); items.push({ o, x: p.x, y, z: p.z, k, d: 0 }); }, clear = () => { items.forEach(i => scene.remove(i.o)); items = []; if (foe) { api.removeCar(foe); foe = null; } };
   const target = () => { const p = api.pos(), l = items.slice().sort((a, b) => step.rings ? 0 : Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); if (l[0]) api.setMark(l[0].x, l[0].z, 'm'); };
   const say = (n, l, cb) => { dlg = true; app.ui.dialog(n, l, () => { dlg = false; cb(); }); };
   function next() { si++; if (si >= MISSIONS[mi].s.length) return done(); begin(); }
@@ -39,9 +40,9 @@ export function makeStory(api) {
     if (S.goto) { const p = at(S.goto); api.setMark(p.x, p.z, 'm'); }
     if (S.collect) { S.pts.forEach(p => put(S.collect, at(p))); target(); }
     if (S.defuse) { S.defuse.forEach(p => put('bomb', at(p))); target(); }
-    if (S.rings) { S.rings.forEach(([x, y, z], i) => { put('ring', { x, z }, y); const n = S.rings[i + 1] || [x, y, z - 1], o = items[i].o; o.lookAt(n[0], n[1], n[2]); o.visible = i < 3; }); target(); }
+    if (S.rings) { S.rings.forEach(([x, y, z], i) => { put('ring', { x, z }, y); const n = S.rings[i + 1] || [x, y, z - 1], o = items[i].o; o.lookAt(n[0], alt(n[0], n[2], n[1]), n[2]); o.visible = i < 3; }); target(); }
     if (S.chase) { const p = api.pos(), n = api.onRoad(p.x + 45, p.z + 25); foe = api.spawn('van', n.x, n.z, api.dirOf(n)); foe.from = n; foe.to = api.w.nodes[n.e[0][0]]; foe.hits = 0; api.setMark(foe.x, foe.z, 'm'); }
-    if (S.finale) { api.setMark(null); api.setTime(300); api.leaveCar(); prog = 0.001; say(K, ['Mendig, seid ihr bereit?!', 'Du hast den Bass zurückgebracht. Dieser Drop gehört dir!'], () => { music.restart('run', 140); music.beat = 40; music.sync(); prog = 1; }); }
+    if (S.finale) { api.setMark(null); api.setTime(600); api.leaveCar(); prog = 0.001; say(K, ['Mendig, seid ihr bereit?!', 'Du hast den Bass zurückgebracht. Dieser Drop gehört dir!'], () => { music.restart('run', 140); music.beat = 40; music.sync(); prog = 1; }); }
     if (S.t) app.ui.mission(S.t, MISSIONS[mi].n);
   }
   return {
@@ -54,7 +55,7 @@ export function makeStory(api) {
     update(dt) {
       if (!on || dlg) return; if (!state) { if ((wait -= dt) <= 0) { app.ui.toast(`Mission ${mi + 1}: ${MISSIONS[mi].n}`, 2600, true); begin(); } return; } const S = step, p = api.pos(), d = (a, y) => Math.hypot(a.x - p.x, a.z - p.z, y ? a.y - (p.y || 0) : 0);
       if (timer > 0) { timer -= dt; app.ui.mission(S.t, `${MISSIONS[mi].n} · ${Math.max(0, Math.ceil(timer))} s`); if (timer <= 0) return fail('Zeit abgelaufen! Nochmal'); }
-      items.forEach((i, n) => { if (i.k === 'disc' || i.k === 'box') { i.o.rotation.y += dt * 2; i.o.position.y = Math.sin(music.beat * Math.PI) * 0.12 + 0.12; } });
+      items.forEach((i, n) => { if (i.k === 'disc' || i.k === 'box') { i.o.rotation.y += dt * 2; i.o.position.y = H(i.x, i.z) + Math.sin(music.beat * Math.PI) * 0.12 + 0.12; } });
       if (S.enter && me.car && (S.enter === 1 || me.car.type === S.enter)) return next();
       if (S.goto && d(api.mark) < S.r && !(p.y > 6)) return next();
       if (S.collect) { const i = items.findIndex(q => d(q) < (me.car ? 5 : 2.4)); if (i >= 0) { const q = items[i]; api.fx.burst(q, [C.banana, C.white], 14, 5); scene.remove(q.o); items.splice(i, 1); music.sfx('beat'); const n = S.pts.length; app.ui.toast(`${n - items.length}/${n}`, 900); if (!items.length) return next(); target(); } }

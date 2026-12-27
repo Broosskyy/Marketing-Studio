@@ -3,6 +3,7 @@ import '@fontsource/barlow/latin-500.css';
 import '@fontsource/barlow/latin-700.css';
 import './style.css';
 import * as T from 'three';
+import { GEO, loadGeo } from './geo.js';
 import { music } from './audio.js';
 import { LOOKS, RARE, SHELLS, crowdTick } from './kit.js';
 import { Gfx } from './gfx.js';
@@ -68,7 +69,7 @@ const ui = {
 const app = {
   save, ui, persist, running: () => started, look: () => LOOKS.find(l => l.id === save.look) || LOOKS[0],
   earn(n) { save.bananas += n; $('wallet').textContent = save.bananas; persist(); },
-  startWorld: 0, worldMode: 'free', tier: () => gfx.tier, refreshTier: () => setTier(gfx.tier), fx(f, k) { gfx.flash = f * 0.75; gfx.kick = k; },
+  startWorld: 0, worldMode: 'free', tier: () => gfx.tier, skyEnv: (s, d) => gfx.skyEnv(s, d), refreshTier: () => setTier(gfx.tier), fx(f, k) { gfx.flash = f * 0.75; gfx.kick = k; },
   go(m) { if (['story', 'royale', 'free', 'online'].includes(m)) { if (m === 'online' && !net.available) return open('onlineBox'); app.worldMode = m; return switchTo('world'); } if (m === 'storyList') return storyList(); if (m === 'runner' && !$('worldBox').contains(document.activeElement)) return worlds(); if (m === 'shop') return shop(); if (m === 'tickets') return open('ticketsBox'); switchTo(m); },
   finish(m, r) {
     const rec = r.score > save.best[m]; if (rec) save.best[m] = r.score; app.earn(r.coins); music.setMode('hub');
@@ -77,9 +78,13 @@ const app = {
 };
 const modes = {}, makers = { hub: makeHub, runner: makeRunner, arena: makeArena, fest: makeFest, world: makeWorld };
 let cur, curName, paused = false;
+let hop = 0;
 function switchTo(m) {
-  $('fade').classList.add('on');
-  setTimeout(() => { closeAll(); cur?.leave?.(); const isNew = !modes[m]; modes[m] ||= makers[m](app); cur = modes[m]; curName = m; resize(); gfx.flash = gfx.kick = 0; cur.enter(); if (isNew) setTier(gfx.tier); last = performance.now(); $('fade').classList.remove('on'); }, 180);
+  const my = ++hop, F = $('fade'); F.classList.add('on');
+  if (m === 'world' && !GEO.ready) { // Mendig nachladen, mit Anzeige
+    F.textContent = 'Mendig wird geladen …'; loadGeo().then(() => { F.textContent = 'Häuser werden gebaut …'; if (my === hop) switchTo(m); }, () => { F.textContent = ''; if (my !== hop) return; F.classList.remove('on'); ui.toast('Mendig konnte nicht geladen werden. Bitte Verbindung prüfen', 3500, true); if (curName === 'hub') { closeAll(); ui.hud('hub'); } }); return;
+  }
+  setTimeout(() => { if (my !== hop) return; closeAll(); cur?.leave?.(); const isNew = !modes[m]; modes[m] ||= makers[m](app); cur = modes[m]; curName = m; resize(); gfx.flash = gfx.kick = 0; cur.enter(); if (isNew) setTier(gfx.tier); last = performance.now(); F.classList.remove('on'); setTimeout(() => { if (my === hop) F.textContent = ''; }, 300); }, 180);
 }
 function open(id) { closeAll(); $(id).hidden = false; $(id).querySelector('button,a')?.focus({ preventScroll: true }); if (id === 'pauseBox') { paused = true; music.pause(true); } }
 function closeAll() { document.querySelectorAll('.box').forEach(b => { b.hidden = true; }); if (paused) { paused = false; music.pause(false); } }
@@ -169,3 +174,5 @@ function frame(now) {
 setInterval(persist, 10000); addEventListener('pagehide', persist);
 modes.hub = makeHub(app); cur = modes.hub; curName = 'hub'; resize(); cur.enter(); setTier(forced !== null ? +forced : save.q === 'auto' ? save.tier : save.q); gfxUi(); document.body.dataset.mode = 'title'; muteUi(); requestAnimationFrame(frame);
 window.__game = { app, net, begin, music, modes, renderer, gfx, switchTo, step(n = 1) { for (let i = 0; i < n; i++) { music.beat += music.bpm / 3600; crowdTick(1 / 60); cur.update(1 / 60, inp); } gfx.render(cur.scene, cur.cam); }, hold(p) { paused = p; }, get mode() { return curName; } };
+
+loadGeo(p => { if ($('fade').textContent.startsWith('Mendig wird')) $('fade').textContent = `Mendig wird geladen … ${Math.round(p * 100)} %`; }).catch(() => {});

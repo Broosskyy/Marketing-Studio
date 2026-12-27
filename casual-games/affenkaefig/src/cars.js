@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { alt, groundH } from './geo.js';
 import { C, E, M, part, box, cube, cyl, mesh, geoOf, lit, sign } from './kit.js';
 
 // Fahrzeuge: eigene Formen, keine echten Marken. Nase zeigt nach +z.
@@ -31,7 +32,9 @@ export function makeCar(type, r = Math.random()) {
   let prop; if (type === 'plane') { prop = mesh([box(0.18, 2.6, 0.06, dark, 0, 0, 0), part(new T.SphereGeometry(0.2, 10, 8), C.steel, 0, 0, 0.08)]); prop.position.set(0, 1.35, 2.95); g.add(prop); }
   if (type === 'van') for (const s of [-1, 1]) { const q = sign('AFFENKÄFIG', { w: 2.4, bg: '#c01a22', hdr: 1, line: false }); q.position.set(s * 1.045, 0.74, -0.2); q.rotation.y = s * Math.PI / 2; g.add(q); }
   return { type, t, g, b, x: 0, y: 0, z: 0, a: 0, v: 0, vx: 0, vz: 0, steer: 0, spin: 0, tilt: 0, pitch: 0, place(x, z, a) { this.x = x; this.y = 0; this.z = z; this.a = a; this.v = this.vx = this.vz = 0; this.sync(0); },
-    sync(dt) { g.position.set(this.x, this.y, this.z); g.rotation.set(0, this.a, 0); b.rotation.set(-this.pitch, 0, this.tilt); this.spin += this.v * dt; wheels.forEach(m => { m.rotation.x = this.spin / m.userData.r; m.rotation.y = m.userData.front ? this.steer * 0.45 : 0; }); if (prop) prop.rotation.z += dt * (this.v > 1 ? 45 : this.on ? 12 : 0); } };
+    sync(dt) { const s = Math.sin(this.a), k = Math.cos(this.a), l = t.len * 0.33, q = t.w * 0.45; let gy, px = 0, rz = 0; // Raeder folgen dem Hang
+      if (this.y < 0.5) { const f = groundH(this.x + s * l, this.z + k * l), b2 = groundH(this.x - s * l, this.z - k * l), r2 = groundH(this.x + k * q, this.z - s * q), l2 = groundH(this.x - k * q, this.z + s * q); gy = Math.max((f + b2) / 2, (r2 + l2) / 2) + this.y; px = -Math.atan2(f - b2, 2 * l); rz = Math.atan2(r2 - l2, 2 * q); } else gy = alt(this.x, this.z, this.y);
+      this.gy = gy; g.position.set(this.x, gy, this.z); g.rotation.set(px, this.a, rz, 'YXZ'); b.rotation.set(-this.pitch, 0, this.tilt); this.spin += this.v * dt; wheels.forEach(m => { m.rotation.x = this.spin / m.userData.r; m.rotation.y = m.userData.front ? this.steer * 0.45 : 0; }); if (prop) prop.rotation.z += dt * (this.v > 1 ? 45 : this.on ? 12 : 0); } };
 }
 // Fahrphysik. inp: gas -1..1, steer -1..1, brake (Handbremse). Rueckgabe: Aufprallstaerke
 export function drive(c, inp, dt, w) {

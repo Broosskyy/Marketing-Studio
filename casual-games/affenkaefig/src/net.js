@@ -1,5 +1,6 @@
 import { LOOKS, makeApe, sign } from './kit.js';
 import { makeCar, TYPES } from './cars.js';
+import { alt } from './geo.js';
 
 // Online: gemeinsam durch Mendig. Adresse kommt aus <meta name="game-server"> oder ?server=wss://...
 const url = () => new URLSearchParams(location.search).get('server') || document.querySelector('meta[name="game-server"]')?.content || '';
@@ -21,6 +22,6 @@ export const net = {
   },
   update(dt, a, beat) {
     if (!api) return; if (this.online && id !== null && (sendT -= dt) <= 0) { sendT = 0.1; const m = a.me, c = m.car; ws.send(JSON.stringify({ t: 'p', p: [m.x, m.y, m.z, c ? c.a : m.a, c ? c.v : Math.hypot(m.vx, m.vz), c ? Object.keys(TYPES).indexOf(c.type) : -1, m.emote].map(v => Math.round(v * 100) / 100) })); }
-    this.ghosts.forEach(g => { const k = Math.min(1, dt * 9); if (Math.hypot(g.tx - g.x, g.tz - g.z) > 60) { g.x = g.tx; g.z = g.tz; } g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; g.z += (g.tz - g.z) * k; g.a += Math.atan2(Math.sin(g.ta - g.a), Math.cos(g.ta - g.a)) * k; const u = g.o.userData; g.o.position.set(g.x, g.y, g.z); g.o.rotation.y = g.a; g.s.rotation.y = a.look.a + Math.PI - g.a; if (g.car) { Object.assign(g.car, { x: g.x, y: g.y, z: g.z, a: g.a, v: g.v }); g.car.sync(dt); u.sit(); g.o.position.y += 0.6; } else if (g.emo >= 0) u.dance(beat, g.emo); else if (g.y > 0.1) u.air(); else { g.ph += dt * g.v * 1.75; u.run(g.ph, Math.min(1, g.v / 7)); } });
+    this.ghosts.forEach(g => { const k = Math.min(1, dt * 9); if (Math.hypot(g.tx - g.x, g.tz - g.z) > 60) { g.x = g.tx; g.z = g.tz; } g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; g.z += (g.tz - g.z) * k; g.a += Math.atan2(Math.sin(g.ta - g.a), Math.cos(g.ta - g.a)) * k; const u = g.o.userData; g.o.position.set(g.x, alt(g.x, g.z, g.y), g.z); g.o.rotation.y = g.a; g.s.rotation.y = a.look.a + Math.PI - g.a; if (g.car) { Object.assign(g.car, { x: g.x, y: g.y, z: g.z, a: g.a, v: g.v }); g.car.sync(dt); u.sit(); g.o.position.y += 0.6; } else if (g.emo >= 0) u.dance(beat, g.emo); else if (g.y > 0.1) u.air(); else { g.ph += dt * g.v * 1.75; u.run(g.ph, Math.min(1, g.v / 7)); } });
   },
 };

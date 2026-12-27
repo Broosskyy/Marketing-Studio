@@ -3,7 +3,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // Zeichnen: HDR-Szene -> Bloom -> Farblook. Dazu Bodenspiegelung und Qualitaetsstufen.
 export const U = {
-  night: { value: 1 }, beat: { value: 0 }, time: { value: 0 }, rim: { value: new T.Color(1, 0.4, 0.2) }, px: { value: 800 },
+  night: { value: 1 }, beat: { value: 0 }, time: { value: 0 }, rim: { value: new T.Color(1, 0.4, 0.2) }, px: { value: 800 }, vig: { value: 1 },
   mir: { value: null }, mirM: { value: new T.Matrix4() }, mirOn: { value: 0 },
 };
 export const NOISE = `
@@ -30,14 +30,14 @@ export class Gfx {
       if(first>.5){float m=max(c.r,max(c.g,c.b));c*=smoothstep(.8,2.4,m);}gl_FragColor=vec4(c,1.);}`, { t: { value: null }, px: { value: new T.Vector2() }, first: { value: 0 } });
     this.up = quad(`uniform sampler2D t;uniform vec2 px;vec3 s(float x,float y){return texture2D(t,v+px*vec2(x,y)).rgb;}
       void main(){gl_FragColor=vec4((s(0.,0.)*4.+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*2.+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))/16.*.85,1.);}`, { t: { value: null }, px: { value: new T.Vector2() } }, { blending: T.AdditiveBlending, transparent: true });
-    this.grade = quad(`uniform sampler2D t,b;uniform float time,kick,flash;uniform vec2 res;
+    this.grade = quad(`uniform sampler2D t,b;uniform float time,kick,flash,vig;uniform vec2 res;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-      void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*(r*.012+kick*.011);
+      void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*(r*.012*vig+kick*.011);
       vec3 c=vec3(texture2D(t,v+o).r,texture2D(t,v).g,texture2D(t,v-o).b);
-      vec3 g=texture2D(b,v).rgb;c+=g*.34;c*=1.-r*.85;c=aces(c*.92);
+      vec3 g=texture2D(b,v).rgb;c+=g*.34;c*=1.-r*.85*vig;c=aces(c*.92);
       float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.14);c=mix(c,c*c*(3.-2.*c),.28);
       c=pow(max(c,0.),vec3(1./2.2));c+=(fract(sin(dot(v*res+time,vec2(12.9898,78.233)))*43758.5)-.5)*.022;
-      gl_FragColor=vec4(mix(c,vec3(1.),flash),1.);}`, { t: { value: null }, b: { value: null }, time: U.time, kick: { value: 0 }, flash: { value: 0 }, res: { value: new T.Vector2() } });
+      gl_FragColor=vec4(mix(c,vec3(1.),flash),1.);}`, { t: { value: null }, b: { value: null }, time: U.time, kick: { value: 0 }, flash: { value: 0 }, vig: U.vig, res: { value: new T.Vector2() } });
     this.vcam = new T.PerspectiveCamera(); this.vcam.layers.set(0);
     this.env();
   }
@@ -46,6 +46,10 @@ export class Gfx {
     s.background = new T.Color(0x0b0a12);
     p(0xff2a20, 7, -8, 3, -4, 3, 7); p(0xffa51f, 8, 8, 4, -3, 3, 6); p(0x5f86ff, 4, 0, 9, 5, 9, 3); p(0xffe2bd, 6, 5, 5, 8, 5, 3); p(0xff5030, 3, 0, 1, -9, 12, 2); p(0x2a1a1c, 1, 0, -5, 0, 30, 30);
     const g = new T.PMREMGenerator(this.r); this.envMap = g.fromScene(s, 0.03).texture; g.dispose();
+  }
+  skyEnv(scene, dome) { // Umgebungslicht aus dem gezeichneten Himmel, bei Tageswechsel neu
+    const s = this.es ||= new T.Scene(), g = this.eg ||= new T.PMREMGenerator(this.r), d = this.ed ||= new T.Mesh(dome.geometry, dome.material); if (!d.parent) { d.frustumCulled = false; s.add(d); const f = this.ef = new T.Mesh(new T.CircleGeometry(140, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial()); f.position.y = -6; s.add(f); }
+    this.ef.material.color.copy(scene.fog.color).multiplyScalar(0.32).multiply(this.eC ||= new T.Color(0.8, 0.9, 0.6)); const o = this.envRT, t = this.r.getRenderTarget(); this.envRT = g.fromScene(s, 0, 0.1, 400, { size: 128 }); scene.environment = this.envRT.texture; o?.dispose(); this.r.setRenderTarget(t);
   }
   setTier(t) { this.tier = t; this.resize(this.w, this.h); }
   resize(w, h) {

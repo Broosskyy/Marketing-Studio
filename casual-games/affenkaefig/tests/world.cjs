@@ -1,9 +1,9 @@
 // Prueft die offene Welt im Browser: node tests/world.cjs <story|royale> [Bildordner]
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert'), { spawn } = require('child_process');
-const errs = [], file = 'file://' + path.resolve(__dirname, '../dist/index.html') + '?q=0';
+const errs = [], serve = require('./serve.cjs');
 (async () => {
-  const part = process.argv[2] || 'story', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const page = async q => { const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, deviceScaleFactor: 1 }); p.setDefaultTimeout(60000); p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.goto(file + (q || '')); await p.waitForFunction(() => window.__game?.mode); return p; };
+  const web = await serve(), part = process.argv[2] || 'story', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const page = async q => { const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, deviceScaleFactor: 1 }); p.setDefaultTimeout(60000); p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.goto(web.url + '?q=0' + (q || '')); await p.waitForFunction(() => window.__game?.mode); return p; };
   const p = await page(), shot = n => out && p.screenshot({ path: path.join(out, n + '.png') });
   if (part === 'story') {
     await p.click('[data-start=free]'); await p.waitForFunction(() => __game.mode === 'world'); await p.waitForTimeout(400); await shot('w1-frei');
@@ -41,5 +41,5 @@ const errs = [], file = 'file://' + path.resolve(__dirname, '../dist/index.html'
       await y.close(); await x.waitForFunction(() => __game.net.ghosts.size === 0, { timeout: 20000 }); console.log('Online ok'); await x.close();
     } finally { srv.kill(); }
   }
-  assert.deepEqual(errs, [], 'Fehler im Browser'); console.log(part, 'ok'); await b.close();
+  assert.deepEqual(errs, [], 'Fehler im Browser'); console.log(part, 'ok'); await b.close(); web.close();
 })().catch(e => { console.error(e.message, errs.slice(0, 3)); process.exit(1); });

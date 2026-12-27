@@ -1,13 +1,13 @@
 // Spielt das gebaute Spiel im Browser an: node tests/smoke.cjs <runner|modes> [Bildordner]
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert');
-const errs = [];
+const errs = [], serve = require('./serve.cjs');
 (async () => {
-  const part = process.argv[2] || 'runner', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const web = await serve(), part = process.argv[2] || 'runner', out = process.argv[3], b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, deviceScaleFactor: 1 });
   p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   const shot = n => out && p.screenshot({ path: path.join(out, n + '.png') }), wait = ms => p.waitForTimeout(ms);
   const to = async m => { await p.evaluate(x => __game.switchTo(x), m); await p.waitForFunction(x => __game.mode === x, m); await wait(500); };
-  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html') + '?q=0'); await wait(1500); await shot('1-titel');
+  await p.goto(web.url + '?q=0'); await wait(1500); await shot('1-titel');
   await p.click('[data-start=hub]'); await wait(1500); await shot('2-gelaende');
   if (part === 'runner') {
   await p.evaluate(() => __game.modes.hub.pos.set(-13, 0, 3)); await p.waitForSelector('#zone:not([hidden])'); await wait(900); await shot('3-tor');
@@ -44,5 +44,5 @@ const errs = [];
   await p.click('#shopBox [data-do=close]'); await p.setViewportSize({ width: 1280, height: 720 }); await wait(700); await shot('9-desktop');
   await p.reload(); await wait(800); assert.equal(await p.evaluate(() => __game.app.save.look), 'shades', 'Spielstand fehlt nach Neustart');
   }
-  assert.deepEqual(errs, []); console.log('OK'); await b.close();
+  assert.deepEqual(errs, []); console.log('OK'); await b.close(); web.close();
 })().catch(e => { console.error(e.message.split('\n')[0], errs); process.exit(1); });
