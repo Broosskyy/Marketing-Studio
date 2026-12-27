@@ -371,6 +371,8 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	ui.los(); himmel.uhr = float(probe.get("uhr", 60)); var x := float(probe.get("x", me.x)); var z := float(probe.get("z", me.z)); var a := float(probe.get("a", me.a)); hin(x, z, a); var t := str(probe.probe)
 	if probe.has("kampf"): einsatz.starte("kaefig"); kaefig.stufe = int(probe.kampf); kaefig._paarung(); kaefig.t = 0.1
 	if probe.has("rennen"): einsatz.starte(probe.rennen); rennen.selbst = true
+	if probe.has("zeig"): (ui.karte_auf if probe.zeig == "karte" else ui.menue).call_deferred()
+	if probe.has("show"): fest.grosse_show()
 	if probe.has("laden"): laden.hinein(probe.laden); me.x = laden.o.x + float(probe.get("lx", 5)); me.z = laden.o.y + float(probe.get("lz", 20)); blick.x = a
 	if probe.has("kraft"): kampf.hat.kraft = true; kampf.nimm("kraft"); me.y = 40.0; schwebt = true; kampf.gedrueckt = probe.kraft == "2"
 	if t in ["test", "test2", "test3", "test4", "test5"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return

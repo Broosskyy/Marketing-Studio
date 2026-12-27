@@ -315,10 +315,17 @@ class GrosseKarte extends Control:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#140c12")); draw_texture_rect(ui.plan_bild(), Rect2(bild(Vector2(Geo.X0, Geo.Z0)), Vector2(Geo.W, Geo.H) * z), false); var s: Node = ui.spiel; var l := PackedVector2Array(); for q: Vector2 in s.pfad: l.append(bild(q))
 		if l.size() > 1: draw_polyline(l, Color("#ff2f4a"), 6, true)
-		for id: String in Einsatz.ORTE: var q := bild(Einsatz.ORTE[id].ort); draw_circle(q, 13, Color("#38d6ff")); draw_circle(q, 7, Color("#0b2c3a")); draw_string_outline(ui.schrift, q + Vector2(18, 30), Einsatz.ORTE[id].n, 0, -1, 20, 6, Color(0, 0, 0, 0.8)); draw_string(ui.schrift, q + Vector2(18, 30), Einsatz.ORTE[id].n, 0, -1, 20, Color("#8be8ff"))
-		for id: String in s.laden.tueren: var q := bild(s.laden.tueren[id].p); draw_circle(q, 10, Color("#60e080")); if z > 0.2: draw_string_outline(ui.schrift, q + Vector2(14, 6), Laden.ORTE[id].n.capitalize(), 0, -1, 17, 6, Color(0, 0, 0, 0.8)); draw_string(ui.schrift, q + Vector2(14, 6), Laden.ORTE[id].n.capitalize(), 0, -1, 17, Color("#b0ffc0"))
-		for id: String in Geo.ORTE: var q := bild(Geo.ort(id)); draw_circle(q, 9, Bau.GELB); draw_string_outline(ui.schrift, q + Vector2(14, 8), Geo.ORTE[id][0], 0, -1, 20, 6, Color(0, 0, 0, 0.8)); draw_string(ui.schrift, q + Vector2(14, 8), Geo.ORTE[id][0], 0, -1, 20)
+		var feld: Array[Rect2] = [Rect2(0, 0, size.x, 70)]; var worte := []
+		for id: String in Geo.ORTE: var q := bild(Geo.ort(id)); draw_circle(q, 9, Bau.GELB); worte.append([q, Geo.ORTE[id][0], 20, Color.WHITE])
+		for id: String in Einsatz.ORTE: var q := bild(Einsatz.ORTE[id].ort); draw_circle(q, 13, Color("#38d6ff")); draw_circle(q, 7, Color("#0b2c3a")); worte.append([q, Einsatz.ORTE[id].n, 19, Color("#8be8ff")])
+		for id: String in s.laden.tueren: var q := bild(s.laden.tueren[id].p); draw_circle(q, 9, Color("#60e080")); worte.append([q, Laden.ORTE[id].n.capitalize(), 17, Color("#b0ffc0")])
+		for w: Array in worte: _wort(w, feld)
 		draw_circle(bild(s._p()), 11, Color.WHITE); draw_circle(bild(s._p()), 7, Color("#e0262c")); if s.ziel != null: draw_circle(bild(s.ziel), 11, Color("#ff2f4a"))
+	func _wort(w: Array, feld: Array[Rect2]) -> void: # Beschriftung dort, wo Platz ist, sonst erst beim Hineinzoomen
+		var b: Vector2 = ui.schrift.get_string_size(w[1], 0, -1, w[2]); var q: Vector2 = w[0]
+		for d: Vector2 in [Vector2(16, -b.y / 2), Vector2(-16 - b.x, -b.y / 2), Vector2(-b.x / 2, 14), Vector2(-b.x / 2, -14 - b.y), Vector2(12, 12), Vector2(12, -12 - b.y)]:
+			var r := Rect2(q + d, b).grow(1); if feld.any(func(o: Rect2) -> bool: return o.intersects(r)): continue
+			feld.append(r); var p := q + d + Vector2(0, ui.schrift.get_ascent(w[2])); draw_string_outline(ui.schrift, p, w[1], 0, -1, w[2], 6, Color(0, 0, 0, 0.8)); draw_string(ui.schrift, p, w[1], 0, -1, w[2], w[3]); return
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventScreenDrag or e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION and e.button_mask & 1: mitte -= e.relative / z / (maxi(1, finger.size()) if e is InputEventScreenDrag else 1); weg += e.relative.length(); 
 		if e is InputEventScreenDrag:
