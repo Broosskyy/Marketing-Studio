@@ -1,0 +1,14 @@
+# Spielserver mit Caddy davor, das sich selbst um das TLS-Zertifikat kuemmert (wss:// ist Pflicht, sobald das Spiel ueber https laeuft).
+# Start: DOMAIN=spiel.example.de ORIGINS=https://www.example.de docker compose up -d
+services:
+  spiel:
+    build: .
+    restart: unless-stopped
+    environment: { PROXY: "1", ORIGINS: "${ORIGINS:-}", MAX_PLAYERS: "${MAX_PLAYERS:-32}" }
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:?DOMAIN fehlt} --to spiel:8090
+    volumes: ["caddy:/data"]
+volumes: { caddy: {} }

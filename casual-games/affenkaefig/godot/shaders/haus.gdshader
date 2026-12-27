@@ -25,14 +25,15 @@ float bx(vec2 p, vec2 a, vec2 b, float e) { vec2 q = smoothstep(a - e, a + e, p)
         float pl=1.-smoothstep(.55-e,.55+e,p.y);if(kd<3.5||kd==8.)c=mix(c,vec3(.25,.24,.225)*(.8+.4*f),pl);
         c*=1.-.28*smoothstep(1.4,0.,p.y)*(.5+n); 
         c*=1.-.3*smoothstep(.5,0.,vExt.x-p.y)*step(p.y,vExt.x+.02);
-        if(kd<.5||kd==6.)return c;
+        if(kd==6.)return c;
+        bool blind=kd<.5;
         bool hall=kd==4.;vec2 cs=hall?vec2(5.2,3.9):kd==7.?vec2(4.6,8.):vec2(2.75,2.85);float nx=max(1.,floor(vExt.z/cs.x));float w=vExt.z/nx;float u=p.x+vExt.z*.5;float cx=floor(u/w),fl=floor((p.y-.15)/cs.y);vec2 lc=vec2(u-(cx+.5)*w,p.y-.15-fl*cs.y);
         float h1=h21(vec2(cx+sd*7.,fl+sd)),h2=h21(vec2(cx*3.+sd,fl*5.+1.));vec2 a=hall?vec2(-1.8,2.3):kd==7.?vec2(-.62,2.2):vec2(-.56,.95),b=hall?vec2(1.8,3.3):kd==7.?vec2(.62,6.4):vec2(.56,2.3);
         if(kd!=7.&&!hall&&h2>.82){a.x=-.95;b.x=.95;}
         float topl=vExt.x;bool attic=(fl+1.)*cs.y>vExt.x+.35;float room=step(fl*cs.y+b.y+.15,vExt.x);if(attic){room=step(abs(p.x),.95)*step(fl*cs.y+b.y+.9,vExt.y);lc.x=p.x;}
-        bool door=!hall&&fl<.5&&kd<3.5&&abs(cx-floor(nx*.5*(.4+fract(sd*3.7))))<.5&&fract(sd*9.1)<vExt.z*.11;if(door&&fl<.5){a=vec2(-.52,-.15);b=vec2(.52,2.1);}
+        bool door=!hall&&fl<.5&&kd<3.5&&abs(cx-floor(nx*.5*(.4+fract(sd*3.7))))<.5&&fract(sd*9.1)<min(vExt.z*.07,.5)&&!blind;if(door){vec3 wt=normalize(vec3(-vWn.z,0.,vWn.x));float dz=vW.y-p.y-hgt(vW.xz-wt.xz*lc.x+vWn.xz*.3);door=abs(dz)<.45;}if(door&&fl<.5){a=vec2(-.52,-.15);b=vec2(.52,2.1);}
         bool gate=hall&&fl<.5&&h1>.72;if(gate){a=vec2(-1.8,-.2);b=vec2(1.8,3.3);}
-        if(vExt.z<1.6)room=0.;if(h1<.1&&!door)room=0.;
+        if(vExt.z<1.6)room=0.;if(h1<(blind?.45:.1)&&!door)room=0.;
         if(room>.5){
           float o=bx(lc,a-.09,b+.09,e),i=bx(lc,a,b,e);vec3 fr=kd==7.?base*1.5:kd==5.?vec3(.42,.4,.38):vec3(.82,.81,.77);if(!hall)c=mix(c,fr*(.85+.2*n),o*.9);
           float sl=bx(lc,vec2(a.x-.16,a.y-.16),vec2(b.x+.16,a.y-.07),e);if(!door&&!hall)c=mix(c,vec3(.33,.32,.31),sl);c*=1.-.45*bx(lc,vec2(a.x-.1,a.y-.34),vec2(b.x+.1,a.y-.16),.06)*step(.5,float(!door));

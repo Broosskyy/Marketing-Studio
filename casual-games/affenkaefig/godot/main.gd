@@ -9,7 +9,7 @@ var me := {x = 0.0, y = 0.0, z = 0.0, vx = 0.0, vy = 0.0, vz = 0.0, a = 0.0, ph 
 var auto: Auto; var autos: Array[Auto] = []; var verkehr: Array[Auto] = []; var polizei: Array[Auto] = []; var leute: Array[Dictionary] = []; var spots := {}
 var blick := Vector2(0, 0.28); var ruhe := 9.0; var alarm := 0.0; var gefasst := 0.0; var beat := 0.0; var nah: Auto; var takt := 0.0; var strasse := 0.0; var karteT := 0.0; var pfadT := 0.0; var stoss := 0.0; var beben := 0.0; var gleiten := 0.0
 var ziel = null; var pfad := PackedVector2Array(); var auge := Vector3.INF; var kd := 6.0; var hoch := 0.0
-var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var gleit := false; var xp := 0; var marken: Marken; var rennen: Rennen; var laden: Laden; var kaefig: Kaefig; var schwebt := false; var aura: MeshInstance3D; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0
+var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var mit_wo: Node3D; var gleit := false; var xp := 0; var marken: Marken; var rennen: Rennen; var laden: Laden; var netz: Netz; var gassen: Gassen; var kaefig: Kaefig; var schwebt := false; var aura: MeshInstance3D; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0
 var bananen := 0; var gesamt := 0; var fruechte: Array[Dictionary] = []; var stand := ConfigFile.new(); var look := "classic"; var fps := 60.0; var fpsT := 0.0; var skala := 1.0
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _ready() -> void:
 		ton.fern_fx("konfetti", cam.position.distance_to(p), -2.0); ton.fern_fx("jubel", cam.position.distance_to(p), -6.0)
 	add_child(splitter); add_child(bau); bahn = Bahn.new(); add_child(bahn); orte = Orte.new(); add_child(orte); add_child(Hallen.new()); kampf = Kampf.new(self); add_child(kampf); einsatz = Einsatz.new(self); add_child(einsatz); keller = Keller.new(self); add_child(keller); schirm = Flieger.gleiter(); schirm.visible = false; add_child(schirm); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
 	ui.lade(0.75, "Rathaus und Umgebung …"); await _pause(); start(); while stadt.update(_p3(), 2) > 0: ui.lade(minf(0.98, ui.stand + 0.02), "Mendig entsteht …"); await _pause()
-	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
+	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); gassen = Gassen.new(self); add_child(gassen); netz = Netz.new(self); add_child(netz); var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
 	else:
 		_luft_da("res://../luft.pck")
 		if stufe == 2 and FileAccess.file_exists("res://data/g/stoff_farbe.bin"): Bau.foto("res://data/g/"); stadt.feiner() # in der Handy-App nicht dabei
@@ -58,7 +58,7 @@ func _figur() -> void:
 	if affe:
 		affe.queue_free()
 	affe = Affe.new(look, true); affe.scale = Vector3.ONE * 0.82; add_child(affe)
-func neuer_look(id: String) -> void: look = id; _figur(); sichern()
+func neuer_look(id: String) -> void: look = id; _figur(); sichern(); netz.neuer_look()
 func _schilder() -> void:
 	var eisen := StandardMaterial3D.new(); eisen.albedo_color = Color(0.35, 0.37, 0.4); eisen.metallic = 0.6; eisen.roughness = 0.4
 	for w: String in stand.get_value("s", "waffen", []): kampf.hat[w] = true
@@ -97,6 +97,7 @@ func stosse(x: float, z: float, r: float, y := 0.0) -> Vector3:
 		for s: Array in Festival.FEST: var d := Vector2(p.x - s[0], p.y - s[1]); var l := maxf(d.length(), 0.01); if l < s[2] + r: Geo.n = d / l; p = Vector3(s[0] + Geo.n.x * (s[2] + r), s[1] + Geo.n.y * (s[2] + r), maxf(p.z, s[2] + r - l))
 	if y < 5: p = orte.stosse(p, r)
 	if rennen: p = rennen.stosse(p, r, y)
+	if gassen and Geo.tief == null: p = gassen.bus.stosse(p, r, y)
 	if bau.teile.size(): p = bau.stosse(p, r, Geo.ground(p.x, p.y) + y)
 	return p
 func _raus(r: float) -> void:
@@ -108,6 +109,7 @@ func unter(an: bool) -> void: # Welt oben aus- oder einblenden, solange man drin
 	for n: Node3D in [stadt, fest, bahn, orte]: n.visible = not an
 	saeule.visible = not an and ziel != null
 	for l: Array in [autos, verkehr, polizei]: for c: Auto in l: c.visible = not an
+	gassen.visible = not an
 	for p: Dictionary in leute: p.o.visible = not an
 func setz_ziel(p) -> void: ziel = p; pfad = PackedVector2Array(); pfadT = 0; saeule.visible = p != null; if p != null: saeule.position = Vector3(p.x, Geo.ground(p.x, p.y), p.y)
 func an_bahn() -> bool: var q := bahn.lokal(_p()); return absf(q.x) < 4.6 and absf(bahn.v) < 3
@@ -117,12 +119,14 @@ func tat() -> String: # was die Taste zum Einsteigen gerade tut
 	if aufgabe.nahe or aufgabe.dialog.size(): return "Weiter" if aufgabe.dialog.size() else "Reden"
 	if keller.tat(): return keller.tat()
 	if laden.tat(): return laden.tat()
+	if gassen.tat(): return gassen.tat()
 	if mit: return "Abspringen"
 	if einsatz.nahe: return "Start"
+	if gassen.bus.naechst.size(): return "Mitfahren"
 	if nah: return "Einsteigen"
-	return "Mitfahren" if an_bahn() else ""
+	return "Mitfahren" if an_bahn() or gassen.bus.naechst.size() else ""
 func _mitfahren() -> void: # oben auf dem Zugdach
-	var d := bahn.dach(); me.x = d.x; me.z = d.z; me.y = d.y - Geo.ground(d.x, d.z); me.vx = 0.0; me.vz = 0.0; me.vy = 0.0; me.a = bahn.wagen[1].rotation.y + (0.0 if bahn.richtung > 0 else PI)
+	var im_bus := mit_wo is Node3D and mit_wo != bahn; var d := gassen.bus.sitz(mit_wo) if im_bus else bahn.dach(); me.x = d.x; me.z = d.z; me.y = d.y - Geo.ground(d.x, d.z); me.vx = 0.0; me.vz = 0.0; me.vy = 0.0; me.a = mit_wo.rotation.y if im_bus else bahn.wagen[1].rotation.y + (0.0 if bahn.richtung > 0 else PI)
 	if me.emote >= 0: affe.dance(beat, me.emote)
 	else: affe.run(0, 0)
 	kampf.halte(); affe.visible = true; affe.position = d; affe.rotation = Vector3(0, me.a, 0)
@@ -138,9 +142,12 @@ func benutzen() -> void:
 	if not auto and aufgabe.nahe: aufgabe.reden(aufgabe.nahe); return
 	if not auto and keller.tat(): keller.benutze(); return
 	if not auto and laden.tat(): laden.benutze(); return
+	if not auto and gassen.tat(): gassen.benutze(); return
+	if mit and mit_wo != bahn: mit = false; var ab := gassen.bus.absteigen(mit_wo); me.x = ab.x; me.z = ab.y; me.y = 1.2; return
 	if mit: mit = false; var w := bahn.wagen[1].rotation.y; me.x += cos(w) * 2.6; me.z -= sin(w) * 2.6; me.y = 3.0; return
 	if not auto and einsatz.nahe: einsatz.starte(einsatz.nahe); return
-	if not auto and not nah and an_bahn(): mit = true; ui.toast("Affenkäfig Express, Abfahrt!"); return
+	if not auto and gassen.bus.naechst.size(): mit = true; mit_wo = gassen.bus.naechst.o; ui.toast("Shuttle: E oder Springen zum Aussteigen" if not ui.touch else "Shuttle: Springen zum Aussteigen"); return
+	if not auto and not nah and an_bahn(): mit = true; mit_wo = bahn; ui.toast("Affenkäfig Express, Abfahrt!"); return
 	if auto: _aussteigen()
 	elif nah: _einsteigen(nah)
 func _einsteigen(c: Auto) -> void:
@@ -183,6 +190,7 @@ func _process(dt: float) -> void:
 	else: _laufen(dt, inp if kampf.tot <= 0 else Vector2.ZERO)
 	if Geo.tief == null: rennen.tick(dt)
 	kaefig.tick(dt); kampf.tick(dt); einsatz.tick(dt); aufgabe.tick(dt); keller.tick(dt); if ui.gross == null: laden.tick(dt)
+	gassen.tick(dt); netz.tick(dt)
 	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x + sin(blick.x) * 17, p.z + cos(blick.x) * 17)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900 and Geo.tief == null; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt)
 	rennen.visible = Geo.tief == null; marken.visible = rennen.visible; if marken.visible: marken.tick(beat * 60 / 132.0, dt, himmel.nacht)
 	if Geo.tief == null: _leben(dt, Vector2(p.x, p.z), p.y); _wracks(dt); _fruechte(dt, Vector2(p.x, p.z))
@@ -326,10 +334,22 @@ var lt := 0.0
 func _leben(dt: float, P: Vector2, py: float) -> void: # Parkende Autos, Verkehr, Fussgaenger, Security
 	lt -= dt
 	if lt <= 0:
-		lt = 0.4; var neue := 0
+		lt = 0.4
+		var bd := 130.0; var b2 := 130.0; var s1 := {}; var s2 := {} # die zwei naechsten freien Parkplaetze zuerst
 		for k: Vector2i in spots:
 			for s: Dictionary in spots[k]:
-				if neue < 2 and s.c == null and not s.weg and autos.size() < 34 and Vector2(s.x, s.z).distance_to(P) < 130: neue += 1; var c := Auto.new("kombi" if s.r < 0.6 else "van" if s.r < 0.78 else "sport" if s.r < 0.92 else "trecker", fposmod(s.r * 7.3, 1)); c.place(s.x, s.z, s.a); c.spot = s; s.c = c; add_child(c); autos.append(c)
+				if s.c != null or s.weg: continue
+				var d := absf(s.x - P.x) + absf(s.z - P.y)
+				if d < bd: b2 = bd; s2 = s1; bd = d; s1 = s
+				elif d < b2: b2 = d; s2 = s
+		for s: Dictionary in [s1, s2]:
+			if s.is_empty(): continue
+			if autos.size() >= [30, 36, 46][stufe]: # voll: das fernste geparkte Auto macht Platz
+				var fern: Auto = null; var fd := bd + 35.0
+				for c: Auto in autos: if c != auto and c.spot and not c.keep and c.pos().distance_to(P) > fd: fd = c.pos().distance_to(P); fern = c
+				if not fern: break
+				autos.erase(fern); fern.spot.c = null; fern.queue_free()
+			var c := Auto.new("kombi" if s.r < 0.6 or s.r >= 2 else "van" if s.r < 0.78 else "sport" if s.r < 0.92 else "trecker", 0.15 if s.r >= 2 else fposmod(s.r * 7.3, 1)); c.place(s.x, s.z, s.a); c.spot = s; s.c = c; add_child(c); autos.append(c); if s.r >= 2: Vorplatz.taxi(c)
 		for c: Auto in autos.duplicate():
 			var d := c.pos().distance_to(P)
 			if c == auto or c.keep and d < 4000:
@@ -341,7 +361,7 @@ func _leben(dt: float, P: Vector2, py: float) -> void: # Parkende Autos, Verkehr
 				c.queue_free()
 		if verkehr.size() < [5, 9, 12][stufe]: var n := Geo.ring(P, 110, 330); var e := Geo.edge(n, 1, 4) if n >= 0 else Vector2i(-1, 0); if e.x >= 0: var c := Auto.new(["kombi", "kombi", "kombi", "sport", "van", "trecker"].pick_random()); c.von = n; c.zu = e.x; c.lane = e.y; var a := Geo.P[n]; var b := Geo.P[e.x]; c.place(a.x, a.y, atan2(b.x - a.x, b.y - a.y)); add_child(c); verkehr.append(c)
 		for c: Auto in verkehr.duplicate(): if c.pos().distance_to(P) > 400: verkehr.erase(c); c.queue_free()
-		if leute.size() < [4, 9, 14][stufe]: var n := Geo.ring(P, 25, 110); var e := Geo.edge(n, 2, 9) if n >= 0 else Vector2i(-1, 0); if e.x >= 0: var o := Affe.new(Affe.jemand()); o.scale = Vector3.ONE * randf_range(0.7, 0.85); add_child(o); leute.append({o = o, x = Geo.P[n].x, z = Geo.P[n].y, y = 0.0, von = n, zu = e.x, s = 1 if randf() < 0.5 else -1, ph = randf() * 6, v = randf_range(1.4, 2.4), fly = 0.0, vy = 0.0, fx = 0.0, fz = 0.0, tanz = randf() < 0.15})
+		if leute.size() < int([4, 9, 14][stufe] * (1.7 if gassen.belebt else 1.0)): var n := Geo.ring(P, 25, 110); var e := Geo.edge(n, 2, 9) if n >= 0 else Vector2i(-1, 0); if e.x >= 0: var o := Affe.new(Affe.jemand()); o.scale = Vector3.ONE * randf_range(0.7, 0.85); add_child(o); leute.append({o = o, x = Geo.P[n].x, z = Geo.P[n].y, y = 0.0, von = n, zu = e.x, s = 1 if randf() < 0.5 else -1, ph = randf() * 6, v = randf_range(1.4, 2.4), fly = 0.0, vy = 0.0, fx = 0.0, fz = 0.0, tanz = randf() < 0.15})
 		for p: Dictionary in leute.duplicate(): if Vector2(p.x, p.z).distance_to(P) > 150: p.o.queue_free(); leute.erase(p)
 		var want := ceili(alarm); if polizei.size() < want: var n := Geo.ring(P, 90, 200); if n >= 0: var c := Auto.new("patrol"); c.place(Geo.P[n].x, Geo.P[n].y, 0); add_child(c); polizei.append(c)
 		if want == 0: _ruhe()
@@ -350,6 +370,7 @@ func _leben(dt: float, P: Vector2, py: float) -> void: # Parkende Autos, Verkehr
 		var a := Geo.P[c.von]; var b := Geo.P[c.zu]; var d := (b - a).normalized(); var q := b + Vector2(-d.y, d.x) * 1.55; var w := angle_difference(c.a, atan2(q.x - c.x, q.y - c.z)); var mx := 5.0 if absf(w) > 0.4 else 17.0 if c.lane < 2 else 11.0; var si := sin(c.a); var co := cos(c.a)
 		var hind := func(x: float, z: float) -> float: var ax := x - c.x; var az := z - c.z; var f := ax * si + az * co; return maxf(0, (f - 5) * 2) if f > 0 and f < 9 and absf(ax * co - az * si) < 1.7 else 99.0
 		if py < 3: mx = minf(mx, hind.call(P.x, P.y))
+		mx = minf(mx, gassen.bus.bremse(c.x, c.z, si, co))
 		for o in alle(): if o != c and absf(o.x - c.x) < 10: mx = minf(mx, hind.call(o.x, o.z))
 		for o in leute: if absf(o.x - c.x) < 10: mx = minf(mx, hind.call(o.x, o.z))
 		c.v += (mx - c.v) * minf(1, dt * 2.5); c.steer = -w; c.a += clampf(w * 4, -2.4, 2.4) * dt * minf(1, c.v / 3); c.vx = sin(c.a) * c.v; c.vz = cos(c.a) * c.v; c.x += c.vx * dt; c.z += c.vz * dt; c.sync(dt)
@@ -412,7 +433,7 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	if probe.has("laden"): laden.hinein(probe.laden); me.x = laden.o.x + float(probe.get("lx", 5)); me.z = laden.o.y + float(probe.get("lz", 20)); blick.x = a
 	if probe.has("kraft"): kampf.hat.kraft = true; kampf.nimm("kraft"); me.y = 40.0; schwebt = true; kampf.gedrueckt = probe.kraft == "2"
 	if t == "messung": add_child(load("res://tests/messung.gd").new()); return
-	if t in ["test", "test2", "test3", "test4", "test5", "test6"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
+	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
 	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if c.fly: c.y = float(probe.get("y", 60)); c.v = 30
 	if probe.has("schau"): for i in 4: var au := Auto.new(["kombi", "sport", "van", "patrol"][i], i * 0.26 + 0.02); add_child(au); au.place(x - 4.5 + i * 3.1, z + 7, float(probe.schau)); autos.append(au)
 	if probe.has("fov"): affe.visible = false; set_meta("fov", float(probe.fov))

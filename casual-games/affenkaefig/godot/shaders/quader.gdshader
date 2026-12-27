@@ -11,6 +11,18 @@ void fragment() {
 	else if (art == 3.) { c *= (.7 + .5 * n3(vec3(UV.x * 24., UV.y * 1.3, 3.))) * (1. - .5 * smoothstep(.46, .5, abs(fract(UV.x * 5.) - .5)) * nr); }
 	else if (art == 4.) { c = mix(vec3(.02), vec3(.75, .45, .02), step(.5, fract((UV.x + UV.y) * 1.6))) * (.8 + .3 * f); }
 	else if (art == 5.) { vec2 q = abs(fract(vec2(UV.x + UV.y, UV.x - UV.y) * 7.) - .5); if (d < 45. && max(q.x, q.y) < .43) discard; }
+	else if (art == 6.) { // Schaufenster mit Raum dahinter: Rueckwand mit Regalen, davor Auslage. Rot: Sorte, Gruen: Zufall
+		vec3 k = floor(COLOR.rgb * 255. + .5); vec3 r = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz); vec3 a = vec3(dot(r, normalize(vec3(-wn.z, 0., wn.x))), r.y, max(-dot(r, normalize(wn)), .06)); vec2 u = UV + vec2(k.g * 3.1, 0.); float nah_ = 1. - smoothstep(18., 45., d);
+		float tb = 2.4 / a.z, ty = a.y < 0. ? (-1.25 - u.y) / min(a.y, -.001) : (1.45 - u.y) / max(a.y, .001); vec2 h = u + a.xy * min(tb, ty); float li = night > .3 ? 1. : .8; vec3 grund = .5 + .5 * cos(k.r * 1.7 + vec3(0., 2.1, 4.2)), warm = vec3(1., .86, .66);
+		if (ty < tb) c = a.y < 0. ? mix(vec3(.20, .14, .09), vec3(.30, .29, .27), step(.5, fract(k.r * .37))) * (.75 + .25 * step(.5, fract(dot(floor(vec2(h.x, a.z * ty) * 2.5), vec2(.5))))) : vec3(.7) + 1.2 * step(abs(fract(h.x / 1.6) - .5), .22) * step(abs(fract(a.z * ty / 1.1) - .5), .2);
+		else { float fa = fract((h.y + 1.25) / .52), rg = floor((h.y + 1.25) / .52), wa = floor(h.x / .23); vec2 z = vec2(wa + k.r * 13., rg + k.g); float hh = .35 + .5 * h21(z); vec3 wf = .5 + .45 * cos(6.28 * h21(z + 3.) + vec3(0., 2., 4.) + k.r); c = mix(vec3(.34, .27, .2) * .6, mix(grund, wf, .65), step(fa, hh) * step(.1, fract(h.x / .23)) * step(rg, 3.5) * step(.12, h21(z + 9.))); c = mix(c, vec3(.42, .34, .26), step(.92, fa) * step(rg, 3.5)); if (rg > 3.5) c = grund * .55 + .15; }
+		c *= warm * li * (.55 + .45 * smoothstep(2.6, 0., min(tb, ty) * a.z));
+		vec2 q = u + a.xy * (.4 / a.z); float w = floor(q.x / .62); vec2 z = vec2(w, k.r + k.g); float br = .13 + .12 * h21(z), ho = -.62 + .85 * h21(z + 5.) * step(.25, h21(z + 2.)); vec2 e = vec2(abs(fract(q.x / .62) - .5) * .62, q.y); float ku = length(vec2(e.x, max(0., q.y - ho) * 1.1)); if (q.y > -1.2 && ku < br && nah_ > .02) c = mix(c, (.5 + .45 * cos(6.28 * h21(z + 7.) + vec3(0., 2., 4.))) * warm * li * (1.1 - e.x / br * .5), nah_);
+		if (q.y < -.95) c = grund * .5 * warm * li;
+		em += c * (night > .3 ? 1.15 : .5); c *= .35; ro = .06; me = 0.;
+	}
+	else if (art == 7.) { float g = n3(lp * 6.) * .6 + n3(lp * 15.) * .5; c = mix(vec3(.025, .055, .016), vec3(.12, .21, .05), g) * (.7 + .5 * v); re = (vec2(n3(lp * 9.), n3(lp * 9. + 7.)) - .5) * 2.4 * nr; ro = .95; me = 0.; if (d < 30. && g < .3 && abs(wn.y) < .5 && UV.y > .2) c *= .35; }
+	else if (art == 8.) { vec2 u = abs(wn.y) > .6 ? lp.xz : vec2(dot(lp.xz, vec2(wn.z, -wn.x)), lp.y); vec3 ma = stoff(STEIN, u / 1.3); c *= mix(vec3(1.), ma, .9) * (.8 + .5 * v); re = rel(STEIN, u / 1.3).xy; ro = .92; me = 0.; }
 	else c *= .88 + .2 * v;
 	if (abs(rl.y) > .01) em = c * (rl.y < 0. ? -rl.y * (.25 + beatk(beat)) : rl.y);
 	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), rf = reflect(vw, normalize(wn)); float fr = pow(1. - clamp(dot(n, VIEW), 0., 1.), 5.), gl = (1. - ro) * (1. - ro) * (art == 2. ? .12 : 1.); em += mix(vec3(.08), mix(vec3(.6, .66, .72), vec3(.2, .35, .6), smoothstep(.0, .7, rf.y)), smoothstep(-.05, .1, rf.y)) * max(.04, 1. - night) * gl * (.05 + .6 * fr + me * c * 1.5);

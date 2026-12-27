@@ -191,6 +191,10 @@ func _wirkt(w: String) -> void:
 		"chips": k.schild = minf(100, k.schild + 25)
 		"holz": k.stoff = mini(999, k.stoff + 120)
 		"ballons": k.muni = mini(300, k.muni + 90)
+		"look": s.neuer_look(Bau.D.looks.keys().filter(func(l: String) -> bool: return l != s.look).pick_random())
+		"brille": s.neuer_look("shades")
+		"xp": s.erfahrung(40)
+		"blumen": s.alarm = 0.0
 		"feuer": batterie.n = batterie.get("n", 0) + 14
 func tempo() -> float: return 1.5 if schub > 0 else 1.0
 func tick(dt: float) -> void:

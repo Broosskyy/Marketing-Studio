@@ -16,6 +16,10 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Aufträge: Royale, Bombe, Käfigkampf, Rennen, Einkauf | `einsatz.gd`, `kaefig.gd` |
 | Waffen, Kraftflug, Bauen, Autos, Flugzeuge | `kampf.gd`, `bauen.gd`, `auto.gd` |
 | Bahnhof mit Zug, Hangars, Stadt | `bahn.gd`, `hallen.gd`, `stadt.gd` |
+| Läden, Straßenmöbel, echte Hecken, Mauern, Gauben und Schornsteine | `gassen.gd` |
+| Shuttlebusse, Bahnhofsvorplatz mit Taxis | `bus.gd`, `vorplatz.gd` |
+| Museumslay, Brunnen, Statuen, Spielplätze am echten Ort | `wahrzeichen.gd` |
+| Online: gemeinsam durch Mendig, Rufe, Duell | `netz.gd`, `../server/` |
 
 **Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, M Karte.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
@@ -24,10 +28,41 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 ```
 GODOT=/pfad/zu/godot tools/godot.sh      # baut die Browserfassung
 cd godot
-godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test6 (6 = Kamera und Eingabe)
+godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 (6 = Kamera und Eingabe, 7 = Stadt)
 godot --headless --path . --fixed-fps 60 -- probe=messung q=1 fahrt=1   # Ruckler beim Nachladen
 node ../tests/godot-touch.cjs bilder/    # Touch-Bedienung im echten Browser
 ```
+
+### Stadtdaten
+
+```
+python3 tools/pack-osm.py <Ordner mit .osm>     # echte Läden, Haltestellen, Bänke, Denkmäler -> godot/data/echt.json
+python3 tools/pack-laser.py <Ordner mit las/>   # Laserscan (.laz, je km² etwa 100 MB) -> daten/laser.json; braucht laspy, lazrs, scikit-image
+cd godot && godot --headless --path . -s tools/gassen.gd    # setzt daraus die Stadt zusammen -> data/gassen.json, data/laser.bin
+godot --headless --path . -s tools/schlote.gd   # nimmt erfundene Schornsteine heraus, wo der Laserscan echte kennt
+```
+
+Laserscan: `https://geobasis-rlp.de/data/las/current/las/lpolpg_32_<Ost>_<Nord>_1_rp.laz`, zwölf Kacheln von 376 bis 380 Ost und 5579 bis 5582 Nord.
+Lage, Höhe und Breite von Hecken, Mauern und Dachaufbauten sind gemessen, ihr Aussehen ist geraten. Läden stehen, wo OpenStreetMap welche kennt, tragen aber erfundene Namen.
+
+### Online
+
+```
+cd server && npm install && PORT=8090 npm start                    # Server
+godot --path godot -- server=ws://127.0.0.1:8090                   # Spiel dazu, im Browser: ?server=wss://...
+node tests/online.mjs                                              # Server prüfen
+godot --headless --path godot -- probe=test8 q=1 server=ws://127.0.0.1:8090   # Spiel gegen den Server prüfen
+node tests/online-last.mjs 96                                      # Lasttest
+```
+
+Für den Betrieb: auf einem Rechner mit Docker `DOMAIN=spiel.example.de ORIGINS=https://www.example.de docker compose up -d` im Ordner `server/`.
+Die Adresse kommt dann in `godot/shell.html` (`<meta name="game-server" content="wss://...">`) und für die App in `godot/project.godot` (`affenkaefig/server`).
+**Noch nicht gehostet**, bis dahin sagt das Menü das ehrlich.
+
+- Räume zu 32: öffentlich oder mit Code (`?raum=CODE`). Gleiche Tageszeit für alle.
+- Kein freier Chat, nur feste Rufe (Taste T). Zufallsnamen. Der Server speichert nichts und schreibt keine Adressen mit.
+- Duell nur, wenn beide es einschalten. Leben, Reichweite und Schaden begrenzt der Server. Orte meldet das Spiel selbst, Fliegen durch Wände könnte jemand also schummeln.
+- Verkehr, Passanten, Aufträge, Royale und gebaute Teile sieht noch jeder nur bei sich.
 
 ### App
 
@@ -83,13 +118,13 @@ npm test         # spielt den Build automatisch durch (braucht Playwright)
 `landuse`, `waterway` samt Relationen im Bereich 50.350,7.235,50.425,7.345 speichern, dann `python3 tools/bake-map.py osm.json`.
 Gebäudehöhen fehlen in den Daten meist und sind geschätzt, das Gelände ist flach.
 
-## Online-Server
+## Online-Server (ältere Fassung)
 
 ```
 npm install && PORT=8090 ORIGINS=https://deine-seite.de node server/server.mjs
 ```
 
-Verteilt nur Positionen, speichert nichts, vergibt Zufallsnamen, kein Chat. Im Spiel wird die Adresse über
+Derselbe Server bedient beide Fassungen in getrennten Räumen. Verteilt für diese Fassung nur Positionen, speichert nichts, vergibt Zufallsnamen, kein Chat. Im Spiel wird die Adresse über
 `<meta name="game-server" content="wss://...">` oder `?server=wss://...` gesetzt; ohne Adresse zeigt „Online“ einen Hinweis.
 Noch nicht gehostet. Royale und Story laufen nur offline. Positionen kommen vom Client und sind nicht gegen Schummeln geschützt.
 

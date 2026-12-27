@@ -34,7 +34,8 @@ func toast(t: String) -> void: if texte.has("toast"): texte.toast.text = t; text
 func strasse(t: String) -> void: if texte.has("strasse"): texte.strasse.text = t
 func zeige() -> void:
 	if not knopf.size(): return
-	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen  ·  Level %d" % [spiel.bananen, spiel.stufe_xp()]; texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
+	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen  ·  Level %d" % [spiel.bananen, spiel.stufe_xp()]; if spiel.netz.wunsch: texte.links.text += "\n" + spiel.netz.zeile()
+	texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu
 	if spiel.ziel != null: var d: float = spiel.ziel.distance_to(spiel._p()); texte.ziel.text = ("%.1f km" % (d / 1000)).replace(".", ",") if d > 950 else "%d m" % d
 	else: texte.ziel.text = ""
 	var tat: String = spiel.tat(); knopf.nutzen.visible = tat != "" and not menu; knopf.nutzen.setze(tat); knopf.nutzen.farbe = Color("#ffb80a") if tat == "Start" else Color("#f6efe4"); knopf.hupe.setze("Abwurf" if a and a.fly else "Hupe"); knopf.sprung.setze(("Hoch" if a.art == "heli" else "Gas") if a else ("Gleiter" if spiel.me.y > 3 else "Springen")); knopf.feuer.setze(("Runter" if a.art == "heli" else "Bremse") if a else {"faust": "Tanzen", "hammer": "Schlag", "klinge": "Schlag", "kraft": "Laden", "fern": "Zielen", "bauen": "Setzen"}.get(spiel.kampf.hand, "Feuer")); anzeige.queue_redraw(); knopf.hupe.visible = touch and (a != null or spiel.kaefig.an) and not menu
@@ -48,7 +49,24 @@ func zeige() -> void:
 	for k: String in ["sprung", "feuer"]: knopf[k].visible = touch and not menu
 	bremse = Input.is_key_pressed(KEY_SPACE) or touch and a != null and knopf.feuer.finger != LEER and (a.fly or knopf.sprung.finger != LEER)
 var hilfe_art := ""; var hilfe_t := 0.0
-func hilfe(a: Auto) -> String:
+func hilfe(a: Auto) -> String: return _hilfe(a) + ("  ·  T rufen und Duell" if spiel.netz.online() else "")
+func _online(v: VBoxContainer, br: float) -> void: # Menue-Teil fuer das gemeinsame Spiel
+	var n: Netz = spiel.netz; v.add_child(text("Online", 22)); var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); g.custom_minimum_size.x = br; v.add_child(g); var grau := Color("#2b2229")
+	if n.wunsch:
+		var z := text(n.zeile(), 20); g.add_child(z); g.add_child(taste("Rufen und Duell", func() -> void: los(); funk(), 20, grau)); g.add_child(taste("Offline gehen", func() -> void: n.raus(); los(), 20, grau)); return
+	g.add_child(taste("Mit allen spielen", func() -> void: los(); n.rein(), 22)); g.add_child(taste("Raum für Freunde", func() -> void: los(); n.rein(Netz.neuer_code()), 20, grau))
+	var e := LineEdit.new(); e.placeholder_text = "Raumcode"; e.max_length = 6; e.custom_minimum_size = Vector2(170, 0); e.text = n.raum; e.add_theme_font_size_override("font_size", 22); g.add_child(e); var rein := func(_t := "") -> void:
+		if Netz.sauber(e.text) == "": return
+		var c := e.text; los(); n.rein(c)
+	e.text_submitted.connect(rein); g.add_child(taste("Beitreten", rein, 20, grau))
+var funk_feld: Control
+func funk() -> void: # feste Saetze statt freiem Chat, dazu der Duellschalter
+	if funk_feld: funk_feld.queue_free(); funk_feld = null; if not touch and not menu: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; return
+	if not spiel.netz.online(): return
+	loslassen(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", kasten(DUNKEL, 18, 18)); p.set_anchors_and_offsets_preset(PRESET_CENTER); p.grow_horizontal = GROW_DIRECTION_BOTH; p.grow_vertical = GROW_DIRECTION_BOTH; var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); p.add_child(g)
+	for i in Netz.RUFE.size(): g.add_child(taste(Netz.RUFE[i], func() -> void: funk(); spiel.netz.ruf(i), 20, Color("#2b2229")))
+	g.add_child(taste("Duell ausschalten" if spiel.netz.duell else "Duell einschalten", func() -> void: funk(); spiel.netz.schalte_duell(), 20)); g.add_child(taste("Zurück", funk, 20, Color("#ffb80a"))); funk_feld = p; add_child(p)
+func _hilfe(a: Auto) -> String:
 	if spiel.kaefig.an: return "A D bewegen, weg vom Gegner = Block  ·  F oder Maus Schlag (3x = Kombo)  ·  R Tritt  ·  Leertaste springen  ·  E Spezial, wenn die Kraft voll ist"
 	var m := "Maus schauen" if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else "Maus gedrückt ziehen: umsehen"
 	if a and a.art == "heli": return "Leertaste hoch  ·  C runter  ·  W A S D fliegen  ·  F Kokosnuss abwerfen  ·  E abspringen  ·  %s" % m
@@ -140,6 +158,7 @@ func _input(e: InputEvent) -> void:
 			KEY_SPACE: spiel.springen()
 			KEY_F: spiel.feuer(); spiel.kampf.druck(false)
 			KEY_M: karte_auf()
+			KEY_T: funk()
 			KEY_R: spiel.kampf.nachladen(); spiel.kaefig.taste("tritt")
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: spiel.kampf.nimm(Kampf.REIHE[e.keycode - KEY_1])
 			KEY_0: spiel.kampf.nimm("bauen")
@@ -212,6 +231,7 @@ func menue() -> void:
 	var t := text("AFFENKÄFIG", int(minf(76, br / 7.4)), Color("#ffb80a"), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); t = text("Mendig, 11. und 12. Juni 2027", 26); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); v.add_child(taste("Weiter" if spiel.spielt else "Los geht's", los, 38))
 	v.add_child(text("Direkt hin", 22)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); v.add_child(g)
 	for id: String in ["fest", "camp", "bahnhof", "bahn", "rathaus", "keller", "halle", "platz", "drift", "kaefig", "getraenke", "bananen", "abtei", "see", "wand"]: var b := taste({"fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt"}.get(id, Geo.ORTE[id][0] if Geo.ORTE.has(id) else id), func() -> void: spiel.reise(id); los(), 22, Color("#2b2229")); b.custom_minimum_size.x = br / 2 - 6; g.add_child(b)
+	_online(v, br)
 	v.add_child(text("Deine Figur", 22)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 10); f.add_theme_constant_override("v_separation", 10); v.add_child(f); for id: String in Bau.D.looks: var i: Dictionary = Bau.D.looks[id].info; f.add_child(taste(i.name, func() -> void: spiel.neuer_look(id); los(), 17, Color("#ffb80a") if id == spiel.look else Color("#2b2229")))
 	var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 12); v.add_child(z); var to := taste("Ton: an" if spiel.ton.an else "Ton: aus", func() -> void: pass, 20, Color("#2b2229")); to.pressed.connect(func() -> void: spiel.ton.stumm(spiel.ton.an); to.text = "Ton: an" if spiel.ton.an else "Ton: aus"); z.add_child(to)
 	var gr := taste("Grafik: " + ["sparsam", "mittel", "hoch"][spiel.stufe], func() -> void: spiel.stufe = (spiel.stufe + 1) % 3; spiel.sichern(); get_tree().reload_current_scene(), 20, Color("#2b2229")); z.add_child(gr)
@@ -285,6 +305,7 @@ class Anzeige extends Control: # Leben, Waffen, Fadenkreuz, Einsatztext
 		if s.aufgabe.dialog.size():
 			var D: Dictionary = s.aufgabe.dialog; var r := feld(); draw_style_box(Oberflaeche.kasten(Color(0.06, 0.035, 0.05, 0.93), 18), r); draw_rect(Rect2(r.position + Vector2(18, 0), Vector2(90, 5)), Bau.GELB); draw_string(ui.schrift, r.position + Vector2(24, 40), D.n, 0, -1, 26, Bau.GELB); draw_multiline_string(f, r.position + Vector2(24, 76), D.z[D.i], 0, r.size.x - 48, 24, 3); var wt := "Tippen" if ui.touch else "E weiter"; draw_string(f, r.end - Vector2(120, 16), wt, 0, -1, 18, Color(1, 1, 1, 0.6))
 		if s.einsatz.an: mitte(s.einsatz.text, 330 if hoch else 44, 28, Color.WHITE)
+		elif s.gassen.text().size(): var gt: Array = s.gassen.text(); mitte(gt[0], size.y * 0.27, 40, Bau.GELB, ui.schrift); mitte(gt[1] + ("" if ui.touch else "  ·  E"), size.y * 0.27 + 36, 23, Color.WHITE)
 		elif s.einsatz.nahe: var e: Dictionary = Einsatz.ORTE[s.einsatz.nahe]; mitte(e.n, size.y * 0.27, 46, Bau.GELB, ui.schrift); mitte(e.text, size.y * 0.27 + 40, 23, Color.WHITE); mitte("%d Bananen Belohnung%s" % [e.lohn, "" if ui.touch else "  ·  E starten"], size.y * 0.27 + 74, 21, Color(1, 1, 1, 0.8))
 		if gross[2] > 0: gross[2] -= dt; var a := clampf(gross[2] * 1.5, 0, 1); mitte(gross[0], size.y * 0.36, 84, Color(1, 0.72, 0.04, a), ui.schrift); mitte(gross[1], size.y * 0.36 + 46, 28, Color(1, 1, 1, a))
 		_zahlen(s, dt)
@@ -343,11 +364,13 @@ class MiniKarte extends Control:
 		for g: Dictionary in s.rennen.gegner: if g.n != "Du": var u: Vector2 = dr.call(g.c.pos()); if u.distance_to(m) < gr - 8: draw_circle(u, 5, Color("#ff6a3a"))
 		for c: Auto in s.polizei: draw_circle(rein.call(dr.call(c.pos())), 7, Color("#4aa8ff"))
 		draw_circle(rein.call(dr.call(Vector2(0, 20))), 8, Bau.GELB)
+		for g: Dictionary in s.netz.andere.values(): if g.da: draw_circle(rein.call(dr.call(Vector2(g.x, g.z))), 7, Color("#ff5a5f") if g.get("rot", false) else Color("#b070ff")); draw_arc(rein.call(dr.call(Vector2(g.x, g.z))), 7, 0, TAU, 20, Color.WHITE, 2)
 		for g: Dictionary in s.kampf.gegner: if Vector2(g.x, g.z).distance_to(p) * z < gr: draw_circle(dr.call(Vector2(g.x, g.z)), 5, Color("#ff3a3a"))
 		for id: String in Aufgabe.WER: var ao: Vector2 = dr.call(Aufgabe.WER[id].p); if ao.distance_to(m) < gr - 8: draw_circle(ao, 6, Color("#ffe07a")); draw_circle(ao, 2.5, Color("#3a1a06"))
 		if s.einsatz.an == "": for id: String in Einsatz.ORTE: var eo: Vector2 = dr.call(Einsatz.ORTE[id].ort); if eo.distance_to(m) < gr - 8: draw_circle(eo, 7, Color("#38d6ff"))
 		for id: String in s.laden.tueren: var lo: Vector2 = dr.call(s.laden.tueren[id].p); if lo.distance_to(m) < gr - 8: draw_circle(lo, 6, Color("#60e080"))
 		if s.einsatz.an == "royale": draw_arc(dr.call(s.einsatz.kreis.c), s.einsatz.kreis.r * z, 0, TAU, 64, Color("#ff5a3a"), 3)
+		for b: Dictionary in s.gassen.bus.B: var u: Vector2 = dr.call(b.m); if u.distance_to(m) < gr - 8: draw_rect(Rect2(u - Vector2(7, 5), Vector2(14, 10)), Color("#ff3a3a")); draw_rect(Rect2(u - Vector2(7, 5), Vector2(14, 10)), Color.WHITE, false, 2)
 		draw_circle(dr.call(s.bahn.mitte()), 7, Color.WHITE) if dr.call(s.bahn.mitte()).distance_to(m) < gr - 8 else null; if s.ziel != null: draw_circle(rein.call(dr.call(s.ziel)), 8, Color("#ff2f4a"))
 		var a: float = w - (s.auto.a if s.auto else s.me.a) + PI; draw_set_transform(m, a); draw_colored_polygon(PackedVector2Array([Vector2(0, -13), Vector2(9, 10), Vector2(0, 5), Vector2(-9, 10)]), Color.WHITE); draw_set_transform(Vector2.ZERO); draw_arc(m, gr - 2, 0, TAU, 64, Color("#f6efe4"), 4, true)
 class GrosseKarte extends Control:
@@ -361,6 +384,9 @@ class GrosseKarte extends Control:
 		for id: String in Geo.ORTE: var q := bild(Geo.ort(id)); draw_circle(q, 9, Bau.GELB); worte.append([q, Geo.ORTE[id][0], 20, Color.WHITE])
 		for id: String in Einsatz.ORTE: var q := bild(Einsatz.ORTE[id].ort); draw_circle(q, 13, Color("#38d6ff")); draw_circle(q, 7, Color("#0b2c3a")); worte.append([q, Einsatz.ORTE[id].n, 19, Color("#8be8ff")])
 		for id: String in s.laden.tueren: var q := bild(s.laden.tueren[id].p); draw_circle(q, 9, Color("#60e080")); worte.append([q, Laden.ORTE[id].n.capitalize(), 17, Color("#b0ffc0")])
+		if z > 0.35: for d: Dictionary in s.gassen.L: var q := bild(d.p); draw_circle(q, 6, Color("#ff9ad0")); worte.append([q, d.name.capitalize(), 15, Color("#ffd0ea")])
+		for h: Dictionary in s.gassen.bus.halte: var q := bild(h.p); draw_rect(Rect2(q - Vector2(5, 5), Vector2(10, 10)), Color("#ffb80a")); if z > 0.2: worte.append([q, "Bus " + h.n, 15, Color("#ffe07a")])
+		for b: Dictionary in s.gassen.bus.B: var q := bild(b.m); draw_rect(Rect2(q - Vector2(8, 6), Vector2(16, 12)), Color("#c01a22")); draw_rect(Rect2(q - Vector2(8, 6), Vector2(16, 12)), Color.WHITE, false, 2)
 		for w: Array in worte: _wort(w, feld)
 		draw_circle(bild(s._p()), 11, Color.WHITE); draw_circle(bild(s._p()), 7, Color("#e0262c")); if s.ziel != null: draw_circle(bild(s.ziel), 11, Color("#ff2f4a"))
 	func _wort(w: Array, feld: Array[Rect2]) -> void: # Beschriftung dort, wo Platz ist, sonst erst beim Hineinzoomen

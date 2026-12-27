@@ -75,3 +75,5 @@ static func strahl(c: Color) -> MeshInstance3D:
 	if not kegel:
 		kegel = rohr(0.12, 2.3, 26)
 	return effekt(kegel, "strahl", c)
+static func schrift_label(t: String, br: float, f: Color, weit := 120.0) -> Label3D: # einzelnes Wort in Hausschrift, br Meter breit
+	var l := Label3D.new(); l.text = t; l.font = schrift; l.font_size = 64; l.outline_size = 0; l.pixel_size = br / schrift.get_string_size(t, 0, -1, 64).x; l.modulate = f; l.shaded = false; l.alpha_cut = Label3D.ALPHA_CUT_DISCARD; l.visibility_range_end = weit; return l

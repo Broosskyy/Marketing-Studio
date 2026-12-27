@@ -54,9 +54,10 @@ func halte() -> void: # nach der Laufpose: Arme an die Waffe
 	if hand == "kraft": a.r(Affe.ARMR, -1.45 - w, 0, -0.75); a.r(Affe.ARML, -1.45 - w, 0, 0.75); return
 	if hand in ["hammer", "klinge"] and hieb > 0: var h := sin((1 - hieb / 0.42) * PI); a.r(Affe.ARMR, -2.6 + h * 2.0, 0, -0.3); modell.rotation.x = -1.1 + h * 1.9
 	else: modell.rotation.x = -w - (0.35 if laden > 0 else 0.0) - kreuz * 0.12
+func opfer() -> Array[Dictionary]: return gegner if s.netz == null or s.netz.ziele.is_empty() else gegner + s.netz.ziele
 func ziel() -> Array: # Kamerastrahl; am Handy hilft das Zielen etwas mit
 	var c: Camera3D = s.cam; var o := c.global_position; var d := -c.global_basis.z; var grenze := 0.065 if s.ui.touch else 0.012; var best := 0.0; var p := Vector3.ZERO
-	for g in gegner:
+	for g in opfer():
 		if g.hp <= 0: continue
 		var m: Vector3 = _pos(g) + Vector3(0, 1.15, 0); var r := m - o; var l := r.length(); var w := r.normalized().angle_to(d); if l > 95 or w > grenze + 0.55 / l or l < 3: continue
 		var wert := 1 / (w + 0.01) / l; if wert > best: best = wert; p = m
@@ -65,7 +66,7 @@ func ziel() -> Array: # Kamerastrahl; am Handy hilft das Zielen etwas mit
 static func _pos(g: Dictionary) -> Vector3: return Vector3(g.x, Geo.ground(g.x, g.z) + g.y, g.z)
 func strahl(o: Vector3, d: Vector3, weit: float, von := {}) -> Dictionary: # schrittweise, trifft Gegner, Autos, Bauteile, Haeuser und Boden
 	var ende := weit; var was := {}
-	for g in gegner:
+	for g in (opfer() if von.is_empty() else gegner):
 		if g.hp <= 0 or g == von: continue
 		var m := _pos(g); var t := (m + Vector3(0, g.get("gr", 1.0), 0) - o).dot(d); if t < 0 or t > ende: continue
 		var p := o + d * t; var h := p.y - m.y; var gr: float = g.get("gr", 1.0); if h > -0.1 and h < 1.95 * gr and Vector2(p.x - m.x, p.z - m.z).length() < 0.62 * gr: ende = t; was = {art = "gegner", g = g, kopf = h > 1.32 * gr}
@@ -104,7 +105,7 @@ func _schuss() -> void:
 	if w.has("wurf"):
 		var h := strahl(o + z[1] * vor * 0.9, z[1], 120); var a := lauf(); wirf(w.wurf, a, ((h.p as Vector3) - a).normalized() * 42 + Vector3(0, 3, 0), w.dmg * staerke()); kreuz = 1; s.blick.y -= w.kick; s.beben = maxf(s.beben, 0.2); return
 	for i: int in w.get("n_", 1):
-		var st: float = w.streu * (1 + kreuz * 2.2); var d: Vector3 = (z[1] as Vector3).rotated(Vector3.UP, randfn(0, st)).rotated(s.cam.global_basis.x, randfn(0, st)); var h := strahl(o + d * vor * 0.9, d, w.reich); _spur(lauf(), h.p); getroffen = _wirkung(h, w.dmg * staerke()) or getroffen
+		var st: float = w.streu * (1 + kreuz * 2.2); var d: Vector3 = (z[1] as Vector3).rotated(Vector3.UP, randfn(0, st)).rotated(s.cam.global_basis.x, randfn(0, st)); var h := strahl(o + d * vor * 0.9, d, w.reich); _spur(lauf(), h.p); getroffen = _wirkung(h, w.dmg * staerke()) or getroffen; if i == 0 and s.netz.online(): s.netz.schuss(lauf(), h.p)
 	kreuz = minf(1, kreuz + 0.25); s.blick.y -= w.kick; s.blick.x += randf_range(-1, 1) * w.kick * 0.5; s.beben = maxf(s.beben, 0.12)
 	if getroffen: treffer_t = 0.16
 func _wirkung(h: Dictionary, dmg: float) -> bool:
@@ -137,7 +138,7 @@ func knall(p: Vector3, r: float, dmg: float, feind := false, farbe := Color("#ff
 	s.splitter.los(p, 26, 8, [Color("#1d1a20"), farbe, Bau.GELB]); s.ton.fx("smash"); s.beben = maxf(s.beben, clampf(1.6 - p.distance_to(s._p3_abs()) / 40, 0, 1))
 	var d: float = p.distance_to(s._p3_abs() + Vector3(0, 0.9, 0)); if d < r * (1.0 if feind else 0.55): schade(dmg * (0.3 if feind else 0.25))
 	if feind: return
-	for g in gegner.duplicate(): var l := (_pos(g) + Vector3(0, 1, 0)).distance_to(p) - (float(g.get("gr", 1.0)) - 1); if l < r: verletze(g, dmg * (1 - 0.6 * maxf(0, l) / r), _pos(g) + Vector3(0, 1.2, 0))
+	for g in opfer().duplicate(): var l := (_pos(g) + Vector3(0, 1, 0)).distance_to(p) - (float(g.get("gr", 1.0)) - 1); if l < r: verletze(g, dmg * (1 - 0.6 * maxf(0, l) / r), _pos(g) + Vector3(0, 1.2, 0))
 	for c: Auto in s.alle():
 		if c != s.auto and c.position.distance_to(p) < r and c.get_meta("hp", 160.0) > 0: c.set_meta("hp", c.get_meta("hp", 160.0) - dmg); if c.get_meta("hp") <= 0: _explosion(c)
 	for q: Dictionary in s.leute:
@@ -171,6 +172,7 @@ func _explosion(c: Auto) -> void:
 	if s._p3_abs().distance_to(p) < 5: schade(45)
 func verletze(g: Dictionary, n: float, p: Vector3) -> void:
 	if g.hp <= 0: return
+	if g.art == "spieler": s.netz.treffer(g, n, p); return
 	g.hp -= n; g.wach = true; g.zuck = 0.12; s.splitter.los(p, 4, 2.5, [Bau.GELB, Bau.WEISS]); s.ui.zahl(p, roundi(n))
 	if g.hp > 0: return
 	abschuesse += 1; s.splitter.los(_pos(g) + Vector3(0, 0.8, 0), 26, 6, [Bau.GELB, Bau.GELB, Bau.ROT, Bau.WEISS]); s.ton.fx("super"); muni = mini(300, muni + 8); s.bananen += 3; s.gesamt += 3; s.erfahrung(int(g.max / 5)); g.o.queue_free(); gegner.erase(g)
@@ -200,7 +202,7 @@ func schade(n: float) -> void:
 	if leben <= 0: leben = 0; tot = 2.6; s.gestorben()
 func _hieb() -> void:
 	sperre = W[hand].takt; hieb = 0.42; var z := ziel(); var fuss: Vector3 = s._p3_abs(); var voll := false
-	for g in gegner.duplicate(): var d := _pos(g) - fuss; if d.length() < W[hand].reich + (float(g.get("gr", 1.0)) - 1) * 1.5 and absf(angle_difference(s.blick.x, atan2(d.x, d.z))) < 0.9: verletze(g, W[hand].dmg * staerke(), _pos(g) + Vector3(0, 1.1, 0)); voll = true
+	for g in opfer().duplicate(): var d := _pos(g) - fuss; if d.length() < W[hand].reich + (float(g.get("gr", 1.0)) - 1) * 1.5 and absf(angle_difference(s.blick.x, atan2(d.x, d.z))) < 0.9: verletze(g, W[hand].dmg * staerke(), _pos(g) + Vector3(0, 1.1, 0)); voll = true
 	if hand == "klinge": s.ton.fx("smash" if voll else "jump"); return
 	var h := strahl(fuss + Vector3(0, 1.2, 0), Vector3(sin(s.blick.x), 0, cos(s.blick.x)), 3.4); var gut := 4
 	match h.get("art", ""):
