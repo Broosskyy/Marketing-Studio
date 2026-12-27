@@ -5774,7 +5774,18 @@ func _check_behind(game) -> void:
 	v._turned(Vector2.RIGHT,0.1)
 	var turned: float = v.look_angle
 	v._turned(Vector2.DOWN,0.1)
-	check(turned>0.1 and is_equal_approx(v.look_angle,turned),"behind the mech: sideways turns the view, walking back does not")
+	check(turned>0.02 and turned<0.1 and is_equal_approx(v.look_angle,turned),"behind the mech: sideways turns the view only slowly, walking back does not")
+	v.look_angle = 0.0
+	var walks: Vector2 = v._turned(Vector2.RIGHT,0.016)
+	check(walks.distance_to(Vector2.RIGHT)<0.02,"behind the mech: it walks where the finger points")
+	# However big the machine gets, it never fills the picture.
+	v.arena_3d.size = Vector2i(400,860)
+	for big in [28.0,60.0,95.0]:
+		v.run.radius = big
+		v.arena_3d.focus_set = false
+		v.arena_3d.show_run(v,0.05)
+		var share_of: float = v.arena_3d.measure(v.run.pos,big*3.0*v.arena_3d.bulk,Vector2(400,860))/860.0
+		check(share_of>0.07 and share_of<0.27,"behind the mech: seen well at every size, radius %d takes %.2f of the height" % [big,share_of])
 	game._toggle_view_chase(false)
 	check(v._turned(Vector2.RIGHT,0.1)==Vector2.RIGHT,"from above the stick stays as it was")
 	v.run = kept

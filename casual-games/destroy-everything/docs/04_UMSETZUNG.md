@@ -1274,3 +1274,14 @@ Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.
 - In 3D füllt der Kampf den ganzen Bildschirm, auch hinter Kamera-Aussparung und Gestenleiste. Punkte, Balken und Knöpfe liegen darüber, oben und unten ist das Bild abgedunkelt.
 - Der rote Rand bei Treffern läuft um den ganzen Bildschirm. In 2D bleibt alles wie vorher.
 - Neue Versionsnummer, weil beta.4 (13) veröffentlicht ist: beta.5 (14).
+
+## Paket 122: 3D überarbeitet
+
+Anlass: „3D-Modus ist kacke", gemeint war: überarbeiten.
+
+- **Steuerung in World Eater:** Der Mech läuft dorthin, wohin der Finger zieht, wie in 2D. Vorher drehte seitliches Ziehen die Sicht. Jetzt folgt sie nur noch langsam. Ein zweiter Finger schaut sich um.
+- **Kamera:** höher, mit engerem Blickwinkel, ohne Wippen bei jedem Schritt. Sie rückt mit der Größe des Mechs ab: vorher war MK1 winzig und MK4 verdeckte die Gegner. Ein Test hält den Mech bei jeder Größe zwischen 7 und 27 % der Bildhöhe.
+- **Größe:** Kleine Mechs und Gegner werden etwas größer gezeichnet. Trefferflächen und Regeln sind unverändert.
+- **Boden:** ruhiger und dunkler als die Figuren, ohne grelle Spiegelungen und schwarze Pfützen. Magma ist nicht mehr einfarbig orange.
+- **Aufgeräumt:** Ringe nur noch unter Dingen in der Nähe, Treffer färben Gebäude nicht mehr weiß, Overdrive überstrahlt Mech und Bildrand nicht mehr. Meldungen wie „EVOLUTION" stehen oben neben der Karte.
+- **Nicht geprüft:** ein echtes Handy.

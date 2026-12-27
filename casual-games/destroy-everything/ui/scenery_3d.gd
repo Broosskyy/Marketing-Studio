@@ -6,7 +6,7 @@ const LOOKS := [
 	["#03101f","#1fb4dc","#1b5168","#1d5a78","#c8f6ff","#3fe6ff",0.75,1.10],
 	["#17508f","#ffd59a","#8fa9b0","#f3c9a4","#fff4d0","#ffb861",0.70,0.20],
 	["#0a1a50","#63bdf0","#3a6ea6","#5b93cc","#e6f6ff","#7fdcff",0.95,0.45],
-	["#160407","#ff5a1c","#74281a","#7a2016","#ffcf7a","#ff6a1e",0.35,1.50],
+	["#160407","#ff5a1c","#74281a","#7a2016","#ffcf7a","#ff6a1e",0.35,1.20],
 	["#07031c","#ff2f9c","#4b1a68","#5a1f8c","#ffe45a","#ff3fd0",1.00,1.40]]
 
 const NOISE := """
@@ -89,19 +89,19 @@ void fragment() {
 	float dx = dot(texture(picture,uv+vec2(e,0.0)).rgb,vec3(0.33))-light;
 	float dy = dot(texture(picture,uv+vec2(0.0,e)).rgb,vec3(0.33))-light;
 	float large = noise(at*0.22)*0.6+noise(at*0.75+9.0)*0.4;
-	float water = smoothstep(0.52,0.64,large)*wet;
+	float water = smoothstep(0.50,0.74,large)*wet;
 	vec3 bump = normalize(vec3(-dx*6.0*(1.0-water),1.0,-dy*6.0*(1.0-water)));
 	NORMAL = normalize((VIEW_MATRIX*vec4(bump,0.0)).xyz);
-	c *= tint.rgb*mix(1.0,0.50,water)*(0.78+0.44*noise(at*0.33+4.0));
+	// Calmer and darker than what stands on it, so that mechs and enemies catch the eye.
+	c = mix(vec3(light),c,0.72)*tint.rgb*mix(0.74,0.60,water)*(0.88+0.24*noise(at*0.33+4.0));
 	float colour = max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
 	float lines = smoothstep(0.16,0.42,colour)*smoothstep(0.10,0.45,max(c.r,max(c.g,c.b)));
 	float wave = still ? 0.7 : 0.55+0.75*pow(max(0.0,sin((at.x+at.y)*0.30-TIME*1.6)),6.0);
 	vec2 rest = min(at,area-at);
 	float wall = exp(-max(min(rest.x,rest.y),0.0)*0.85);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.72,0.06,water);
-	SPECULAR = mix(0.35,0.75,water);
-	METALLIC = water*0.35;
+	ROUGHNESS = mix(0.85,0.55,water);
+	SPECULAR = mix(0.12,0.22,water);
 	EMISSION = c*lines*wave*glow+trim.rgb*wall*0.22*(0.5+0.9*light);
 	}
 }"""

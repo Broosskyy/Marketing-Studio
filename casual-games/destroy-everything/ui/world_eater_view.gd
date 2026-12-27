@@ -898,7 +898,7 @@ func _draw_callout() -> void:
 	var pop := 0.0 if reduced else clampf(1.0-age/0.18,0.0,1.0)
 	var fade := minf(1.0,callout_left*2.5)
 	var size := roundi((30.0 if field.size.x>=360 else 24.0)*(1.0+0.6*pop))
-	var at := Vector2(0,field.size.y*0.40-age*14.0)
+	var at := Vector2(0,field.size.y*(0.31 if behind_mech() else 0.40)-age*14.0)
 	var font := ThemeDB.fallback_font
 	var text_width := font.get_string_size(callout_text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	if text_width>field.size.x-24.0:
@@ -1034,8 +1034,10 @@ func _draw_notice() -> void:
 	if intro_left<=0 or not run.running:
 		return
 	var alpha := minf(1.0,intro_left*3.0)
-	var width := minf(field.size.x-24,400.0)
-	var box := Rect2(Vector2((field.size.x-width)*0.5,field.size.y-96.0 if behind_mech() else field.size.y*0.62),Vector2(width,86))
+	var above := behind_mech()
+	var width := minf(field.size.x-(170.0 if above else 24.0),400.0)
+	# With the camera in the arena: at the top beside the map, where it hides neither the mech nor the fight.
+	var box := Rect2(Vector2(10,54) if above else Vector2((field.size.x-width)*0.5,field.size.y*0.62),Vector2(width,86))
 	field.draw_rect(box,Color(0.035,0.07,0.12,0.90*alpha))
 	field.draw_rect(box,Color(0.91,0.67,0.34,alpha),false,2)
 	var inset := 12.0
@@ -1564,13 +1566,13 @@ func _start() -> void:
 	feedback.text = say("Stand on a pad to build a turret. Kills give parts.","Stell dich auf ein Feld, um ein Geschütz zu bauen. Besiegte Gegner geben Teile.") if run.defense else say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
 	if behind_mech():
 		look_angle = 0.0
-		feedback.text = say("Push sideways to turn. A second finger looks around.","Seitlich drücken dreht die Sicht. Zweiter Finger: umsehen.")
+		feedback.text = say("The mech walks where you drag. A second finger looks around.","Der Mech läuft, wohin du ziehst. Zweiter Finger: umsehen.")
 	set_process(true)
 	_refresh()
 
-# Behind the mech "forward" is where you look, so the stick turns with the view. Pushing it sideways
-# also turns the view, pulling it back walks towards the camera. The rules only ever get a direction.
-const TURN_SPEED := 2.1
+# The mech walks where the finger points on the screen, as in 2D. The view only follows slowly when you walk
+# sideways and forwards; pulling back walks towards the camera without turning. The rules only ever get a direction.
+const TURN_SPEED := 0.45
 const LOOK_SPEED := 0.0075
 var chase_view := false
 var look_angle := 0.0
@@ -1608,7 +1610,7 @@ func _turned(direction: Vector2, delta: float) -> Vector2:
 	if not behind_mech():
 		return direction
 	if look_pointer==-2:
-		look_angle = wrapf(look_angle+direction.x*absf(direction.x)*TURN_SPEED*delta,-PI,PI)
+		look_angle = wrapf(look_angle+direction.x*absf(direction.x)*clampf(1.0-direction.y*2.0,0.0,1.0)*TURN_SPEED*delta,-PI,PI)
 	return direction.rotated(look_angle)
 
 func _look_input(event: InputEvent) -> bool:
@@ -4016,7 +4018,7 @@ func _draw_field() -> void:
 func _draw_edges(on: Control, whole: Rect2) -> void:
 	if not reduced and run.overdrive_left>0.0:
 		# Screen edges pulse while Overdrive is active.
-		var edge := 0.22+0.12*sin(run.elapsed*14.0)
+		var edge := (0.22+0.12*sin(run.elapsed*14.0))*(0.4 if on==wide_picture else 1.0)
 		_edge_glow(on,whole,Color(0.45,0.9,1.0,edge),10.0)
 	if not reduced and vignette_texture!=null:
 		on.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,whole.size),false,Color(1,1,1,0.45 if arena_3d!=null else 1.0))

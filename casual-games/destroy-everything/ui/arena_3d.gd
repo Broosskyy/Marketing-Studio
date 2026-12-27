@@ -28,7 +28,7 @@ const MOOD := [
 	["#16283c","#a8c4e4","#dcecff",0.95,"#c4d2e2","#4fe0ff"],
 	["#2c4a5c","#b8ccd8","#fff0d0",1.15,"#ccd6da","#e0aa63"],
 	["#7fa6c4","#c4dcf0","#ffffff",0.70,"#8fa4b8","#a8e6ff"],
-	["#3a1c16","#d8b0a0","#ffbe8a",1.10,"#d8bcb0","#ff7a2a"],
+	["#3a1c16","#c4b6c8","#ffe0c8",1.10,"#a4a0b0","#ff7a2a"],
 	["#170f2e","#a898e0","#d0b8ff",0.80,"#b8b0e0","#ff3fd0"]]
 const SPRITE := """shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
@@ -161,6 +161,8 @@ var focus_set := false
 var span := 640.0
 # Behind the mech: the camera stands low, looks to the horizon and turns with the player.
 var chase := false
+# With the camera in the arena machines are drawn larger than the rules count them: easier to see on a phone.
+var bulk := 1.0
 # Where the picture lies, in units of the field. Empty: exactly on the field. Bigger: behind the whole screen.
 var frame := Rect2()
 # How high marks on the ground lie: above painted roads.
@@ -370,7 +372,7 @@ func _land(floors: Array, region: int, area: Vector2):
 	sky.ambient_light_energy = 0.80 if chase else 1.05
 	sky.tonemap_mode = Environment.TONE_MAPPER_ACES if chase else Environment.TONE_MAPPER_LINEAR
 	# The ice is bright by itself.
-	sky.tonemap_exposure = (0.95 if region==3 else 1.25) if chase else 1.0
+	sky.tonemap_exposure = (0.95 if region==3 else 1.10) if chase else 1.0
 	sky.tonemap_white = 4.0 if chase else 1.0
 	sky.adjustment_enabled = chase
 	sky.adjustment_contrast = 1.06
@@ -928,9 +930,10 @@ func _direct(view, delta: float) -> Vector2:
 
 func _camera_behind(view, delta: float) -> void:
 	var r: float = run.radius*U
+	bulk = lerpf(1.35,1.0,clampf((r-0.7)/1.3,0.0,1.0))
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	speed_kick = lerpf(speed_kick,0.0 if calm else 1.0 if run.dash_time>0 else 0.35 if run.overdrive_left>0.0 else 0.0,1.0-exp(-delta*(14.0 if run.dash_time>0 else 5.0)))
-	eye.fov = (74.0 if size.y>size.x*1.6 else 66.0 if size.x<=size.y else 52.0)+12.0*speed_kick
+	eye.fov = (62.0 if size.y>size.x*1.6 else 58.0 if size.x<=size.y else 46.0)+6.0*speed_kick
 	eye.near = 1.4
 	ahead = Vector2.UP.rotated(view.look_angle)
 	var target := at3(run.pos)
@@ -938,8 +941,10 @@ func _camera_behind(view, delta: float) -> void:
 	focus_set = true
 	var shot := _direct(view,delta)
 	ahead = ahead.rotated(shot.x)
-	var back := (2.8+r*6.2)*shot.y
-	var tall := (1.9+r*4.4)*shot.y
+	# High enough to see what comes from behind, low enough for the town on the horizon.
+	# It moves away as the machine grows: a big mech must never hide the fight.
+	var back := (3.2+r*7.4)*shot.y
+	var tall := (3.0+r*7.2)*shot.y
 	# Never far behind the wall: there the camera comes closer and rises.
 	var edge: Vector2 = run.map_size*U
 	var place := Vector2(focus.x,focus.z)-ahead*back
@@ -957,15 +962,13 @@ func _camera_behind(view, delta: float) -> void:
 	var goal := focus+Vector3(ahead.x,0,ahead.y)*(3.2+r*3.0)*far+Vector3(0,(r*1.5+0.4)*maxf(far,0.4),0)
 	eye.look_at(goal)
 	if not calm:
-		var beat: float = float(player.get("step",0.0)) if not player.is_empty() else 0.0
-		eye.position += Vector3(0,absf(sin(beat))*r*0.10*float(player.get("much",0.0)),0) if not player.is_empty() else Vector3.ZERO
 		if view.shake>0.0:
 			eye.position += (eye.global_basis.x*sin(run.elapsed*79.0)+eye.global_basis.y*cos(run.elapsed*61.0))*view.shake*U*0.35
 	side = eye.global_basis.x
 	up = eye.global_basis.y
 	sun.directional_shadow_max_distance = back+20.0
-	sky.fog_depth_begin = 20.0
-	sky.fog_depth_end = 95.0
+	sky.fog_depth_begin = back+16.0
+	sky.fog_depth_end = back+90.0
 
 # Can this place be seen? Only asked for the camera behind the mech, where half the arena is out of the picture.
 func shows(at: Vector2, extent: float) -> bool:
@@ -985,6 +988,7 @@ func _camera(view, delta: float) -> void:
 	if chase:
 		_camera_behind(view,delta)
 		return
+	bulk = 1.0
 	eye.fov = LENS
 	eye.near = 0.5
 	eye.rotation_degrees = Vector3(-PITCH,0,0)
@@ -1252,7 +1256,7 @@ func _player(view, delta: float) -> void:
 	player.much = move_toward(player.much,1.0 if walking else 0.0,delta*7.0)
 	player.step += minf(moved.length()/maxf(8.0,r*0.42),0.8)
 	root.position = at3(run.pos)
-	root.scale = Vector3.ONE*r*U*(1.0+0.10*maxf(0.0,view.evo_wave))
+	root.scale = Vector3.ONE*r*U*bulk*(1.0+0.10*maxf(0.0,view.evo_wave))
 	root.rotation.y = lerp_angle(root.rotation.y,player.face,1.0-exp(-delta*13.0)) if delta>0.0 else player.face
 	aim_left = maxf(0.0,aim_left-delta)
 	# The upper body follows the target, the legs follow the way.
@@ -1266,7 +1270,7 @@ func _player(view, delta: float) -> void:
 	player.recoil = move_toward(player.recoil,0.0,delta*7.0)
 	for gun in made.guns: gun[0].position = gun[1]-Vector3(0,0,0.22*player.recoil)
 	var hurt: float = clampf(view.damage_flash,0.0,1.0)
-	_tint(made,Color(1.0,1.0-0.5*hurt,1.0-0.5*hurt),hurt*0.35 if not calm else 0.0,1.0+0.9*float(run.overdrive_left>0.0))
+	_tint(made,Color(1.0,1.0-0.5*hurt,1.0-0.5*hurt),hurt*0.35 if not calm else 0.0,1.0+0.35*float(run.overdrive_left>0.0))
 	if view.look_shiny:
 		# A band of light runs up the machine every few seconds, stars twinkle on it.
 		var sweep := fmod(clock,2.6)/1.0
@@ -1281,7 +1285,7 @@ func _player(view, delta: float) -> void:
 	if view.look_aura!="aura_original": _aura(view,r)
 	if run.overdrive_left>0:
 		disc(run.pos,r*1.75,Color("#edb2ff"),7.0,0.16,0.82)
-		glow(at3(run.pos,r),r*U*2.6,Color(0.75,0.45,1.0,0.55))
+		glow(at3(run.pos,r),r*U*2.4,Color(0.75,0.45,1.0,0.28))
 		if delta>0.0: _bit(5,at3(run.pos+Vector2.from_angle(dice.randf()*TAU)*r,4.0),Vector3(0,5,0),0.4,0.10,Color("#e6a8ff"))
 	if run.dash_time>0 and delta>0.0:
 		var back := at3(run.pos-run.dash_dir*r*0.9,r)
@@ -1488,7 +1492,7 @@ func _actor(view, entry: Dictionary, delta: float) -> void:
 	var moved: Vector2 = at-Vector2(entry.last)
 	entry.last = at
 	var grown: float = entry.age
-	var extent: float = r*U*(1.0-pow(1.0-grown,3.0))*(1.0+0.10*entry.hit)
+	var extent: float = r*U*(1.0+(bulk-1.0)*0.6 if kind in [1,2] else 1.0)*(1.0-pow(1.0-grown,3.0))*(1.0+0.10*entry.hit)
 	root.position = at3(at)+Vector3(0,height,0)
 	root.scale = Vector3.ONE*maxf(0.001,extent)
 	var tone := Color.WHITE
@@ -1525,7 +1529,8 @@ func _actor(view, entry: Dictionary, delta: float) -> void:
 		root.rotation.y += delta*(0.0 if kind==4 else 2.4)
 		if kind==5: root.position.y += (0.12+0.10*sin(clock*3.0+at.x))
 	elif kind==0:
-		if run.radius>=float(a.r)*1.12: disc(at,r*1.22,Color(0.45,0.95,0.72,0.6),2.5)
+		# With the camera in the arena only what is close gets a ring, otherwise the ground is full of them.
+		if run.radius>=float(a.r)*1.12 and (not chase or at.distance_to(run.pos)<run.radius+110.0): disc(at,r*1.22,Color(0.45,0.95,0.72,0.6),2.5)
 	elif kind==3:
 		# You must never vanish behind a house: it becomes see-through.
 		var off: Vector2 = at-run.pos
@@ -1541,7 +1546,7 @@ func _actor(view, entry: Dictionary, delta: float) -> void:
 		var way := clampf((at-from).dot(line)/maxf(1.0,line.length_squared()),0.0,1.0)
 		if way<0.97 and at.distance_to(from+line*way)<r*1.05+run.radius*0.5 and at.distance_to(run.pos)>run.radius: fade = 0.72
 	entry.fade = move_toward(entry.fade,fade,maxf(delta*3.5,0.0))
-	_tint(entry.made,tone,entry.hit*0.55 if not calm else 0.0,power,entry.fade)
+	_tint(entry.made,tone,entry.hit*(0.07 if kind==3 else 0.22 if chase else 0.55) if not calm else 0.0,power,entry.fade)
 
 func _shots(view) -> void:
 	for shot in run.shots:
