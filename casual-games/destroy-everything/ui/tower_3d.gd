@@ -61,13 +61,13 @@ func _build(floors: Array) -> void:
 	var shine: Color = [Color("#b8a468"),Color("#4f9fd0"),Color("#e0aa63"),Color("#bff6ff"),Color("#ff6a2a"),Color("#2fd8ff")][region]
 	for route in run.routes:
 		gaps.append(at3(Vector2(route.points[0]).clamp(Vector2.ZERO,area)))
-		for i in range(route.points.size()-1):
-			var a: Vector2 = route.points[i]
-			var b: Vector2 = route.points[i+1]
-			var box := Rect2(a,Vector2.ZERO).expand(b)
-			paint.flat(_scaled(box.grow(50.0)),0.024,road.darkened(0.45))
-			paint.flat(_scaled(box.grow(44.0)),0.0255,Color(shine,0.0 if region>=3 else 1.0))
-			paint.flat(_scaled(box.grow(40.0)),0.027,road)
+	# Layer by layer, with real gaps: coarse depth buffers must still tell them apart.
+	lift = 0.05
+	for layer in [[50.0,0.026,road.darkened(0.45)],[44.0,0.046,Color(shine,0.0 if region>=3 else 1.0)],[40.0,0.066,road]]:
+		for route in run.routes:
+			for i in range(route.points.size()-1):
+				var box := Rect2(route.points[i],Vector2.ZERO).expand(route.points[i+1])
+				paint.flat(_scaled(box.grow(layer[0])),layer[1],layer[2])
 	_static(paint,false,false)
 	var solid := Kit.new()
 	_border(solid,region,area*U,gaps)
@@ -118,7 +118,7 @@ func _camera_low(view, delta: float) -> void:
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	var tall_picture := size.x<=size.y
 	eye.fov = 58.0 if tall_picture else 46.0
-	eye.near = 1.0
+	eye.near = 5.0
 	eye.far = 140.0
 	var back := 15.5 if tall_picture else 14.0
 	eye.position = at3(stand_shown)+Vector3(0,10.5 if tall_picture else 8.0,back*0.8)

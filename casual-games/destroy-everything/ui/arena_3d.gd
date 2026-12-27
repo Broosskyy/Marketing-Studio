@@ -155,6 +155,8 @@ var focus_set := false
 var span := 640.0
 # Behind the mech: the camera stands low, looks to the horizon and turns with the player.
 var chase := false
+# How high marks on the ground lie: above painted roads.
+var lift := 0.0
 var speed_kick := 0.0
 var ahead := Vector2.UP
 var clock := 0.0
@@ -379,6 +381,8 @@ func _land(floors: Array, region: int, area: Vector2):
 	floor_look.roughness = 0.9
 	floor_look.metallic_specular = 0.2
 	floor_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if chase else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Drawn first, so that roads win where the depth cannot tell them from the ground.
+	floor_look.render_priority = -1
 	ground.material_override = floor_look
 	stage.add_child(ground)
 	var paint := Kit.new()
@@ -521,14 +525,14 @@ func _quad(origin: Vector3, x: Vector3, y: Vector3, tone: Color, kind: float, a:
 func disc(at: Vector2, r: float, tone: Color, rim: float = 4.0, fill: float = 0.0, part: float = 1.0, height: float = 1.2) -> void:
 	if r<=0.5:
 		return
-	_quad(at3(at,height)+Vector3(0,used*0.00025,0),Vector3(r*U,0,0),Vector3(0,0,-r*U),tone,0.0,clampf(rim/r,0.0,1.0),fill,clampf(part,0.0,1.0))
+	_quad(at3(at,height)+Vector3(0,lift+used*0.00025,0),Vector3(r*U,0,0),Vector3(0,0,-r*U),tone,0.0,clampf(rim/r,0.0,1.0),fill,clampf(part,0.0,1.0))
 
 func lane(from: Vector2, to: Vector2, width: float, tone: Color, soft: float = 0.0) -> void:
 	var way := (to-from)*0.5*U
 	if way.length()<0.001:
 		return
 	var across := way.normalized().orthogonal()*width*0.5*U
-	_quad(at3((from+to)*0.5,1.4)+Vector3(0,used*0.00025,0),Vector3(way.x,0,way.y),Vector3(across.x,0,across.y),tone,1.0,soft,0.0,0.4)
+	_quad(at3((from+to)*0.5,1.4)+Vector3(0,lift+used*0.00025,0),Vector3(way.x,0,way.y),Vector3(across.x,0,across.y),tone,1.0,soft,0.0,0.4)
 
 func glow(at: Vector3, r: float, tone: Color) -> void:
 	_quad(at,side*r,up*r,tone,2.0,0.0,0.0,0.0)
@@ -537,7 +541,7 @@ func glow(at: Vector3, r: float, tone: Color) -> void:
 func arc(at: Vector2, r: float, start: float, part: float, tone: Color, rim: float, height: float = 1.6) -> void:
 	var x := Vector3(cos(start),0,sin(start))*r*U
 	var y := Vector3(sin(start),0,-cos(start))*r*U
-	_quad(at3(at,height)+Vector3(0,used*0.00025,0),x,y,tone,0.0,clampf(rim/r,0.0,1.0),0.0,part)
+	_quad(at3(at,height)+Vector3(0,lift+used*0.00025,0),x,y,tone,0.0,clampf(rim/r,0.0,1.0),0.0,part)
 
 # A small solid shape that faces you: 6 crystal, 7 cut stone, 8 star, 9 snowflake, 10 petal, 11 bat, 13 crown, 14 ball, 15 plate.
 func shape(kind: int, at: Vector3, size: float, tone: Color, turn: float = 0.0, extra: float = 0.0) -> void:
@@ -757,7 +761,7 @@ func _camera_behind(view, delta: float) -> void:
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	speed_kick = lerpf(speed_kick,0.0 if calm else 1.0 if run.dash_time>0 else 0.35 if run.overdrive_left>0.0 else 0.0,1.0-exp(-delta*(14.0 if run.dash_time>0 else 5.0)))
 	eye.fov = (66.0 if size.x<=size.y else 52.0)+12.0*speed_kick
-	eye.near = 0.8
+	eye.near = 1.4
 	ahead = Vector2.UP.rotated(view.look_angle)
 	var target := at3(run.pos)
 	focus = focus.lerp(target,1.0-exp(-delta*16.0)) if focus_set and delta>0.0 else target

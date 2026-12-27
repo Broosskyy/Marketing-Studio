@@ -1013,7 +1013,7 @@ func _draw_notice() -> void:
 		return
 	var alpha := minf(1.0,intro_left*3.0)
 	var width := minf(field.size.x-24,400.0)
-	var box := Rect2(Vector2((field.size.x-width)*0.5,field.size.y*0.62),Vector2(width,86))
+	var box := Rect2(Vector2((field.size.x-width)*0.5,field.size.y-96.0 if behind_mech() else field.size.y*0.62),Vector2(width,86))
 	field.draw_rect(box,Color(0.035,0.07,0.12,0.90*alpha))
 	field.draw_rect(box,Color(0.91,0.67,0.34,alpha),false,2)
 	var inset := 12.0
