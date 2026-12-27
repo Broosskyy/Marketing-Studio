@@ -1339,3 +1339,4 @@ Anlass: „Grafik geht besser und krasser".
 - **Schwache Geräte:** erst etwas weniger Bildpunkte, dann kein Leuchten und keine Strahlen, dann noch weniger Bildpunkte, zuletzt keine Schatten.
 - „Weniger Effekte" schaltet Druckwellen und Sogunschärfe ab.
 - **Nicht geprüft:** ein echtes Handy. Das neue Bild kostet mehr Rechenzeit der Grafikeinheit als das alte.
+- **Querformat:** Die Stadt dreht das Handy beim Öffnen ins Querformat und beim Verlassen zurück ins Hochformat; der Rest des Spiels bleibt hoch. Im Browser entscheidet, wie das Handy gehalten wird, beides funktioniert.

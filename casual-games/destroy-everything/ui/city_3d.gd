@@ -642,6 +642,8 @@ func update_picture(delta: float, build_piece: int) -> void:
 	var wide := 72.0
 	if fight.want.aim and me.gun!=Fight.FISTS and me.car<0: wide = 42.0 if first else 52.0
 	elif me.car>=0: wide = 78.0
+	# Sideways there is more to see left and right, so the height needs less.
+	if size.x>size.y*1.2: wide *= 0.74
 	zoom = lerpf(zoom,wide,1.0-exp(-delta*14.0))
 	eye.fov = zoom
 	side = eye.basis.x

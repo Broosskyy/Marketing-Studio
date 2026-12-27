@@ -392,7 +392,9 @@ start(); time.sleep(3); menu = header()[1]
 tap(menu[0], menu[1], 2.5); play = green_button(picture("13_menu"))
 check(play is not None, "3D: the menu shows PLAY with the block city below")
 if play: tap(play[0], play[1] + 0.045, 4.0)
-begin = green_button(picture("14_city_start"))
+image = picture("14_city_start"); begin = green_button(image)
+if (image.width > image.height) != (width > height): width, height = height, width
+print("Block city page: %s" % ("sideways" if width > height else "upright"))
 check(begin is not None, "3D: the start page of the block city opens")
 if begin: tap(begin[0], begin[1] - 0.03, 60.0 if os.environ.get("MODERN_GRAPHICS") == "true" else 25.0)
 image = picture("15_city")

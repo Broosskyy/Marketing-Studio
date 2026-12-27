@@ -99,11 +99,31 @@ func _ready() -> void:
 func set_look_speed(step: int) -> void:
 	look_step = clampi(step,0,2)
 
+# The city is played sideways: phones turn the picture for it and turn it back afterwards.
+var upright_scale := Vector2i.ZERO
+
+func _turn(sideways: bool) -> void:
+	if DisplayServer.has_feature(DisplayServer.FEATURE_ORIENTATION) and touch:
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE if sideways else DisplayServer.SCREEN_PORTRAIT)
+	_measure(sideways)
+
+func _wide() -> bool:
+	return size.x>size.y*1.2
+
+# Sideways the short side of the screen is the height, so buttons keep the size a thumb needs.
+func _measure(inside: bool) -> void:
+	var window := get_window()
+	if window==null: return
+	if upright_scale==Vector2i.ZERO: upright_scale = window.content_scale_size
+	var goal := Vector2i(upright_scale.y,upright_scale.x) if inside and touch and window.size.x>window.size.y*1.2 else upright_scale
+	if window.content_scale_size!=goal: window.content_scale_size = goal
+
 func open() -> void:
 	fight.level = clampi(int(stats.get("level",1)),0,2)
 	fight.mode = clampi(int(stats.get("mode",0)),0,3)
 	touch = DisplayServer.is_touchscreen_available()
 	show()
+	_turn(true)
 	_music("menu")
 	_show_page(Page.START)
 	set_process(true)
@@ -122,6 +142,7 @@ func leave() -> void:
 		picture = null
 	shown.texture = null
 	shown.material = null
+	_turn(false)
 	hide()
 	closed.emit()
 
@@ -171,12 +192,13 @@ func _button(text: String, accent: Color, tall: int, action: Callable) -> Button
 var play_button: Button
 var level_button: Button
 var mode_buttons: Array[Button] = []
+var built_wide := false
 var motor: AudioStreamPlayer
 var steps := 0.0
 
 func _mode_row() -> void:
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 4 if _wide() else 2
 	grid.add_theme_constant_override("h_separation",10)
 	grid.add_theme_constant_override("v_separation",10)
 	mode_buttons.clear()
@@ -237,7 +259,7 @@ func _show_page(next: Page) -> void:
 			_title([say("You against 14 computer fighters. The zone shrinks, the last one standing wins.","Du gegen 14 Computer-Kämpfer. Die Zone schrumpft, wer als Letzter steht, gewinnt."),
 				say("Five against five, all others are computer fighters. The first team with 20 knockouts wins. You come back after 3 seconds.","Fünf gegen fünf, alle anderen sind Computer-Kämpfer. Das erste Team mit 20 K.o. gewinnt. Nach 3 Sekunden bist du wieder da."),
 				say("One against one with fists and energy, against the computer. Two rounds win.","Eins gegen eins mit Fäusten und Energie, gegen den Computer. Zwei Runden gewinnen."),
-				say("No enemies, no zone, endless material and all weapons. Build, fly, drive, tear down. No reward.","Keine Gegner, keine Zone, endlos Material und alle Waffen. Bauen, fliegen, fahren, abreißen. Keine Belohnung.")][fight.mode],19,Color("#c4d2e6")).custom_minimum_size.y = 84      # three lines, so nothing jumps between the modes
+				say("No enemies, no zone, endless material and all weapons. Build, fly, drive, tear down. No reward.","Keine Gegner, keine Zone, endlos Material und alle Waffen. Bauen, fliegen, fahren, abreißen. Keine Belohnung.")][fight.mode],19,Color("#c4d2e6")).custom_minimum_size.y = 56 if _wide() else 84      # three lines, so nothing jumps between the modes
 			var record := " "
 			if int(stats.get("games",0))>0:
 				match fight.mode:
@@ -319,7 +341,10 @@ func report(got: Dictionary, state: Dictionary, problem: String = "") -> void:
 
 func _fit() -> void:
 	if sheet==null: return
-	var wide := minf(560.0,size.x-28.0)
+	if visible: _measure(true)
+	if visible and page==Page.START and _wide()!=built_wide: _lay_out_again.call_deferred()
+	built_wide = _wide()
+	var wide := minf(660.0 if _wide() and touch else 560.0,size.x-28.0)
 	sheet.custom_minimum_size = Vector2(wide,0)
 	sheet.reset_size()
 	sheet.size = Vector2(wide,0)
@@ -331,6 +356,10 @@ func _fit() -> void:
 		var real := size*float(get_window().size.x)/maxf(1.0,get_window().get_visible_rect().size.x)
 		var shrink := minf(1.0,MOST_PIXELS/maxf(1.0,maxf(real.x,real.y)))
 		picture.size = Vector2i((real*shrink).max(Vector2(64,64)))
+
+# The match may have been started meanwhile.
+func _lay_out_again() -> void:
+	if visible and page==Page.START: _show_page(Page.START)
 
 func _place_sheet() -> void:
 	sheet.reset_size()
@@ -794,7 +823,7 @@ func _draw_marks() -> void:
 	if fight.mode==Fight.DUEL and fight.men.size()>1:
 		var other = fight.men[1]
 		var broad := minf(w*0.62,420.0)
-		var top := MAP+128.0
+		var top := 40.0 if _wide() else MAP+128.0
 		_bar(Rect2((w-broad)*0.5,top,broad,16),other.hp/other.full,Color("#ff6a4a"))
 		_text(Vector2(0,top-7),say("%s  (computer)","%s  (Computer)") % other.name,17,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,w)
 	if me.car<0: _draw_slots()
