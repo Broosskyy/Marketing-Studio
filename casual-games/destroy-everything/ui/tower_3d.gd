@@ -13,12 +13,16 @@ var fitted := Vector2i.ZERO
 var home := Vector3.ZERO
 var gate_nodes: Array = []
 var hearts: Dictionary
+# Low camera: where it stands over the board, in units of the rules. Moved with the finger.
+var stand := Vector2.ZERO
+var stand_shown := Vector2.ZERO
 
 func show_run(view, delta: float) -> void:
 	run = view.run
 	calm = view.reduced
 	if view.fx_lite: lite = true
-	var wanted := "%d %d %s" % [run.get_instance_id(),run.map_index,calm]
+	chase = view.chase_view
+	var wanted := "%s %d %d %s" % [chase,run.get_instance_id(),run.map_index,calm]
 	if wanted!=key or view.round_new:
 		view.round_new = false
 		key = wanted
@@ -78,6 +82,9 @@ func _build(floors: Array) -> void:
 		_put(PROPS[region][own.randi()%12],prop,own.randf_range(20,28),stage,own.randf()*TAU)
 	for tower in run.towers: board.append({"type":-1,"level":0,"base":null,"head":null,"kick":0.0,"grow":1.0,"cd":0.0})
 	fitted = Vector2i.ZERO
+	stand = run.core_position()+Vector2(0,-260)
+	push(Vector2.ZERO)
+	stand_shown = stand
 
 func _scaled(box: Rect2) -> Rect2:
 	return Rect2(box.position*U,box.size*U)
@@ -95,7 +102,36 @@ func _free_places(own: RandomNumberGenerator) -> Array:
 	return found
 
 # The whole board is always visible: the camera moves back until all corners fit.
-func _camera(view, _delta: float) -> void:
+func _camera(view, delta: float) -> void:
+	if chase:
+		_camera_low(view,delta)
+		return
+	_camera_above(view)
+
+# Moves the low camera and keeps it over the board.
+func push(way: Vector2) -> void:
+	stand = (stand+way).clamp(Vector2(170,430),Vector2(Td.FIELD.x-170,Td.FIELD.y-120))
+
+func _camera_low(view, delta: float) -> void:
+	fitted = Vector2i.ZERO
+	stand_shown = stand_shown.lerp(stand,1.0-exp(-delta*18.0)) if delta>0.0 else stand
+	eye.keep_aspect = Camera3D.KEEP_HEIGHT
+	var tall_picture := size.x<=size.y
+	eye.fov = 58.0 if tall_picture else 46.0
+	eye.near = 1.0
+	eye.far = 140.0
+	var back := 15.5 if tall_picture else 14.0
+	eye.position = at3(stand_shown)+Vector3(0,10.5 if tall_picture else 8.0,back*0.8)
+	eye.look_at(at3(stand_shown)+Vector3(0,0,-3.0))
+	side = eye.global_basis.x
+	up = eye.global_basis.y
+	if not calm and view.shake>0.0:
+		eye.position += (side*sin(view.clock*83.0)+up*cos(view.clock*71.0))*view.shake*U*0.4
+	sun.directional_shadow_max_distance = 40.0
+	sky.fog_depth_begin = 26.0
+	sky.fog_depth_end = 80.0
+
+func _camera_above(view) -> void:
 	eye.fov = VIEW
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	eye.rotation_degrees = Vector3(-SLOPE,0,0)

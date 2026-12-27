@@ -1207,3 +1207,16 @@ Anlass: „Weitermachen." Version bleibt 1.0.0-beta.4. Nicht veröffentlicht.
 - **Rückfall:** Zeichnet das Gerät kein 3D, wechselt das Spiel auf 2D und sagt es.
 - **Weiter 2D:** Destroyer Rush, das klassische Spiel und die Live-Arena.
 - **Nicht geprüft:** ein echtes Handy.
+
+## Paket 114 · Mitten im Spiel: Kamera hinter dem Mech (27.12.2026)
+
+Anlass: „Richtige 3D Perspektive, als wäre man im Spiel." Version bleibt 1.0.0-beta.4. Nicht veröffentlicht.
+
+- **World Eater:** Die Kamera steht tief hinter dem Mech, mit Himmel, Horizont und Skyline rundum. Bei Dash und Overdrive weitet sich das Bild.
+- **Steuerung folgt der Sicht:** Vorwärts ist, wohin man schaut. Seitlich drücken dreht, zurück läuft auf die Kamera zu. Ein zweiter Finger (oder die rechte Maustaste) schaut sich um. Die Regeln bekommen weiter nur eine Richtung (`_turned`).
+- **Nichts greift unsichtbar an:** Nahe Gegner außerhalb des Bilds erscheinen als rote Pfeile am Rand. Die kleine Karte dreht sich mit.
+- **Freie Sicht:** Was zwischen Kamera und Mech steht, wird durchscheinend. Am Arenarand rückt die Kamera näher und steigt.
+- **Tower Defense:** Tiefe Kamera über dem Spielfeld. Ziehen verschiebt die Sicht, kurzes Tippen baut.
+- **Drei Ansichten, ein Knopf:** 3D (mittendrin) → 3D von oben → 2D. Dazu ein zweiter Schalter in den Einstellungen. Neues Feld `view_chase` (Gerätesache). Ab Werk bleibt 2D.
+- **Fehler behoben:** In Tower Defense meldete ein Finger sich doppelt (Berührung und nachgeahmte Maus). Ein Bauplatz wurde gewählt und sofort wieder abgewählt. Der Test tippt jetzt wie ein Handy.
+- **Nicht geprüft:** ein echtes Handy.

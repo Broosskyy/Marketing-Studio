@@ -5419,8 +5419,13 @@ func _check_3d(game) -> void:
 	file.close()
 	check(game.Store._read("user://view3d.json").view_3d==true,"3D view: the choice is kept in the save")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://view3d.json"))
+	_check_behind(game)
+	game._toggle_view_chase(true)
 	v.view_3d_button.pressed.emit()
-	check(not game.data.view_3d and v.arena_3d==null and not game.view_3d_toggle.button_pressed,"3D view: the same button switches back")
+	check(game.data.view_3d and not game.data.view_chase and not v.behind_mech() and not game.view_chase_toggle.button_pressed,"3D view: the second press shows the arena from above")
+	v.view_3d_button.pressed.emit()
+	check(not game.data.view_3d and v.arena_3d==null and not game.view_3d_toggle.button_pressed,"3D view: the third press switches back")
+	game._toggle_view_chase(true)
 	game._toggle_view_3d(kept_3d)
 
 # Tower Defense in 3D: another picture of the same round, and a finger hits what it points at.
@@ -5432,7 +5437,9 @@ func _check_tower_3d(game) -> void:
 	game._open_tower_defense()
 	check(v.tower_3d==null and v.view_3d_button.text=="3D","3D towers: off until the player switches it on")
 	v.view_3d_button.pressed.emit()
-	check(v.tower_3d!=null and game.data.view_3d and game.view_3d_toggle.button_pressed and v.view_3d_button.text=="2D","3D towers: the button, the settings and World Eater share one switch")
+	check(v.tower_3d!=null and game.data.view_3d and game.view_3d_toggle.button_pressed and v.view_3d_button.text in ["ABOVE","OBEN"],"3D towers: the button, the settings and World Eater share one switch")
+	check(v.chase_view and game.data.view_chase,"3D towers: starts low over the board")
+	game._toggle_view_chase(false)
 	# The same steps with and without the picture must end in the same state.
 	var ends: Array = []
 	var wrong := 0
@@ -5483,6 +5490,67 @@ func _check_tower_3d(game) -> void:
 	check(ends[0]==ends[1],"3D towers: six maps end exactly as without it")
 	check(wrong==0,"3D towers: every tower and enemy of the rules has exactly one model")
 	check(missed.is_empty(),"3D towers: the whole board is visible and a finger hits every spot %s" % [missed.slice(0,4)])
+	# Low camera: a drag moves the view, a short tap means the place under the finger, a finger counts once.
+	game._toggle_view_chase(true)
+	v.map_pick = 0
+	v._begin(false)
+	v.set_process(false)
+	v.field.size = Vector2(400,700)
+	var view_size: Vector2 = v.field.size
+	v.tower_3d.size = Vector2i(view_size.max(Vector2(64,64)))
+	v.tower_3d.show_run(v,0.0)
+	var low: Array = []
+	var visible_spots := 0
+	for i in range(v.run.towers.size()):
+		var finger: Vector2 = v.tower_3d.spot(v.run.towers[i].p,22.0,view_size)
+		if not Rect2(Vector2.ZERO,view_size).has_point(finger): continue
+		visible_spots += 1
+		v.selected = -1
+		for down in [true,false]:
+			var mouse := InputEventMouseButton.new()
+			mouse.device = InputEvent.DEVICE_ID_EMULATION
+			mouse.button_index = MOUSE_BUTTON_LEFT
+			mouse.pressed = down
+			mouse.position = finger
+			v._field_input(mouse)
+			var touch := InputEventScreenTouch.new()
+			touch.pressed = down
+			touch.position = finger
+			v._field_input(touch)
+		if v.selected!=i: low.append(i)
+	check(visible_spots>=4 and low.is_empty(),"3D towers: low camera, a tap hits all %d visible spots %s" % [visible_spots,low])
+	v.selected = -1
+	var before_drag: Vector2 = v.tower_3d.stand
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	press.position = view_size*0.5
+	v._field_input(press)
+	for i in range(4):
+		var pull := InputEventScreenDrag.new()
+		pull.relative = Vector2(0,20)
+		pull.position = view_size*0.5+Vector2(0,20*(i+1))
+		v._field_input(pull)
+	var lift := InputEventScreenTouch.new()
+	lift.position = view_size*0.5+Vector2(0,80)
+	v._field_input(lift)
+	check(v.tower_3d.stand.y<before_drag.y-20.0 and v.selected==-1,"3D towers: a drag moves the view and builds nothing")
+	game._toggle_view_3d(false)
+	v.tap_world(Vector2(-900,-900))
+	v.view_scale = 1.0
+	v.view_origin = Vector2.ZERO
+	for down in [true,false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.device = InputEvent.DEVICE_ID_EMULATION
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.pressed = down
+		mouse.position = v.run.towers[2].p
+		v._field_input(mouse)
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = down
+		touch.position = v.run.towers[2].p
+		v._field_input(touch)
+	check(v.selected==2,"tower defense: one tap with a finger selects a spot and keeps it")
+	game._toggle_view_3d(true)
 	var bare: Array = []
 	for type in range(v.Rules.TOWERS.size()):
 		for level in range(1,v.Rules.MAX_LEVEL+1):
@@ -5498,3 +5566,38 @@ func _check_tower_3d(game) -> void:
 	game.data = kept
 	game._toggle_view_3d(bool(kept.view_3d))
 	game._refresh()
+
+# Camera behind the mech: the stick follows the view, nothing behind the camera is drawn in front of it.
+func _check_behind(game) -> void:
+	var v = game.eater_view
+	var kept = v.run
+	game._toggle_view_chase(true)
+	v.run = v.Rules.new()
+	v.run.start(99,0)
+	v.arena_3d.size = Vector2i(400,600)
+	var field := Vector2(400,600)
+	var wrong: Array = []
+	for i in range(8):
+		v.look_angle = wrapf(TAU*i/8.0,-PI,PI)
+		v.arena_3d.focus_set = false
+		v.arena_3d.show_run(v,0.05)
+		var on: Vector2 = v._turned(Vector2.UP,0.0)
+		var front: Vector2 = v.run.pos+on*300.0
+		var back: Vector2 = v.run.pos-on*900.0
+		var own: Vector2 = v.arena_3d.spot(v.run.pos,20.0,field)
+		var far: Vector2 = v.arena_3d.spot(front,0.0,field)
+		if not Rect2(Vector2.ZERO,field).has_point(own) or not v.arena_3d.shows(v.run.pos,10.0): wrong.append([i,"mech"])
+		if absf(far.x-200.0)>12.0 or far.y>=own.y or not v.arena_3d.shows(front,10.0): wrong.append([i,"front",far])
+		if v.arena_3d.shows(back,10.0) or v.arena_3d.spot(back,20.0,field).y<field.y: wrong.append([i,"back"])
+		if v.arena_3d.spot(v.run.pos+on.rotated(PI*0.5)*60.0,20.0,field).x<=own.x: wrong.append([i,"right"])
+		var up: Vector2 = v._minimap_point(v.run.map_size*0.5+on*200.0,Vector2.ZERO)
+		if up.y>=0.0 or absf(up.x)>4.0: wrong.append([i,"map",up])
+	check(wrong.is_empty(),"behind the mech: forward is ahead, right is right, nothing behind you is shown %s" % [wrong.slice(0,3)])
+	v.look_angle = 0.0
+	v._turned(Vector2.RIGHT,0.1)
+	var turned: float = v.look_angle
+	v._turned(Vector2.DOWN,0.1)
+	check(turned>0.1 and is_equal_approx(v.look_angle,turned),"behind the mech: sideways turns the view, walking back does not")
+	game._toggle_view_chase(false)
+	check(v._turned(Vector2.RIGHT,0.1)==Vector2.RIGHT,"from above the stick stays as it was")
+	v.run = kept

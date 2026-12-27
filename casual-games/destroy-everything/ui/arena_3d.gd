@@ -153,6 +153,10 @@ var up := Vector3.UP
 var focus := Vector3.ZERO
 var focus_set := false
 var span := 640.0
+# Behind the mech: the camera stands low, looks to the horizon and turns with the player.
+var chase := false
+var speed_kick := 0.0
+var ahead := Vector2.UP
 var clock := 0.0
 var last_shown := 0
 var station_nodes: Array = []
@@ -341,6 +345,21 @@ func _land(floors: Array, region: int, area: Vector2):
 	var mood: Array = MOOD[region]
 	var haze := Color(mood[0])
 	sky.background_color = haze
+	sky.background_mode = Environment.BG_SKY if chase else Environment.BG_COLOR
+	if chase:
+		haze = haze.lightened(0.10)
+		var dome := ProceduralSkyMaterial.new()
+		dome.sky_top_color = haze.darkened(0.55)
+		dome.sky_horizon_color = haze
+		dome.sky_curve = 0.22
+		dome.ground_horizon_color = haze
+		dome.ground_bottom_color = haze
+		dome.sun_angle_max = 0.0
+		var air := Sky.new()
+		air.sky_material = dome
+		air.radiance_size = Sky.RADIANCE_SIZE_32
+		sky.sky = air
+		sky.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	sky.fog_light_color = haze
 	sky.ambient_light_color = Color(mood[1])
 	sky.ambient_light_energy = 1.05
@@ -359,7 +378,7 @@ func _land(floors: Array, region: int, area: Vector2):
 	floor_look.uv1_scale = Vector3(area.x/picture.get_width(),area.y/picture.get_height(),1)
 	floor_look.roughness = 0.9
 	floor_look.metallic_specular = 0.2
-	floor_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	floor_look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if chase else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ground.material_override = floor_look
 	stage.add_child(ground)
 	var paint := Kit.new()
@@ -456,11 +475,15 @@ func _border(k, region: int, size: Vector2, gaps: Array = []) -> void:
 	line.call(Vector3(-0.3,0,0),Vector3.BACK,size.y)
 	line.call(Vector3(size.x+0.3,0,0),Vector3.BACK,size.y)
 	# Skyline behind the walls; low in front so that it never hides the arena.
-	for i in range(46):
+	for i in range(110 if chase else 46):
 		var spot := i%4
 		var wide := own.randf_range(2.0,4.6)
-		var tall := own.randf_range(2.5,9.0) if spot!=1 else own.randf_range(0.6,1.4)
+		var tall := own.randf_range(2.5,9.0) if spot!=1 or chase else own.randf_range(0.6,1.4)
 		var off := own.randf_range(3.5,11.0)
+		if chase:
+			# Seen from the ground: a whole town around the arena, higher the further away.
+			off = own.randf_range(5.5,30.0)
+			tall *= 0.7+off*0.075
 		var at := Vector3(own.randf_range(-6,size.x+6),0,-off) if spot==0 else Vector3(own.randf_range(-6,size.x+6),0,size.y+off) if spot==1 else Vector3(-off,0,own.randf_range(-4,size.y+4)) if spot==2 else Vector3(size.x+off,0,own.randf_range(-4,size.y+4))
 		var tone := haze.lerp(Color("#3a4252"),own.randf_range(0.2,0.6)).darkened(own.randf_range(0.0,0.3))
 		if region==4:
@@ -472,11 +495,19 @@ func _border(k, region: int, size: Vector2, gaps: Array = []) -> void:
 		k.box(at+Vector3(0,tall*0.5,0),Vector3(wide,tall,wide*0.8),tone,Vector3.ZERO,0.10)
 		if tall>2.0:
 			for row in range(int(tall/1.3)):
-				if own.randf()<0.65: k.box(at+Vector3(own.randf_range(-0.2,0.2)*wide,0.9+row*1.3,wide*0.4),Vector3(wide*own.randf_range(0.25,0.6),0.16,0.06),light if own.randf()<0.6 else Models.AMBER,Vector3.ZERO,0.01)
+				# Lit windows on the side that faces the arena.
+				if chase and spot!=0:
+					var shift := own.randf_range(-0.2,0.2)*wide
+					var broad := wide*own.randf_range(0.25,0.6)
+					if own.randf()<0.65: k.box(at+(Vector3(shift,0.9+row*1.3,-wide*0.4) if spot==1 else Vector3(wide*0.5*(1.0 if spot==2 else -1.0),0.9+row*1.3,shift)),Vector3(broad,0.16,0.06) if spot==1 else Vector3(0.06,0.16,broad),light if own.randf()<0.6 else Models.AMBER,Vector3.ZERO,0.01)
+				elif own.randf()<0.65: k.box(at+Vector3(own.randf_range(-0.2,0.2)*wide,0.9+row*1.3,wide*0.4),Vector3(wide*own.randf_range(0.25,0.6),0.16,0.06),light if own.randf()<0.6 else Models.AMBER,Vector3.ZERO,0.01)
 
 # ---------------------------------------------------------------- flat pictures in the room
 func _quad(origin: Vector3, x: Vector3, y: Vector3, tone: Color, kind: float, a: float, b: float, c: float) -> void:
 	if used>=SPRITES or tone.a<=0.003:
+		return
+	# Smoke and light right in front of the eye would only cover the picture.
+	if chase and kind>=2.0 and origin.distance_squared_to(eye.position)<9.0:
 		return
 	var i := used*20
 	used += 1
@@ -697,7 +728,8 @@ func show_run(view, delta: float) -> void:
 	blast_look = String(view.look_blast).trim_prefix("blast_")
 	blast_tone = view._blast_color()
 	var region := clampi(run.region,0,MOOD.size()-1)
-	var wanted := "%d %d %s %s %d %s" % [run.get_instance_id(),run.region,run.map_size,run.stations.map(func(s): return s.p),run.vent_centers.size(),str(calm)]
+	chase = view.chase_view
+	var wanted := "%s %d %d %s %s %d %s" % [chase,run.get_instance_id(),run.region,run.map_size,run.stations.map(func(s): return s.p),run.vent_centers.size(),str(calm)]
 	if wanted!=key:
 		key = wanted
 		_build(view.REGION_FLOORS)
@@ -719,7 +751,59 @@ func show_run(view, delta: float) -> void:
 	quads.buffer = sheet
 	quads.visible_instance_count = used
 
+# Low behind the machine. The way it looks (view.look_angle) also turns the stick, see world_eater_view.gd.
+func _camera_behind(view, delta: float) -> void:
+	var r: float = run.radius*U
+	eye.keep_aspect = Camera3D.KEEP_HEIGHT
+	speed_kick = lerpf(speed_kick,0.0 if calm else 1.0 if run.dash_time>0 else 0.35 if run.overdrive_left>0.0 else 0.0,1.0-exp(-delta*(14.0 if run.dash_time>0 else 5.0)))
+	eye.fov = (66.0 if size.x<=size.y else 52.0)+12.0*speed_kick
+	eye.near = 0.8
+	ahead = Vector2.UP.rotated(view.look_angle)
+	var target := at3(run.pos)
+	focus = focus.lerp(target,1.0-exp(-delta*16.0)) if focus_set and delta>0.0 else target
+	focus_set = true
+	var back := 2.8+r*6.2
+	var tall := 1.9+r*4.4
+	# Never far behind the wall: there the camera comes closer and rises.
+	var edge: Vector2 = run.map_size*U
+	var place := Vector2(focus.x,focus.z)-ahead*back
+	var held := place.clamp(Vector2(-2.2,-2.2),edge+Vector2(2.2,2.2))
+	tall += place.distance_to(held)*0.55
+	eye.position = Vector3(held.x,tall,held.y)
+	var goal := focus+Vector3(ahead.x,0,ahead.y)*(3.2+r*3.0)+Vector3(0,r*1.5+0.4,0)
+	eye.look_at(goal)
+	if not calm:
+		var beat: float = float(player.get("step",0.0)) if not player.is_empty() else 0.0
+		eye.position += Vector3(0,absf(sin(beat))*r*0.10*float(player.get("much",0.0)),0) if not player.is_empty() else Vector3.ZERO
+		if view.shake>0.0:
+			eye.position += (eye.global_basis.x*sin(run.elapsed*79.0)+eye.global_basis.y*cos(run.elapsed*61.0))*view.shake*U*0.35
+	side = eye.global_basis.x
+	up = eye.global_basis.y
+	sun.directional_shadow_max_distance = back+20.0
+	sky.fog_depth_begin = 16.0
+	sky.fog_depth_end = 62.0
+
+# Can this place be seen? Only asked for the camera behind the mech, where half the arena is out of the picture.
+func shows(at: Vector2, extent: float) -> bool:
+	var way := at3(at,extent*0.6)-eye.position
+	var depth := way.dot(-eye.global_basis.z)
+	var r := (extent+30.0)*U
+	if depth<-r or depth>62.0: return false
+	var tall := tan(deg_to_rad(eye.fov*0.5))*maxf(depth,0.0)
+	return absf(way.dot(side))<tall*float(size.x)/maxf(1.0,float(size.y))+r*1.6 and absf(way.dot(up))<tall+r*2.0
+
+# How large a length of the rules looks at a place, in units of the field.
+func measure(at: Vector2, length: float, field: Vector2) -> float:
+	var depth := (at3(at,20.0)-eye.position).dot(-eye.global_basis.z)
+	return length*U/maxf(0.5,depth)*field.y*0.5/tan(deg_to_rad(eye.fov*0.5))
+
 func _camera(view, delta: float) -> void:
+	if chase:
+		_camera_behind(view,delta)
+		return
+	eye.fov = LENS
+	eye.near = 0.5
+	eye.rotation_degrees = Vector3(-PITCH,0,0)
 	var box: Vector2 = Vector2(size).max(Vector2.ONE)
 	eye.keep_aspect = Camera3D.KEEP_WIDTH if box.x<=box.y else Camera3D.KEEP_HEIGHT
 	span = view.field.size[view.field.size.min_axis_index()]/maxf(0.1,view.zoom)*0.86
@@ -745,7 +829,11 @@ func _camera(view, delta: float) -> void:
 
 # Where a point of the rules is in the picture (in the units of the field).
 func spot(at: Vector2, height: float, field: Vector2) -> Vector2:
-	return eye.unproject_position(at3(at,height))/Vector2(size)*field
+	var place := at3(at,height)
+	if chase and eye.is_position_behind(place):
+		# Behind the camera: below the picture, on the side where it is.
+		return Vector2(field.x*0.5+signf((place-eye.position).dot(side))*field.x*0.8,field.y*1.5)
+	return eye.unproject_position(place)/Vector2(size)*field
 
 # The part of the ground that can be seen.
 func seen() -> Rect2:
@@ -1233,10 +1321,17 @@ func _actor(view, entry: Dictionary, delta: float) -> void:
 	elif kind==3:
 		# You must never vanish behind a house: it becomes see-through.
 		var off: Vector2 = at-run.pos
-		if off.y>0.0 and off.y<r*2.6+run.radius and absf(off.x)<r*1.1+run.radius: fade = 0.62
+		if chase: fade = 0.0
+		elif off.y>0.0 and off.y<r*2.6+run.radius and absf(off.x)<r*1.1+run.radius: fade = 0.62
 		var share := float(a.hp)/float(a.max_hp)
 		tone = Color.WHITE.lerp(Color(0.55,0.5,0.5),clampf((0.65-share)*1.5,0.0,1.0))
 		if share<0.35 and dice.randf()<0.10: _bit(4,at3(at,r*1.8),Vector3(0,1.4,0),1.1,r*U*0.4,Color(0.08,0.08,0.10,0.5),0.7)
+	if chase and kind!=5 and r>22.0:
+		# Whatever stands between the camera and the mech lets you look through.
+		var from := Vector2(eye.position.x,eye.position.z)/U
+		var line: Vector2 = run.pos-from
+		var way := clampf((at-from).dot(line)/maxf(1.0,line.length_squared()),0.0,1.0)
+		if way<0.97 and at.distance_to(from+line*way)<r*1.05+run.radius*0.5 and at.distance_to(run.pos)>run.radius: fade = 0.72
 	entry.fade = move_toward(entry.fade,fade,maxf(delta*3.5,0.0))
 	_tint(entry.made,tone,entry.hit*0.55 if not calm else 0.0,power,entry.fade)
 

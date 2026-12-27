@@ -315,6 +315,13 @@ func _ready() -> void:
 	view_3d_toggle.button_pressed = data.view_3d
 	view_3d_toggle.toggled.connect(_toggle_view_3d)
 	options.add_child(view_3d_toggle)
+	view_chase_toggle = CheckButton.new()
+	view_chase_toggle.custom_minimum_size.y = 68
+	view_chase_toggle.add_theme_font_size_override("font_size",22)
+	view_chase_toggle.text = "3D: camera inside the game"
+	view_chase_toggle.button_pressed = data.view_chase
+	view_chase_toggle.toggled.connect(_toggle_view_chase)
+	options.add_child(view_chase_toggle)
 	var sound := CheckButton.new()
 	sound.custom_minimum_size.y = 68
 	sound.add_theme_font_size_override("font_size",22)
@@ -1214,7 +1221,7 @@ func checked_save(raw: Dictionary) -> Dictionary:
 	return loaded
 
 # How the game looks and sounds belongs to the device, not to the progress.
-const DEVICE_SETTINGS := ["language","ui_size","effects","view_3d","sound","music","music_volume","sound_volume","vibration"]
+const DEVICE_SETTINGS := ["language","ui_size","effects","view_3d","view_chase","sound","music","music_volume","sound_volume","vibration"]
 var transfer_dialog: AcceptDialog
 var transfer_scroll: ScrollContainer
 var transfer_page: SaveTransfer

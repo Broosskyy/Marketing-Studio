@@ -178,6 +178,7 @@ var camera := Vector2.ZERO
 # The same run drawn in 3D (ui/arena_3d.gd). Only the picture changes, never the rules.
 const Arena3D = preload("res://ui/arena_3d.gd")
 signal view_3d_changed(on: bool)
+signal view_chase_changed(on: bool)
 var view_3d := false
 var arena_3d: Arena3D
 var arena_3d_delta := 0.0
@@ -1535,8 +1536,43 @@ func _start() -> void:
 	dash_button.show()
 	overdrive_button.show()
 	feedback.text = say("Stand on a pad to build a turret. Kills give parts.","Stell dich auf ein Feld, um ein Geschütz zu bauen. Besiegte Gegner geben Teile.") if run.defense else say("Hold a station for 2s without enemies nearby.","Station 2s halten, ohne Gegner in der Nähe.")
+	if behind_mech():
+		look_angle = 0.0
+		feedback.text = say("Push sideways to turn. A second finger looks around.","Seitlich drücken dreht die Sicht. Zweiter Finger: umsehen.")
 	set_process(true)
 	_refresh()
+
+# Behind the mech "forward" is where you look, so the stick turns with the view. Pushing it sideways
+# also turns the view, pulling it back walks towards the camera. The rules only ever get a direction.
+const TURN_SPEED := 2.1
+const LOOK_SPEED := 0.0075
+var chase_view := false
+var look_angle := 0.0
+var look_pointer := -2
+
+func behind_mech() -> bool:
+	return chase_view and arena_3d!=null
+
+func _turned(direction: Vector2, delta: float) -> Vector2:
+	if not behind_mech():
+		return direction
+	if look_pointer==-2:
+		look_angle = wrapf(look_angle+direction.x*absf(direction.x)*TURN_SPEED*delta,-PI,PI)
+	return direction.rotated(look_angle)
+
+func _look_input(event: InputEvent) -> bool:
+	if not behind_mech():
+		return false
+	if event is InputEventScreenTouch and event.index!=pointer and (pointer!=-2 or event.index==look_pointer):
+		look_pointer = event.index if event.pressed else -2
+		return true
+	if event is InputEventScreenDrag and event.index==look_pointer:
+		look_angle = wrapf(look_angle+event.relative.x*LOOK_SPEED,-PI,PI)
+		return true
+	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+		look_angle = wrapf(look_angle+event.relative.x*LOOK_SPEED,-PI,PI)
+		return true
+	return false
 
 func _reset_input() -> void:
 	pointer = -2
@@ -1546,6 +1582,8 @@ func _input(event: InputEvent) -> void:
 	# A release can occur outside the arena (e.g. on an ability button).
 	if not visible:
 		return
+	if event is InputEventScreenTouch and not event.pressed and look_pointer==event.index:
+		look_pointer = -2
 	if event is InputEventScreenTouch and not event.pressed and pointer==event.index:
 		_reset_input()
 	elif event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and pointer==-1:
@@ -1553,6 +1591,9 @@ func _input(event: InputEvent) -> void:
 
 func _field_input(event: InputEvent) -> void:
 	if not run.running or run.choosing:
+		return
+	if _look_input(event):
+		field.accept_event()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and pointer == -2:
@@ -1607,7 +1648,7 @@ func _process(delta: float) -> void:
 	if outro_left>0.0:
 		delta *= 0.3
 	var hazard_was_hot := _hazard_hot()
-	run.tick(sim_delta,direction)
+	run.tick(sim_delta,_turned(direction,sim_delta))
 	_update_scene_fx(delta)
 	if _hazard_hot() and not hazard_was_hot and _hazard_near():
 		# Grids / vents switching on near the player get their own warning sound.
@@ -1889,6 +1930,8 @@ func _buzz(ms: int) -> void:
 
 func _in_view(at: Vector2, extent: float = 0.0) -> bool:
 	# Presentation-only culling. Never modify simulation events or actors.
+	if behind_mech() and visible_world.size!=Vector2.ZERO:
+		return arena_3d.shows(at,extent)
 	return visible_world.grow(maxf(0.0,extent)).has_point(at) or visible_world.size==Vector2.ZERO
 
 func _visual_in_view(event: Dictionary) -> bool:
@@ -3337,7 +3380,23 @@ func _build_view_3d_button() -> void:
 	view_3d_button.custom_minimum_size = Vector2(76,52)
 	field.add_child(view_3d_button)
 	view_3d_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT,Control.PRESET_MODE_MINSIZE,8)
-	view_3d_button.pressed.connect(func() -> void: view_3d_changed.emit(not view_3d))
+	view_3d_button.pressed.connect(_next_view)
+
+# Flat, behind the mech, from above, flat again.
+func _next_view() -> void:
+	if not view_3d:
+		view_chase_changed.emit(true)
+		view_3d_changed.emit(true)
+	elif chase_view:
+		view_chase_changed.emit(false)
+	else:
+		view_3d_changed.emit(false)
+
+func set_view_chase(on: bool) -> void:
+	chase_view = on
+	look_angle = 0.0
+	if field!=null:
+		field.queue_redraw()
 
 func set_view_3d(on: bool) -> void:
 	view_3d = on
@@ -3374,6 +3433,8 @@ func _draw_field_3d() -> void:
 		if kind in [1,2,3,4,6] or float(a.hp)<float(a.max_hp):
 			var top := arena_3d.spot(a.p,r*(2.9 if kind in [1,2] else 2.5),field.size)
 			var wide := clampf(r*zoom,14.0,70.0)
+			if behind_mech():
+				wide = clampf(arena_3d.measure(a.p,r,field.size),5.0,70.0)
 			field.draw_rect(Rect2(top+Vector2(-wide-1,-1),Vector2(wide*2+2,6)),Color(0.06,0.05,0.09,0.85))
 			field.draw_rect(Rect2(top+Vector2(-wide,0),Vector2(wide*2*clampf(float(a.hp)/float(a.max_hp),0,1),4)),Color("#f18b76") if kind>0 else Color("#81dfb4"))
 		if bool(a.get("elite",false)):
@@ -3396,6 +3457,8 @@ func _draw_field_3d() -> void:
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func _caption_3d(at: Vector2, height: float, text: String, color: Color) -> void:
+	if behind_mech() and at.distance_to(run.pos)>760.0:
+		return
 	field.draw_set_transform(arena_3d.spot(at,height,field.size)-at*zoom,0,Vector2.ONE*zoom)
 	_world_caption(at,text,color)
 	field.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
@@ -3410,8 +3473,8 @@ func _draw_field() -> void:
 	if run.radius>60.0:
 		zoom *= clampf(sqrt(60.0/run.radius),0.45,1.0)
 	view_3d_button.visible = start_button.visible and not run.running and not paused_run and not result_card.visible
-	view_3d_button.text = "2D" if view_3d else "3D"
-	view_3d_button.tooltip_text = say("Flat picture","Flache Ansicht") if view_3d else say("Arena in 3D","Arena in 3D")
+	view_3d_button.text = "3D" if not view_3d else say("ABOVE","OBEN") if chase_view else "2D"
+	view_3d_button.tooltip_text = say("In the arena, behind your mech","In der Arena, hinter deinem Mech") if not view_3d else say("3D from above","3D von oben") if chase_view else say("Flat picture","Flache Ansicht")
 	if arena_3d!=null:
 		_draw_field_3d()
 		_draw_overlay()
@@ -3907,6 +3970,7 @@ func _draw_overlay() -> void:
 		for strip in [Rect2(0,0,field.size.x,14),Rect2(0,field.size.y-14,field.size.x,14),Rect2(0,0,14,field.size.y),Rect2(field.size.x-14,0,14,field.size.y)]:
 			field.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
 	_draw_objective_arrow()
+	_draw_behind()
 	_draw_top_left()
 	_draw_notice()
 	# Round minimap uses a shared coordinate transform, keeping all markers inside its frame.
@@ -3924,7 +3988,10 @@ func _draw_overlay() -> void:
 		if not bool(station.used):
 			var marker := _minimap_point(station.p,map_center)
 			field.draw_rect(Rect2(marker-Vector2(2.5,2.5),Vector2(5,5)),_station_color())
-	field.draw_circle(_minimap_point(run.pos,map_center),3.5,Color("#93ffe3"))
+	var own := _minimap_point(run.pos,map_center)
+	field.draw_circle(own,3.5,Color("#93ffe3"))
+	if behind_mech():
+		field.draw_colored_polygon(PackedVector2Array([own,own+Vector2(-9,-20),own+Vector2(9,-20)]),Color(0.58,1.0,0.89,0.35))
 	_sprite(minimap_art,map_center,124.0)
 	if run.running and run.combo>=3 and combo_art!=null:
 		# Pops on every kill (combo_time was just reset to 2.8) and grows with the combo.
@@ -4003,7 +4070,29 @@ func _draw_damage_number(at: Vector2, amount: float, life: float, critical: bool
 	field.draw_string(font,label_at,label,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(color,fade))
 
 func _minimap_point(world_point: Vector2, center: Vector2) -> Vector2:
-	return center+(world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0
+	# Behind the mech the map turns too: up is always where you look.
+	return center+((world_point/run.map_size-Vector2(0.5,0.5)).clamp(Vector2(-0.5,-0.5),Vector2(0.5,0.5))*64.0).rotated(-look_angle if behind_mech() else 0.0)
+
+# Behind the mech you do not see everything: enemies close by but out of the picture show at the edge.
+func _draw_behind() -> void:
+	if not behind_mech() or not run.running:
+		return
+	var shown := 0
+	var middle := field.size*0.5
+	for a in run.actors:
+		if int(a.kind) not in [1,2] or float(a.hp)<=0.0 or shown>=8:
+			continue
+		var way: Vector2 = a.p-run.pos
+		var reach := way.length()
+		if reach>520.0 or _in_view(a.p,0.0):
+			continue
+		shown += 1
+		var direction := way.rotated(-look_angle).normalized()
+		var at := middle+direction*minf((middle.x-20.0)/maxf(0.05,absf(direction.x)),(middle.y-20.0)/maxf(0.05,absf(direction.y)))
+		var side := direction.orthogonal()
+		var near := 1.0-reach/520.0
+		var big := (9.0+9.0*near)*(1.5 if int(a.kind)==2 else 1.0)
+		field.draw_colored_polygon(PackedVector2Array([at+direction*big*0.7,at-direction*big*0.5+side*big,at-direction*big*0.5-side*big]),Color(1.0,0.32,0.24,0.45+0.5*near))
 
 func _draw_objective_arrow() -> void:
 	var target := Vector2.ZERO

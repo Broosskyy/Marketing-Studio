@@ -5,6 +5,7 @@ extends Control
 signal closed
 signal round_ended
 signal view_3d_changed(on: bool)
+signal view_chase_changed(on: bool)
 
 const SafeArea = preload("res://core/safe_area.gd")
 const Rules = preload("res://core/tower_defense.gd")
@@ -73,6 +74,9 @@ var view_3d := false
 var tower_3d: Tower3D
 var tower_3d_delta := 0.0
 var view_3d_button: Button
+var chase_view := false
+var press_at := Vector2.INF
+var dragged := false
 var round_new := false
 var fx_lite := false
 var frame_average := 0.016
@@ -275,7 +279,7 @@ func _build_start_panel() -> void:
 	switches.add_child(endless_toggle)
 	view_3d_button = _button("3D",Color("#34506e"))
 	view_3d_button.custom_minimum_size = Vector2(76,48)
-	view_3d_button.pressed.connect(func() -> void: view_3d_changed.emit(not view_3d))
+	view_3d_button.pressed.connect(_next_view)
 	switches.add_child(view_3d_button)
 	start_button = _button("START",Color("#3fd174"))
 	start_button.custom_minimum_size.y = 64
@@ -653,12 +657,37 @@ func _sell() -> void:
 		selected = -1
 
 func _field_input(event: InputEvent) -> void:
+	# A finger arrives twice: as a touch and as an imitated mouse. Counting both would select a spot and
+	# let go of it at once.
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION:
+		return
 	var pressed := false
 	var at := Vector2.ZERO
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		pressed = true
 		at = event.position
 	elif event is InputEventScreenTouch and event.pressed:
+		pressed = true
+		at = event.position
+	if chase_view and tower_3d!=null:
+		# Low camera: a drag moves over the board, a short tap still means the place under the finger.
+		if pressed:
+			press_at = at
+			dragged = false
+			return
+		if (event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT) or event is InputEventScreenDrag:
+			if press_at!=Vector2.INF and event.position.distance_to(press_at)>16.0:
+				dragged = true
+			if dragged:
+				var fine: Vector2 = tower_3d.ground(event.position-event.relative,field.size)-tower_3d.ground(event.position,field.size)
+				tower_3d.push(fine.limit_length(160.0))
+			return
+		var let_go: bool = (event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and not event.pressed)
+		if not let_go or press_at==Vector2.INF:
+			return
+		press_at = Vector2.INF
+		if dragged:
+			return
 		pressed = true
 		at = event.position
 	if not pressed or not run.running:
@@ -701,6 +730,8 @@ func tap_world(world: Vector2) -> void:
 
 # What a tap on the board can do right now: build while a spot is free, afterwards improve.
 func _idle_hint() -> String:
+	if chase_view and tower_3d!=null and run.wave==0:
+		return say("Drag to move over the board. Tap (+) to build.","Ziehen: Sicht verschieben. Tippen auf (+): bauen.")
 	for tower in run.towers:
 		if int(tower.type)<0:
 			return say("Tap a build spot (+) to place a tower.","Tippe auf einen Bauplatz (+), um einen Turm zu bauen.")
@@ -929,6 +960,25 @@ func _rotated_box(center: Vector2, angle: float, length: float, width: float, co
 	var tip := center+forward*length
 	field.draw_colored_polygon(PackedVector2Array([tail+side,tip+side,tip-side,tail-side]),color)
 
+func _next_view() -> void:
+	if not view_3d:
+		view_chase_changed.emit(true)
+		view_3d_changed.emit(true)
+	elif chase_view:
+		view_chase_changed.emit(false)
+	else:
+		view_3d_changed.emit(false)
+
+func set_view_chase(on: bool) -> void:
+	chase_view = on
+	_name_view()
+
+func _name_view() -> void:
+	if view_3d_button==null:
+		return
+	view_3d_button.text = "3D" if not view_3d else say("ABOVE","OBEN") if chase_view else "2D"
+	view_3d_button.tooltip_text = say("On the board in 3D","In 3D mitten auf dem Spielfeld") if not view_3d else say("3D from above","3D von oben") if chase_view else say("Flat picture","Flache Ansicht")
+
 func set_view_3d(on: bool) -> void:
 	view_3d = on
 	if on and tower_3d==null:
@@ -938,9 +988,7 @@ func set_view_3d(on: bool) -> void:
 	elif not on and tower_3d!=null:
 		tower_3d.queue_free()
 		tower_3d = null
-	if view_3d_button!=null:
-		view_3d_button.text = "2D" if on else "3D"
-		view_3d_button.tooltip_text = say("Flat picture","Flache Ansicht") if on else say("Board in 3D","Spielfeld in 3D")
+	_name_view()
 	if field!=null:
 		field.queue_redraw()
 

@@ -25,6 +25,7 @@ func _build_eater() -> void:
 	eater_view.double_requested.connect(_grant_eater_double)
 	eater_view.tips_changed.connect(_store_tips)
 	eater_view.view_3d_changed.connect(_toggle_view_3d)
+	eater_view.view_chase_changed.connect(_toggle_view_chase)
 	eater_view.classic_td_requested.connect(_open_tower_defense_from_eater)
 	eater_view.hide()
 
@@ -218,6 +219,7 @@ func _open_eater() -> void:
 	eater_view.set_career(data.eater_career)
 	eater_view.workshop_levels = data.eater_workshop.duplicate()
 	_apply_looks()
+	eater_view.set_view_chase(bool(data.get("view_chase",true)))
 	eater_view.set_view_3d(bool(data.get("view_3d",false)))
 	eater_view.enter(int(data.eater_best),int(data.eater_wins),not data.effects,String(data.language))
 
@@ -674,6 +676,7 @@ func _build_tower_defense() -> void:
 	td_view.closed.connect(_close_tower_defense)
 	td_view.round_ended.connect(_settle_tower_defense)
 	td_view.view_3d_changed.connect(_toggle_view_3d)
+	td_view.view_chase_changed.connect(_toggle_view_chase)
 	td_view.hide()
 
 
@@ -688,6 +691,7 @@ func _open_tower_defense() -> void:
 	menu_layer.hide()
 	td_view.sound_on = sound_enabled
 	td_view.haptics = bool(data.get("vibration",true))
+	td_view.set_view_chase(bool(data.get("view_chase",true)))
 	td_view.set_view_3d(bool(data.get("view_3d",false)))
 	td_view.enter(data.get("tower_defense",{}),not data.effects,str(data.get("language","en"))=="de")
 
