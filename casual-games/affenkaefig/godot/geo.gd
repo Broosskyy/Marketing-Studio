@@ -98,7 +98,7 @@ static func load_roads() -> void:
 		if ok: fahr.add_point(q, P[q]); var g := Vector2i((P[q] / 64).floor()); gitter.get_or_add(g, PackedInt32Array()); gitter[g].append(q)
 	for q in P.size(): if comp[q] == bc: var e := E[q]; for k in range(0, e.size(), 3): if e[k] > q: weg.connect_points(q, e[k])
 
-static var tief: Keller = null # gesetzt, solange man im Lavakeller ist
+static var tief: Node3D = null # gesetzt, solange man im Lavakeller oder in einem Laden ist
 static func hq(i: int, j: int) -> float:
 	var k := (j * GW + i) * 2; var v := hb[k] << 8 | hb[k + 1]; return (v - 65536 if v > 32767 else v) * 0.1
 static func ground(x: float, z: float) -> float:
@@ -146,7 +146,7 @@ static func push(x: float, z: float, r: float, y := 0.0) -> Vector3:
 		n = Vector2(x - bx, z - bz) / (d if d > 0 else 1.0) * (-1.0 if ins else 1.0); x = bx + n.x * (r + 0.01); z = bz + n.y * (r + 0.01); hit = maxf(hit, r + d if ins else r - d)
 	return Vector3(x, z, hit)
 static func solid(x: float, z: float, y: float) -> bool:
-	if tief: return y > Keller.HOCH - 1.6 or tief.fest(x, z)
+	if tief: return y > tief.decke() - 1.6 or tief.fest(x, z, y)
 	var L: PackedInt32Array = cells.get(Vector2i(floori(x / CS), floori(z / CS)), PackedInt32Array())
 	for id in L:
 		var q := id * 4

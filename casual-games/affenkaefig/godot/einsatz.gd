@@ -8,6 +8,7 @@ const ORTE := {
 	"halle": {n = "Kartrennen Hangar 9", ort = Vector2(-9.4, 414.6), text = "Drei Runden in der Halle gegen vier Karts. Die ersten drei zählen", lohn = 160},
 	"platz": {n = "Kartrennen draußen", ort = Vector2(100.7, 175.4), text = "Zwei schnelle Runden auf dem Vorfeld gegen vier Karts", lohn = 160},
 	"drift": {n = "Drift-Prüfung", ort = Vector2(65.7, 214.2), text = "Nasse Fläche der TEA: 2500 Driftpunkte in 60 Sekunden", lohn = 180},
+	"einkauf": {n = "Festival-Einkauf", ort = Vector2(-1190.5, -346.7), text = "Vorräte fürs Camp: in den Märkten einkaufen und mit dem Van hinfahren", lohn = 140},
 	"fahrt": {n = "Drop-Fahrt", ort = Vector2(-1420, -655), text = "Bring den DJ vom Bahnhof zum Festival, bevor der Drop kommt", lohn = 120}}
 var s: Node; var an := ""; var phase := 0; var zeit := 0.0; var text := ""; var nahe := ""; var saeulen := {}; var P0 := Vector2.ZERO; var fort := 0.0; var welle := 0; var kreis := {c = Vector2.ZERO, r = 0.0, zr = 0.0}; var sturm: MeshInstance3D; var box: Node3D; var wagen: Auto; var uebrig := 0; var platz := 0; var stat := 0.0; var merk := {}
 func _init(spiel: Node) -> void:
@@ -33,6 +34,8 @@ func starte(id: String) -> void:
 			s.himmel.uhr = 545; s.kampf.stoff = maxi(s.kampf.stoff, 300); s.kampf.hat.pumpe = true; s.hin(112, 66, PI / 2); s.kampf.nimm("bauen"); zeit = 40; s.ui.gross_text("BLOCKNACHT", "40 Sekunden zum Bauen")
 		"kaefig": s.kaefig.los()
 		"halle", "platz", "drift": s.rennen.los(id)
+		"einkauf":
+			s.bananen += 25; merk = s.laden.gekauft.duplicate(); zeit = 360; var q := Geo.near(-1180, -345, true); wagen = s.neu("van", Geo.P[q].x, Geo.P[q].y, Geo.dir_of(q)); s.ui.gross_text("EINKAUFSZETTEL", "Carla gibt dir 25 Bananen. Los, in die Läden!")
 		"fahrt":
 			s.hin(-1420, -650, 0); wagen = s.neu("sport", Geo.P[Geo.near(-1420, -640, true)].x, Geo.P[Geo.near(-1420, -640, true)].y, Geo.dir_of(Geo.near(-1420, -640, true))); wagen.set_meta("hp", 260.0); s._einsteigen(wagen); s.setz_ziel(Vector2(0, 76)); zeit = 150; s.ui.gross_text("DROP-FAHRT", "2:30 Minuten bis zum Festival")
 func _wache(p: Vector2, hp := 70.0) -> Dictionary: var q: Vector3 = s.stosse(p.x, p.y, 1.0); var g: Dictionary = s.kampf.neuer(q.x, q.y, "taktik", hp); g.heim = p; g.um = p; return g
@@ -66,12 +69,24 @@ func tick(dt: float) -> void:
 		"royale": _royale(P, dt)
 		"block": _block(P, dt)
 		"halle", "platz", "drift": s.rennen._rennen(dt)
+		"einkauf": _einkauf(P, dt)
 		"fahrt":
 			zeit -= dt; text = "DJ zum Festival  ·  %s" % mmss(zeit)
 			if zeit < 135 and s.alarm < 0.9: s.alarm = 1.4 if zeit > 60 else 2.4
 			if P.length() < 85 or P.distance_to(Vector2(0, 76)) < 16: ende(true)
 			elif zeit <= 0: ende(false, "Der Drop kam ohne DJ")
-	if an != "" and an != "royale" and an != "fahrt" and an != "kaefig" and P.distance_to(P0) > 330: ende(false, "Du hast den Einsatz verlassen")
+	if an != "" and an != "royale" and an != "fahrt" and not an in ["kaefig", "einkauf"] and P.distance_to(P0) > 330: ende(false, "Du hast den Einsatz verlassen")
+const ZETTEL := ["mate", "wurst", "obst", "holz", "feuer"]
+func _einkauf(P: Vector2, dt: float) -> void:
+	zeit -= dt; var fehlt := []
+	for w: String in ZETTEL: if s.laden.gekauft.get(w, 0) <= merk.get(w, 0): fehlt.append(Laden.WARE[w].n)
+	if phase == 0:
+		text = "Noch: %s  ·  %s" % [", ".join(fehlt), mmss(zeit)]
+		if fehlt.is_empty(): phase = 1; s.ui.gross_text("ALLES DABEI", "Ab zum Campingplatz"); s.setz_ziel(Vector2(140, 60))
+	else:
+		text = "Bring alles zum Campingplatz  ·  %s" % mmss(zeit)
+		if P.distance_to(Vector2(140, 60)) < 16 and Geo.tief == null: ende(true)
+	if an and zeit <= 0: ende(false, "Das Camp ist verhungert")
 func _bombe(P: Vector2, dt: float) -> void:
 	var d := P.distance_to(Vector2(box.position.x, box.position.z)); var n: int = s.kampf.gegner.size()
 	match phase:

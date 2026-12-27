@@ -1,5 +1,43 @@
 # Affenkäfig – das Spiel
 
+Es gibt zwei Fassungen: das **Hauptspiel in Godot 4.8** (Ordner `godot/`) und die ältere three.js-Fassung (Ordner `src/`, weiter unten).
+
+## Hauptspiel (Godot 4.8, Browser und App)
+
+Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnhof, Flugplatz, Festival, Camping, Maria Laach und Laacher See.
+
+| Bereich | Datei |
+| --- | --- |
+| Festival: sieben Bühnen, Publikum, Feuerwerk | `festival.gd`, `orte.gd` |
+| Jahrgänge 2024 bis 2027, Werbung, Bauzaun, Luftschiff, Drohnenshow | `marken.gd` |
+| Kart in der Halle und draußen, Driftplatz | `rennen.gd` |
+| Begehbare Märkte: nehmen, zahlen, klauen, Pfand | `laden.gd` |
+| Story und Lavakeller mit Endgegner | `aufgabe.gd`, `keller.gd` |
+| Aufträge: Royale, Bombe, Käfigkampf, Rennen, Einkauf | `einsatz.gd`, `kaefig.gd` |
+| Waffen, Kraftflug, Bauen, Autos, Flugzeuge | `kampf.gd`, `bauen.gd`, `auto.gd` |
+| Bahnhof mit Zug, Hangars, Stadt | `bahn.gd`, `hallen.gd`, `stadt.gd` |
+
+**Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, M Karte.
+**Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
+
+```
+GODOT=/pfad/zu/godot tools/godot.sh      # baut die Browserfassung
+cd godot
+godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2, test3, test4, test5
+node ../tests/godot-touch.cjs bilder/    # Touch-Bedienung im echten Browser
+```
+
+Figuren entstehen mit `tools/form/*.py` (Blender als Python-Modul), Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
+
+**Frei erfunden oder geschätzt:** Lage der Kartbahn draußen und des Driftplatzes, Aufbau der Bühnen, das Innere der Hallen und Märkte.
+Die Märkte stehen auf echten Grundrissen, tragen aber eigene Namen. Die Schriftzüge von Affenkäfig, RheinAudio, EVT Media und TEA Mendig
+sind eigene Entwürfe und keine offiziellen Logos.
+
+**Quellen:** Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet) · Karte © OpenStreetMap-Mitwirkende, ODbL ·
+Oberflächen und Himmel zum Teil Poly Haven, CC0 · Godot Engine, MIT. Die Nennung im Menü muss bleiben.
+
+## Ältere Fassung (three.js)
+
 3D-Browserspiel (Three.js, Vite) für Handy und PC. Hauptspiel ist die offene Welt Mendig, dazu das Festivalgelände mit Minispielen:
 
 - **Mendig** (`src/world.js`, `src/map.js`, `src/cars.js`): ganze Stadt samt Flugplatz und Maria Laach im Maßstab 1:1 aus OpenStreetMap, zu Fuß, mit Auto, Trecker oder Doppeldecker, Verkehr, Fußgänger, Security, Navi, Tag und Nacht

@@ -16,7 +16,10 @@ func _init(spiel: Node) -> void:
 	o0 = EIN - Vector2(12, 12); rausch.frequency = 0.16; rausch.fractal_octaves = 3; rausch.seed = 7; add_child(eingang); _eingang(); innen.visible = false; add_child(innen)
 static func _w(z: Vector2i, o: Vector2) -> Vector2: return o + Vector2(z.x + 0.5, z.y + 0.5) * Z
 func wand(x: int, z: int) -> bool: return z < 0 or z >= feld.size() or x < 0 or x >= feld[z].length() or feld[z][x] == "#"
-func fest(px: float, pz: float) -> bool: return wand(floori((px - o0.x) / Z), floori((pz - o0.y) / Z))
+func decke() -> float: return HOCH
+func titel() -> String: return "Lavakeller"
+func vor_tuer() -> Vector2: return EIN + Vector2(4, 6)
+func fest(px: float, pz: float, _y := 0.0) -> bool: return wand(floori((px - o0.x) / Z), floori((pz - o0.y) / Z))
 func schiebe(px: float, pz: float, r: float) -> Vector3: # Kreis aus den Felswaenden
 	r += 0.45; var x := (px - o0.x) / Z; var z := (pz - o0.y) / Z; var i := floori(x); var j := floori(z); var hit := 0.0; var q := r / Z
 	for e: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -85,9 +88,7 @@ func _bauen() -> void:
 		for k in 4: q.kiste(Vector3(2.4, 1.6, 1.8), Vector3(thron.x + x * 9, T + 0.8 + k * 1.62, thron.y + 21), "101013", 0.8); q.kiste(Vector3(1.3, 1.3, 0.05), Vector3(thron.x + x * 9, T + 0.8 + k * 1.62, thron.y + 20.08), "ff2a10", 0.4, -2.4)
 	innen.add_child(q.bau(0)); var hl := OmniLight3D.new(); hl.position = Vector3(thron.x, T + 5, thron.y); hl.light_color = Color(1, 0.25, 0.1); hl.light_energy = 4; hl.omni_range = 26; innen.add_child(hl); lampen.append(hl)
 func hinab() -> void:
-	_bauen(); s.kampf.raeume(); Geo.tief = self; s.stadt.visible = false; s.fest.visible = false; s.bahn.visible = false; s.orte.visible = false; s.saeule.visible = false; innen.visible = true; eingang.visible = false; s.himmel.innen = true; s.bau.leeren(); s.hin(start.x, start.y, PI / 2); s.me.a = PI / 2; gewonnen = false; titan = {}
-	for n in ["autos", "verkehr", "polizei"]: for c: Auto in s.get(n): c.visible = false
-	for p: Dictionary in s.leute: p.o.visible = false
+	_bauen(); s.kampf.raeume(); Geo.tief = self; s.unter(true); innen.visible = true; eingang.visible = false; s.himmel.innen = true; s.bau.leeren(); s.hin(start.x, start.y, PI / 2); s.me.a = PI / 2; gewonnen = false; titan = {}
 	for z in feld.size():
 		for x in feld[z].length():
 			var p := _w(Vector2i(x, z), o0)
@@ -97,16 +98,17 @@ func hinab() -> void:
 					for i in 2: var g: Dictionary = s.kampf.neuer(p.x + i * 1.6 - 0.8, p.y, "block" if (x + i) % 3 else "taktik", 60.0 + 10 * s.stufe_xp()); g.heim = p; g.um = p
 	s.ui.gross_text("LAVAKELLER", "Tief unter Mendig. Finde den Basstitan")
 func hinauf() -> void:
-	s.kampf.raeume(); Geo.tief = null; for n in [s.stadt, s.fest, s.bahn, s.orte, eingang]: n.visible = true
+	s.kampf.raeume(); Geo.tief = null; s.unter(false); eingang.visible = true
 	innen.visible = false; s.himmel.innen = false; titan = {}; for r in ringe: r.m.queue_free()
-	ringe.clear(); s.saeule.visible = s.ziel != null; for p: Dictionary in s.leute: p.o.visible = true
+	ringe.clear()
 	var v := Vector2(0, 3.4).rotated(-DREH); s.hin(EIN.x + v.x, EIN.y + v.y, DREH)
 func tat() -> String:
+	if Geo.tief and Geo.tief != self: return ""
 	if Geo.tief: return "Hinauf" if s._p().distance_to(start) < 3.2 or gewonnen and s._p().distance_to(thron) < 5 else ""
 	var v := EIN + Vector2(0, 0.6).rotated(-DREH); return "Hinab" if not s.auto and s._p().distance_to(v) < 3.6 else ""
 func benutze() -> void: hinauf() if Geo.tief else hinab()
 func tick(dt: float) -> void:
-	if Geo.tief == null: return
+	if Geo.tief != self: return
 	var P: Vector2 = s._p(); var k := pow(1 - fposmod(s.beat, 1), 2.0)
 	for l in lampen: l.visible = Vector2(l.position.x, l.position.z).distance_to(P) < 34
 	lampen[-1].light_energy = 2 + k * 6; for g in glut: if P.distance_to(g) < 2.0 and s.me.y < 0.4: s.kampf.schade(dt * 28)
