@@ -90,7 +90,6 @@ var detail := 1.0
 var detail_wait := 3.0
 var smooth_eye := Vector3.ZERO
 var zoom := 70.0
-signal picture_empty
 
 func _init() -> void:
 	own_world_3d = true
@@ -222,11 +221,57 @@ func set_lite(on: bool) -> void:
 	msaa_3d = Viewport.MSAA_DISABLED if on else Viewport.MSAA_2X
 	blocks.solid_look.set_shader_parameter("fine",not on)
 
-func look_once() -> void:
-	for attempt in 6:
-		for i in 3: await RenderingServer.frame_post_draw
-		if not is_inside_tree() or not Arena.flat_picture(get_texture().get_image()): return
-	picture_empty.emit()
+# Some graphics drivers refuse 3D and leave black or white areas behind. A red sheet right in
+# front of the camera, high above everything, shows it before the city is built.
+func can_draw() -> bool:
+	if DisplayServer.get_name()=="headless": return true
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p: Vector3 in [Vector3(-9,-9,0),Vector3(9,9,0),Vector3(9,-9,0),Vector3(-9,-9,0),Vector3(-9,9,0),Vector3(9,9,0)]:
+		tool.set_normal(Vector3.BACK)
+		tool.set_color(Color(0.9,0.05,0.05))
+		tool.set_uv(Vector2.ZERO)
+		tool.add_vertex(p)
+	var red := _mesh(tool.commit())
+	red.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(red)
+	red.position = Vector3(0,3000,-2)
+	eye.position = Vector3(0,3000,0)
+	eye.rotation = Vector3.ZERO
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var fine := false
+	for attempt in 5:
+		for i in 2: await RenderingServer.frame_post_draw
+		if not is_inside_tree(): return true
+		var image := get_texture().get_image()
+		if image==null or image.is_empty():
+			fine = true
+			break
+		var tone := image.get_pixel(image.get_width()/2,image.get_height()/2)
+		fine = tone.r>0.12 and tone.r>tone.g*1.6 and tone.r>tone.b*1.6
+		if fine: break
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	red.queue_free()
+	return fine
+
+# The first pictures of a scene are slow, the graphics driver prepares every surface and light.
+# That happens behind the loading page, one thing after the other, not in the first seconds of play.
+func warm_up() -> void:
+	if DisplayServer.get_name()=="headless": return
+	var shadows := sun.shadow_enabled
+	sun.shadow_enabled = false
+	update_picture(0.0,-1)
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for step in 3:
+		if step==1: sun.shadow_enabled = shadows
+		if step==2:
+			flash.position = eye.position
+			flash.light_energy = 0.5
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree(): return
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+	flash.light_energy = 0.0
 
 # ---------------------------------------------------------------- a new match
 func show_fight(value) -> void:

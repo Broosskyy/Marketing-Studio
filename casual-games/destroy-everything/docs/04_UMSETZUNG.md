@@ -1307,4 +1307,5 @@ Anlass: „Bau mir aus dem 3D destroy all eine realistischere GTA, Minecraft, Fo
 - **Steuerung:** links laufen, rechts umsehen, die Sicht dreht sich nie von selbst (nur der Rückstoß hebt sie leicht). Der Daumen auf dem Feuerknopf zielt mit. Am Rechner Maus und Tastatur.
 - **Bild** (`ui/city_blocks.gd`, `ui/city_3d.gd`): Oberflächen aus `tools/make_city_textures.py`, Stücke von 16 Blöcken, im Hintergrund neu gebaut. Schwache Geräte bekommen weniger Bildpunkte, dann keine Schatten.
 - **Spielstand:** neues Feld `city` (Spiele, Siege, bester Platz, meiste K.o.). Alte Spielstände bleiben lesbar.
+- **Start:** Vor dem Bauen der Stadt prüft das Spiel mit einer roten Probefläche, ob das Gerät 3D zeichnet; wenn nicht, geht es mit einer Meldung ins Menü zurück. Oberflächen, Schatten und Licht werden hinter der Ladeseite vorbereitet.
 - **Nicht geprüft:** ein echtes Handy (Tempo, Wärme, Gefühl). Es gibt keinen Mehrspieler in der Stadt.

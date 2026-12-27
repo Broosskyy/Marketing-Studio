@@ -394,7 +394,7 @@ check(play is not None, "3D: the menu shows PLAY with the block city below")
 if play: tap(play[0], play[1] + 0.045, 4.0)
 begin = green_button(picture("14_city_start"))
 check(begin is not None, "3D: the start page of the block city opens")
-if begin: tap(begin[0], begin[1] - 0.03, 25.0)
+if begin: tap(begin[0], begin[1] - 0.03, 60.0 if os.environ.get("MODERN_GRAPHICS") == "true" else 25.0)
 image = picture("15_city")
 # A part of the screen without marks and buttons. Without a 3D picture it has one colour.
 field = image.crop((int(width * 0.1), int(height * 0.32), int(width * 0.9), int(height * 0.6))).resize((60, 60))
@@ -408,7 +408,10 @@ if os.environ.get("MODERN_GRAPHICS") == "true":
     print("City picture: " + (rates[-1] if rates else "no measurement"))
 else:
     # The old graphics software of the emulator cannot draw any 3D of the engine, not even a plain cube.
-    check(running() and in_front() and colors > 20, "without 3D graphics the game says so in the menu and goes on (%d colours)" % colors)
+    # The game has to notice it, say so and be back in its menu. The back key closes the message.
+    shell("input keyevent 4"); time.sleep(3); again = green_button(picture("16_city_later"))
+    back = play is not None and again is not None and abs(again[0] - play[0]) < 0.02 and abs(again[1] - play[1]) < 0.02
+    check(running() and in_front() and back, "without 3D graphics the game is back in its menu (PLAY before %s, now %s)" % (play, again))
 shell("input keyevent 3"); time.sleep(3)
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)

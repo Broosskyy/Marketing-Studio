@@ -108,6 +108,8 @@ func open() -> void:
 	set_process_input(true)
 
 func leave() -> void:
+	loads += 1
+	building = false
 	fight.running = false
 	_free_mouse()
 	_drop_fingers()
@@ -254,7 +256,6 @@ func start_match() -> void:
 		picture = City3D.new()
 		add_child(picture)
 		picture.calm = calm
-		picture.picture_empty.connect(func() -> void: no_3d.emit())
 		shown.texture = picture.get_texture()
 	fight.start(tested_seed if tested_seed>=0 else randi()%1000000)
 	picture.show_fight(fight)
@@ -264,6 +265,34 @@ func start_match() -> void:
 	hit_mark = 0.0; hurt_flash = 0.0
 	_drop_fingers()
 	_show_page(Page.LOADING)
+	_load()
+
+# Can this device draw it at all, then the city, then the first pictures behind the page.
+var loads := 0
+var building := false
+func _load() -> void:
+	loads += 1
+	var mine := loads
+	building = false
+	if not picture_looked:
+		var fine: bool = await picture.can_draw()
+		if mine!=loads or page!=Page.LOADING: return
+		if not fine:
+			no_3d.emit()
+			return
+		picture_looked = true
+	building = true
+
+func _built() -> void:
+	building = false
+	var mine := loads
+	# A device that is slow with a still page gets the simple picture from the start.
+	if Engine.get_frames_per_second()>0.0 and Engine.get_frames_per_second()<12.0:
+		picture.detail = 0.5
+		picture.scaling_3d_scale = 0.5
+		picture.set_lite(true)
+	await picture.warm_up()
+	if mine==loads and page==Page.LOADING: _begin()
 
 func _begin() -> void:
 	_show_page(Page.FIGHT)
@@ -272,19 +301,17 @@ func _begin() -> void:
 	sfx.play("fight")
 	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	picture.detail_wait = 4.0
-	if not picture_looked:
-		picture_looked = true
-		picture.look_once()
 	_tell(say("The last one standing wins","Wer als Letzter steht, gewinnt"),3.0)
 
 func _process(delta: float) -> void:
 	clock += delta
 	if page==Page.LOADING and picture!=null:
-		picture.blocks.work(14.0,4)
+		if not building: return
+		picture.blocks.work(14.0,8)
 		var part: float = picture.blocks.done_part()
 		for child in column.get_children():
 			if child is ProgressBar: child.value = part
-		if part>=1.0: _begin()
+		if part>=1.0: _built()
 		return
 	if page==Page.FIGHT and picture!=null:
 		_read_input()
