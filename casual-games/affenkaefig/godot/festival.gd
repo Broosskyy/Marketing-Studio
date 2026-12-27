@@ -1,46 +1,204 @@
 class_name Festival extends Node3D
-# Hauptbuehne, Zelte, Riesenrad, Publikum auf dem Flugplatz
-const FEST := [[0, -24, 15], [-38, 4, 9.5], [40, 8, 9.5], [-36, 34, 6.5], [38, 38, 6.5], [-52, -22, 6]]
-var hinten: Array[MeshInstance3D] = []; var vorn: Array[MeshInstance3D] = []; var laser: Array[Node3D] = []; var feuer: Array[MeshInstance3D] = []; var fern: Array[MeshInstance3D] = []
-var rad := Node3D.new(); var kabinen: Array[MeshInstance3D] = []; var dj: Affe; var licht := OmniLight3D.new(); var knall := -9.0; var tor: MeshInstance3D
-func _init(stufe: int) -> void:
-	var b := Bau.prop(Bau.D.props.stage); b.position.z = -24; add_child(b)
-	dj = Affe.new("shades"); dj.position = Vector3(0, 2.75, 0.9); b.add_child(dj); licht.light_color = Color(1, 0.35, 0.12); licht.omni_range = 14; licht.position = Vector3(0, 5, 3.2); b.add_child(licht)
-	for i in 8: var m := Bau.strahl(Bau.ROT if i % 2 else Bau.GELB); m.position = Vector3(-10.5 + i * 3, 3, -5); m.scale.y = 1.35; b.add_child(m); hinten.append(m)
-	for i in 6: var m := Bau.strahl(Color("#fff0d0") if i % 2 else Bau.ROT); m.position = Vector3(-12 + i * 4.8, 14.2, 1.8); b.add_child(m); vorn.append(m)
-	var lm := BoxMesh.new(); lm.size = Vector3(0.045, 0.045, 70)
-	for q: Array in [[Vector3(-10.6, 11.8, 2), 9, Color.RED, 1.5, 0.16, 8], [Vector3(10.6, 11.8, 2), 9, Color("#18ff9a"), 1.5, 0.16, 8], [Vector3(-1.4, 8.5, 1.8), 3, Color("#ff2010"), 0.7, 0.24, 24], [Vector3(1.4, 8.5, 1.8), 3, Color("#ff2010"), 0.7, 0.24, 24]]:
-		var g := Node3D.new(); g.position = q[0]; g.set_meta("q", q); b.add_child(g); laser.append(g)
-		for i in q[1]: var p := Node3D.new(); g.add_child(p); var m := Bau.effekt(lm, "laser", q[2]); m.position.z = 35; p.add_child(m)
-	for i in 4: var f := QuadMesh.new(); f.size = Vector2(4, 8); var m := Bau.effekt(f, "flamme"); m.position = Vector3([-12.5, -4.8, 4.8, 12.5][i], 5.7, 4); m.set_instance_shader_parameter("o", i * 7.3); b.add_child(m); feuer.append(m)
-	for s in 2: var f := QuadMesh.new(); f.size = Vector2(6, 7.8); var m := Bau.effekt(f, "leinwand", s); var ma := m.material_override as ShaderMaterial; ma.set_shader_parameter("s", float(s)); m.position = Vector3(-10.6 + s * 21.2, 7, 1.25); b.add_child(m)
-	for z: Array in [[-38, 4, 9], [40, 8, 9], [-36, 34, 6], [38, 38, 6]]:
-		var t := Bau.prop(Bau.D.props["tent%d" % z[2]]); t.position = Vector3(z[0], 0, z[1]); t.rotation.y = 0.9 if z[0] < 0 else -0.9; add_child(t); var l := []; for i in 28: var w := i / 28.0 * TAU; l.append([Vector3(sin(w) * z[2] * 1.12, z[2] * 0.62 + 0.1, cos(w) * z[2] * 1.12), Bau.WEISS if i % 2 else Bau.GELB, i / 4.0]); 
-		t.add_child(Bau.birnen(l, 0.7))
-	# Riesenrad
-	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-52, 0, -22); r.rotation.y = 0.5; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
+# Festivalgelaende auf dem Flugplatz: vier Buehnen, Menschenmenge, Essensmeile, Riesenrad, Feuerwerk
+const FEST := [[-62, 66, 6.0], [0, -34, 3.4]] # runde Hindernisse: Riesenrad, Technikturm
+const SZENEN := {"kaefig": [Vector2(0, -82), 0.0, "KÄFIG STAGE"], "zirkus": [Vector2(-128, 6), PI / 2, "ZIRKUS FLOOR"], "container": [Vector2(124, -36), -PI / 2, "CONTAINER YARD"], "hangar": [Vector2(-74.95, -422.43), 0.0, "TECHNO HANGAR"]}
+var stufe := 1; var fern: Array[MeshInstance3D] = []; var szenen := {}; var rad := Node3D.new(); var kabinen: Array[MeshInstance3D] = []; var knall := -9.0; var tor: MeshInstance3D; var raketen: Array[Dictionary] = []; var naechste := 0.0; var fahnen: Array[Node3D] = []
+static var fan: ArrayMesh; static var menge_mat: ShaderMaterial
+func _init(st: int) -> void:
+	stufe = st; _riesenrad(); _gelaende()
+	for id: String in SZENEN: _szene(id)
+	_feuerwerk()
+static func rahmen(id: String) -> Transform3D:
+	if id == "hangar": return Hallen.rahmen(10)
+	var s: Array = SZENEN[id]; var y := -99.0; var b := Basis(Vector3.UP, s[1])
+	for x: float in [-22, 0, 22]: for z: float in [-10, 0, 10]: var p := b * Vector3(x, 0, z); y = maxf(y, Geo.ground(s[0].x + p.x, s[0].y + p.z))
+	return Transform3D(b, Vector3(s[0].x, y, s[0].y))
+static func block(t: Transform3D, x0: float, x1: float, z0: float, z1: float, h: float) -> void: # festes Rechteck
+	var P := []; for q: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]: var p := t * Vector3(q.x, 0, q.y); P.append(Vector2(p.x, p.z))
+	var m := t * Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2); Geo.koerper(Vector2(m.x, m.z), h, t.origin.y, P)
+func _licht(s: Dictionary, p: Vector3, c: Color, vorn: bool, lang := 1.0) -> void: var m := Bau.strahl(c); m.position = p; m.scale = Vector3(0.8, lang, 0.8); s.g.add_child(m); (s.vorn if vorn else s.hinten).append(m)
+func _laser(s: Dictionary, p: Vector3, n: int, c: Color, breit: float, tief: float, ab: int) -> void:
+	var lm := BoxMesh.new(); lm.size = Vector3(0.045, 0.045, 70); var g := Node3D.new(); g.position = p; g.set_meta("q", [n, breit, tief, ab]); s.g.add_child(g); s.laser.append(g)
+	for i in n: var a := Node3D.new(); g.add_child(a); var m := Bau.effekt(lm, "laser", c); m.position.z = 35; a.add_child(m)
+func _wand(s: Dictionary, p: Vector3, gr: Vector2, art: float, dreh := 0.0) -> void:
+	var f := QuadMesh.new(); f.size = gr; var m := MeshInstance3D.new(); m.mesh = f; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/leinwand.gdshader"); ma.set_shader_parameter("s", art); ma.set_shader_parameter("r", gr); m.material_override = ma; m.position = p; m.rotation.y = dreh; s.g.add_child(m)
+func _flamme(s: Dictionary, p: Vector3, gr := 1.0) -> void: var f := QuadMesh.new(); f.size = Vector2(4, 8) * gr; var m := Bau.effekt(f, "flamme"); m.position = p + Vector3(0, 4 * gr, 0); m.set_instance_shader_parameter("o", s.feuer.size() * 7.3); s.g.add_child(m); s.feuer.append(m)
+func _dj(s: Dictionary, q: Quader, p: Vector3, look: String) -> void:
+	q.kiste(Vector3(4.4, 1.05, 1.0), p + Vector3(0, 0.52, 0.9), "121216", 0.4); q.kiste(Vector3(4.2, 0.85, 0.04), p + Vector3(0, 0.5, 1.42), "ff3018", 0.4, -2.2); for x: float in [-1.35, -0.45, 0.45, 1.35]: q.kiste(Vector3(0.75, 0.1, 0.62), p + Vector3(x, 1.1, 0.85), "2a2a30", 0.3); q.kiste(Vector3(0.4, 0.02, 0.4), p + Vector3(x, 1.16, 0.85), "30c8ff" if x < 0 else "ffb020", 0.3, 1.6)
+	var d := Affe.new(look); d.position = p; s.g.add_child(d); s.dj.append(d); var l := OmniLight3D.new(); l.light_color = Color(1, 0.35, 0.12); l.omni_range = 16; l.position = p + Vector3(0, 3, 4); s.g.add_child(l); s.licht.append(l)
+func _boxen(q: Quader, p: Vector3, n: int, neig := 0.05) -> void: # gebogenes Line-Array
+	var y := p.y; var z := p.z; var w := 0.0
+	for i in n: q.kiste(Vector3(1.5, 0.52, 0.8), Vector3(p.x, y, z), "17171b", 0.75, 0, 0, Basis(Vector3.RIGHT, w)); q.kiste(Vector3(1.4, 0.42, 0.02), Vector3(p.x, y, z + 0.41), "26262b", 0.9, 0, 0, Basis(Vector3.RIGHT, w)); y -= 0.55; z -= sin(w) * 0.5; w += neig
+func _gitter(q: Quader, a: Vector3, b: Vector3, h := 1.15, boden := true) -> void: # Absperrung
+	var n := maxi(1, roundi(a.distance_to(b) / 2.4)); var w := atan2(b.x - a.x, b.z - a.z) + PI / 2
+	for i in n:
+		var m := a.lerp(b, (i + 0.5) / n); if boden: var W := q.T * m; m.y += Geo.ground(W.x, W.z) - q.T.origin.y - a.y
+		q.kiste(Vector3(2.3, h - 0.25, 0.03), m + Vector3(0, h / 2, 0), "8d949c", 0.5, 0, 5, Basis(Vector3.UP, w)); q.kiste(Vector3(2.36, 0.06, 0.06), m + Vector3(0, h, 0), "aab2ba", 0.35, 0, 0, Basis(Vector3.UP, w)); q.kiste(Vector3(2.36, 0.06, 0.06), m + Vector3(0, 0.18, 0), "aab2ba", 0.35, 0, 0, Basis(Vector3.UP, w))
+func _szene(id: String) -> void:
+	var T := rahmen(id); var g := Node3D.new(); g.transform = T; add_child(g); var s := {g = g, hinten = [], vorn = [], laser = [], feuer = [], dj = [], licht = [], menge = [], kegel = [], id = id, o = Vector2(T.origin.x, T.origin.z)}; szenen[id] = s; var q := Quader.new(); q.T = T; q.T = Transform3D(); var qq := q
+	match id:
+		"kaefig":
+			var B := 30.0; block(T, -B, B, -12, 7, 15); qq.kiste(Vector3(B * 2, 1.9, 18), Vector3(0, 0.95, -3), "141418", 0.7); qq.kiste(Vector3(B * 2, 0.08, 18), Vector3(0, 1.92, -3), "2b2b30", 0.5); qq.kiste(Vector3(B * 2, 1.5, 0.06), Vector3(0, 0.95, 6.04), "8a1218", 0.6, -0.8)
+			for x: float in [-29, -14.5, 14.5, 29]: for z: float in [-10.5, 5]: qq.traverse(Vector3(x, 0, z), Vector3(x, 16.5, z), 0.9)
+			for z: float in [-10.5, 5]: qq.traverse(Vector3(-29, 16.5, z), Vector3(29, 16.5, z), 0.9)
+			for x: float in [-29, -14.5, 0, 14.5, 29]: qq.traverse(Vector3(x, 16.5, -10.5), Vector3(x, 16.5, 5), 0.7)
+			qq.kiste(Vector3(61, 0.15, 18.5), Vector3(0, 17.3, -2.8), "101014", 0.8); qq.kiste(Vector3(61, 1.6, 0.1), Vector3(0, 17.2, 6.4), "141418", 0.6)
+			for i in 23: # riesiger Affenkaefig aus Leuchtstaeben
+				var w := (i - 11) / 11.0 * 1.42; var a := Vector3(sin(w) * 12.5, 1.95, cos(w) * 7.0 - 8.5); var o := Vector3(a.x, 10.0, a.z); if absf(w) > 0.42: qq.rohr(a, o, 0.14, 0.14, "d8a020", 0.25, 6, -0.5)
+				var vor := o; for k in range(1, 7): var h := k / 6.0 * PI / 2; var n := Vector3(sin(w) * 12.5 * cos(h), 10 + sin(h) * 5.4, cos(w) * 7.0 * cos(h) - 8.5); qq.rohr(vor, n, 0.14, 0.14, "d8a020", 0.25, 6, -0.5, false); vor = n
+			for y: float in [10.0]: for i in 22: var a := (i - 11) / 11.0 * 1.42; var b := (i - 10) / 11.0 * 1.42; qq.stab(Vector3(sin(a) * 12.5, y, cos(a) * 7 - 8.5), Vector3(sin(b) * 12.5, y, cos(b) * 7 - 8.5), 0.36, "ff2818", 0.4, -3.0)
+			var st := Affe.new("classic", false); st.scale = Vector3.ONE * 5.4; st.position = Vector3(0, 1.0, -8.6); st.arms(0, -1.7, 0, -1.7); st.elbow(0.5, 0.5); g.add_child(st); s.statue = st
+			_dj(s, qq, Vector3(0, 1.95, 1.5), "shades"); for x: float in [-1.0, 1.0]: _wand(s, Vector3(x * 21.7, 9.2, -2.4), Vector2(13.4, 12.2), 0.0 if x < 0 else 1.0); _boxen(qq, Vector3(x * 27.5, 15.4, 7.2), 13); _boxen(qq, Vector3(x * 15.5, 15.4, 6.6), 8)
+			for i in 20: qq.kiste(Vector3(1.4, 1.5, 1.1), Vector3(-27 + i * 2.84, 0.76, 7.9), "101013", 0.8); qq.kiste(Vector3(1.1, 1.1, 0.03), Vector3(-27 + i * 2.84, 0.76, 8.46), "2a2a30", 0.95)
+			_gitter(qq, Vector3(-32, 0, 11.5), Vector3(32, 0, 11.5)); block(T, -32, 32, 11.2, 11.8, 1.2)
+			for i in 14: _licht(s, Vector3(-26 + i * 4, 2.1, -9.6), Bau.ROT if i % 2 else Bau.GELB, false, 1.5)
+			for i in 12: _licht(s, Vector3(-27.5 + i * 5, 16.0, 5.4), Color("#fff0d0") if i % 2 else Bau.ROT, true, 1.25)
+			for x: float in [-1.0, 1.0]: _laser(s, Vector3(x * 14.5, 14.8, 5.5), 10, Color.RED if x < 0 else Color("#18ff9a"), 1.5, 0.16, 8); _laser(s, Vector3(x * 6, 9, 5.5), 4, Color("#ff2010"), 0.8, 0.2, 20)
+			for x: float in [-22, -13, 13, 22]: _flamme(s, Vector3(x, 1.95, 5.2), 1.15)
+			_menge(s, -29, 29, 13, 78, 1.0, func(p: Vector3) -> bool: return Vector2(p.x, p.z - 48).length() > 5.5 and absf(p.x) > 1.6)
+			var tq := Vector3(0, 0, 48); for x: float in [-2.6, 2.6]: for z: float in [-2, 2]: qq.traverse(tq + Vector3(x, 0, z), tq + Vector3(x, 6.6, z), 0.4)
+			qq.kiste(Vector3(6, 0.2, 4.8), tq + Vector3(0, 2.6, 0), "1a1a1e", 0.6); qq.kiste(Vector3(6.6, 0.2, 5.4), tq + Vector3(0, 6.7, 0), "1a1a1e", 0.6); qq.kiste(Vector3(5.6, 1.0, 0.1), tq + Vector3(0, 3.2, -2.3), "26262b", 0.6); qq.kiste(Vector3(4.4, 0.7, 0.9), tq + Vector3(0, 3.1, -1.4), "2f3036", 0.4); qq.kiste(Vector3(4.2, 0.03, 0.7), tq + Vector3(0, 3.47, -1.4), "30a0ff", 0.3, 0.9)
+		"zirkus":
+			var R := 23.0; var z0 := 14.0; block(T, -9, 9, -7, 1, 9); qq.kiste(Vector3(18, 1.4, 8), Vector3(0, 0.7, -3), "3a1a1c", 0.7, 0, 3); _dj(s, qq, Vector3(0, 1.4, -2.6), "circus"); _wand(s, Vector3(0, 5.6, -6.6), Vector2(16, 7), 2.0); for x: float in [-1.0, 1.0]: _boxen(qq, Vector3(x * 9.6, 8.2, 0.6), 7); for k in 3: qq.kiste(Vector3(1.6, 1.4, 1.1), Vector3(x * 9.6, 0.7 + k * 1.42, 1.2), "141418", 0.8)
+			var zelt := SurfaceTool.new(); zelt.begin(Mesh.PRIMITIVE_TRIANGLES); var N := 48; var RY := [[0.0, 19.0], [3.0, 15.6], [9.0, 11.2], [16.0, 8.0], [R, 6.0], [R + 0.3, 5.2]]
+			for r: Array in RY: for i in N + 1: var w := i * TAU / N; zelt.set_uv(Vector2(i / float(N) * 24, r[0] / R)); zelt.add_vertex(Vector3(sin(w) * r[0], r[1] - 0.35 * absf(sin(w * 12)) * r[0] / R, z0 + cos(w) * r[0]))
+			for j in RY.size() - 1: for i in N: var u := j * (N + 1) + i; for k: int in [u, u + 1, u + N + 1, u + 1, u + N + 2, u + N + 1]: zelt.add_index(k)
+			zelt.generate_normals(); var zm := MeshInstance3D.new(); zm.mesh = zelt.commit(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/plane.gdshader"); zm.material_override = m; g.add_child(zm)
+			var l := []
+			for i in 24: var w := i * TAU / 24; var a := Vector3(sin(w) * R, 0, z0 + cos(w) * R); var gy := Geo.ground((T * a).x, (T * a).z) - T.origin.y; qq.stab(a + Vector3(0, gy, 0), a + Vector3(0, 5.9, 0), 0.14, "c8a040", 0.4); qq.stab(a + Vector3(0, 5.9, 0), Vector3(sin(w) * (R + 5), gy, z0 + cos(w) * (R + 5)), 0.03, "d8d0c0"); for k in 3: l.append([a + Vector3(sin(w + 0.0), 0, 0) * 0 + Vector3(0, 5.3 - k * 0.0, 0).rotated(Vector3.UP, 0) + (Vector3(sin(w + k * 0.087), 0, cos(w + k * 0.087)) - Vector3(sin(w), 0, cos(w))) * R, [Bau.GELB, Bau.ROT, Bau.WEISS][k], i * 0.2 + k])
+			for i in 8: for k in range(1, 9): var w := i * TAU / 8; var t := k / 9.0; l.append([Vector3(sin(w) * R * t, 18.2 - 11.6 * pow(t, 0.62), z0 + cos(w) * R * t), Bau.GELB, k * 0.25])
+			for a: Vector3 in [Vector3(-8, 0, z0), Vector3(8, 0, z0)]: qq.traverse(a, a + Vector3(0, 13.6, 0), 0.6, "c8a040"); block(T, a.x - 0.5, a.x + 0.5, a.z - 0.5, a.z + 0.5, 13)
+			g.add_child(Bau.birnen(l, 0.75)); for i in 8: _licht(s, Vector3(-8 + i * 2.3, 1.6, -5.8), [Bau.ROT, Bau.GELB, Color("#40a0ff"), Color("#c040ff")][i % 4], false, 0.7)
+			for i in 6: _licht(s, Vector3(sin(i * 1.05) * 8, 12.4, z0 + cos(i * 1.05) * 8), [Bau.GELB, Color("#ff40a0"), Bau.WEISS][i % 3], true, 0.55)
+			_menge(s, -19, 19, 4, 32, 0.9, func(p: Vector3) -> bool: return Vector2(p.x, p.z - z0).length() < 20 and absf(absf(p.x) - 8) + absf(p.z - z0) > 2)
+		"container":
+			var F := ["b03a24", "2a5c8a", "c8921a", "3c6b48", "8a8d90", "7a2430"]; var c := func(p: Vector3, w: float, f: int) -> void: qq.kiste(Vector3(12.2, 2.6, 2.44), p, F[f], 0.55, 0, 1, Basis(Vector3.UP, w)); qq.kiste(Vector3(12.3, 0.14, 2.54), p + Vector3(0, 1.28, 0), F[f], 0.5, 0, 0, Basis(Vector3.UP, w)); qq.kiste(Vector3(12.3, 0.14, 2.54), p - Vector3(0, 1.26, 0), "2a2a2c", 0.5, 0, 0, Basis(Vector3.UP, w))
+			for k in 3: c.call(Vector3(-6.3, 1.32 + k * 2.62, -3), 0.0, k); c.call(Vector3(6.3, 1.32 + k * 2.62, -3), 0.0, (k + 3) % 6)
+			c.call(Vector3(0, 9.2, -3), 0.0, 1); block(T, -12.6, 12.6, -4.3, -1.7, 8)
+			for x: float in [-1.0, 1.0]:
+				for k in 3: for j in 2: var p := T * Vector3(x * 21, 0, 6 + k * 13.5); c.call(Vector3(x * 21, Geo.ground(p.x, p.z) - T.origin.y + 1.32 + j * 2.62, 6 + k * 13.5), PI / 2, (k + j * 2 + (3 if x > 0 else 0)) % 6)
+				block(T, x * 21 - 1.3, x * 21 + 1.3, -0.5, 39.5, 5.2); _boxen(qq, Vector3(x * 10.5, 7.6, -1.2), 6); for k in 2: qq.kiste(Vector3(2.6, 1.3, 1.2), Vector3(x * 9, 0.65 + k * 1.32, -0.9), "141418", 0.8)
+				for k in 4: qq.stab(Vector3(x * 19.6, 5.6, 1 + k * 10), Vector3(x * 19.6, 5.6, 9 + k * 10), 0.12, "18e8ff" if k % 2 else "ff2a9a", 0.3, -4.5)
+			qq.kiste(Vector3(9, 1.8, 4), Vector3(0, 0.9, 0.4), "26282c", 0.7, 0, 1); block(T, -4.5, 4.5, -1.7, 2.4, 1.8); _dj(s, qq, Vector3(0, 1.8, 0.1), "cyber"); _wand(s, Vector3(0, 6.6, -1.6), Vector2(11, 3.6), 3.0)
+			for i in 5: qq.stab(Vector3(-12 + i * 6, 10.6, -1.7), Vector3(-9 + i * 6, 5.2, -1.7), 0.14, "ff2a9a" if i % 2 else "18e8ff", 0.3, -5.0)
+			for i in 8: _licht(s, Vector3(-11 + i * 3.1, 10.7, -2.6), [Color("#18e8ff"), Color("#ff2a9a")][i % 2], i > 3, 1.1)
+			_laser(s, Vector3(0, 10.9, -2), 12, Color("#18e8ff"), 2.0, 0.22, 4); for x: float in [-7, 7]: _flamme(s, Vector3(x, 1.8, 1.5), 0.8)
+			_menge(s, -17, 17, 5, 36, 0.9, Callable())
+		"hangar":
+			var h: Dictionary = Hallen.L[10]; var b: float = h.breit; var t: float = h.tief; var hinten: float = -t + 6; block(T, -13, 13, -t + 1, hinten + 2.6, 8); qq.kiste(Vector3(26, 1.3, 7), Vector3(0, 0.65, -t + 5), "121216", 0.6); _dj(s, qq, Vector3(0, 1.3, -t + 6), "tactic"); _wand(s, Vector3(0, 5.2, -t + 1.3), Vector2(24, 6.6), 4.0)
+			for x: float in [-1.0, 1.0]:
+				_wand(s, Vector3(x * (b - 1.0), 3.4, 0), Vector2(t * 1.5, 2.2), 1.0, -x * PI / 2); for k in 4: for j in 3: qq.kiste(Vector3(1.5, 1.3, 1.2), Vector3(x * (14.4 + k % 2 * 1.6), 0.65 + j * 1.32, -t + 5.6 + (k / 2) * 1.3), "101013", 0.8); qq.kiste(Vector3(1.1, 1.0, 0.03), Vector3(x * (14.4 + k % 2 * 1.6), 0.65 + j * 1.32, -t + 5.6 + (k / 2) * 1.3 + 0.62), "2c2c32", 0.95)
+				block(T, x * 15.2 - 1.8, x * 15.2 + 1.8, -t + 4.8, -t + 7.6, 4)
+			for i in 9: qq.stab(Vector3(-b * 0.8 + i * b * 0.2, 7.0, -t + 9), Vector3(-b * 0.8 + i * b * 0.2, 7.0, t - 6), 0.16, "ff2010" if i % 2 else "fff0e0", 0.3, -4.0)
+			for i in 10: _licht(s, Vector3(-18 + i * 4, 7.6, -t + 9), [Bau.ROT, Bau.WEISS, Color("#4060ff")][i % 3], true, 0.42)
+			for i in 6: _licht(s, Vector3(-11 + i * 4.4, 1.4, -t + 3), Bau.ROT, false, 0.35)
+			for x: float in [-10, 0, 10]: _laser(s, Vector3(x, 6.6, -t + 3), 7, Color.RED if x else Color("#18ff9a"), 1.6, 0.12, 0)
+			for i in 3: var l := OmniLight3D.new(); l.omni_range = 26; l.light_color = Color(1, 0.12, 0.08); l.position = Vector3((i - 1) * 16, 6, 2); g.add_child(l); s.licht.append(l)
+			_menge(s, -b * 0.72, b * 0.72, -t + 10, t - 9, 0.95, func(p: Vector3) -> bool: return absf(p.x) > 2.0)
+	var schild := Bau.schild(SZENEN[id][2], {"kaefig": 20.0, "zirkus": 12.0, "container": 11.0, "hangar": 1.0}[id], Color("#8a1218") if id != "container" else Color("#14141c"), false); schild.position = {"kaefig": Vector3(0, 17.3, 6.6), "zirkus": Vector3(0, 10.2, -6.4), "container": Vector3(0, 9.2, -1.6), "hangar": Vector3(0, 9.2, 0)}[id]; if id != "hangar": g.add_child(schild)
+	g.add_child(qq.bau(1100))
+# Menschenmenge: leichte Affen, die im Shader tanzen
+static func fan_netz() -> ArrayMesh:
+	if fan: return fan
+	var F := Form.lade("affe"); var a := F._felder("n2"); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var c := PackedColorArray(); var n: int = a[Mesh.ARRAY_VERTEX].size(); c.resize(n)
+	for i in n:
+		var g := [0.0, 0.0, 0.0, 0.0]
+		for j in 4:
+			var b := K[i * 4 + j]; var w := W[i * 4 + j]
+			if b in [Affe.ARML, Affe.ARMR, Affe.FOREL, Affe.FORER]: g[0] += w
+			if b in [Affe.FOREL, Affe.FORER]: g[1] += w
+			if b == Affe.HEAD: g[2] += w
+			if b in [Affe.LEGL, Affe.LEGR, Affe.SHINL, Affe.SHINR]: g[3] += w
+		c[i] = Color(g[0], g[1], g[2], g[3])
+	a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null; a[Mesh.ARRAY_COLOR] = c; fan = ArrayMesh.new(); fan.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var L: Array[Image] = []; for id: String in Bau.D.looks: if id != "block": var im := F.bild("n2" + id).get_image(); L.append(im)
+	var ta := Texture2DArray.new(); ta.create_from_images(L); menge_mat = ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild("n2rel")); return fan
+func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
+	var T: Transform3D = s.g.transform; var netz := fan_netz(); var ziel: float = [0.16, 0.42, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
+	for i in nx:
+		for j in nz:
+			var l := []; var bx := (x1 - x0) / nx; var bz := (z1 - z0) / nz; var d := ziel * lerpf(1.35, 0.55, j / maxf(1, nz - 1))
+			for k in int(bx * bz * d): var p := Vector3(x0 + (i + randf()) * bx, 0, z0 + (j + randf()) * bz); if frei.is_null() or frei.call(p): var W := T * p; p.y = Geo.ground(W.x, W.z) - T.origin.y; l.append(p)
+			if l.is_empty(): continue
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = netz; mm.instance_count = l.size()
+			for k in l.size(): mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * randf_range(0.7, 0.88)), l[k])); mm.set_instance_custom_data(k, Color(randi() % 10, randf(), float(randf() < 0.62), float(randf() < 0.12)))
+			var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = menge_mat; o.visibility_range_end = [130.0, 240.0, 420.0][stufe]; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
+func _riesenrad() -> void:
+	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-62, 0, 66); r.scale = Vector3.ONE * 1.35; r.rotation.y = 0.9; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
 	for i in 84: var w := i / 84.0 * TAU; l.append([Vector3(cos(w) * 14, sin(w) * 14, 0.95), Bau.ROT if i % 3 else Bau.WEISS, i / 6.0])
 	for i in 14: for j in range(1, 9): var w := i / 14.0 * TAU; l.append([Vector3(cos(w), sin(w), 0) * 14 * j / 9.0 + Vector3(0, 0, 0.95), Bau.GELB if i % 2 else Bau.ROT, j / 9.0])
 	rad.add_child(Bau.birnen(l, 0.85)); for p: Vector3 in F.cabs: var c := Bau.netz(F.cab, "ding"); c.position = p; rad.add_child(c); kabinen.append(c)
-	add_child(Bau.prop(Bau.D.props.gate)); l = []
-	for i in 4: var z := 4.0 + i * 15; l.append_array(Bau.kette(Vector3(-24, 7.4, z), Vector3(24, 7.4, z), 34, 3, [Bau.GELB])); if i < 3: for s: float in [-24, 24]: l.append_array(Bau.kette(Vector3(s, 7.4, z), Vector3(s, 7.4, z + 15), 14, 1.8, [Bau.GELB, Bau.WEISS, Bau.ROT]))
+func _bude(q: Quader, x: float, z: float, w: float, name_: String, f: String) -> void: # Verkaufsstand mit Markise und Theke
+	var y := Geo.ground(x, z); var T := Transform3D(Basis(Vector3.UP, w), Vector3(x, y, z)); q.T = T; block(T, -2.6, 2.6, -1.4, 1.2, 3.2)
+	q.kiste(Vector3(5.2, 3.0, 0.1), Vector3(0, 1.5, -1.35), f, 0.6, 0, 1); for s: float in [-1.0, 1.0]: q.kiste(Vector3(0.1, 3.0, 2.6), Vector3(s * 2.55, 1.5, -0.1), f, 0.6, 0, 1)
+	q.kiste(Vector3(5.3, 0.12, 2.8), Vector3(0, 3.0, -0.1), "d8d4cc", 0.6); q.kiste(Vector3(5.2, 1.05, 0.12), Vector3(0, 0.52, 1.15), f, 0.6, 0, 3); q.kiste(Vector3(5.3, 0.08, 0.6), Vector3(0, 1.08, 1.2), "8a5a30", 0.5, 0, 3); q.kiste(Vector3(4.6, 0.1, 0.12), Vector3(0, 2.86, 0.9), "fff0c8", 0.3, 2.4); q.kiste(Vector3(4.6, 0.7, 0.3), Vector3(0, 1.9, -1.15), "3a2a1c", 0.7, 0, 3)
+	for i in 9: q.kiste(Vector3(0.22, 0.32, 0.16), Vector3(-2 + i * 0.5, 2.42, -1.1), ["c01a22", "ffb80a", "2f7fd0", "2f9a58"][i % 4], 0.3)
+	for i in 8: q.kiste(Vector3(0.66, 0.05, 1.5), Vector3(-2.31 + i * 0.66, 2.95, 1.9), f if i % 2 else "f2ead8", 0.7, 0, 0, Basis(Vector3.RIGHT, 0.32))
+	var s := Bau.schild(name_, 4.6, Color(f).darkened(0.35), false); s.position = T * Vector3(0, 3.75, 1.0); s.rotation.y = w; add_child(s); var a := Affe.new(["classic", "bucket", "white", "storm", "shades"].pick_random()); a.scale = Vector3.ONE * 0.82; a.position = T * Vector3(randf_range(-1, 1), 0, 0.1); a.rotation.y = w; a.run(0, 0); add_child(a)
+	for k in 2: # Stehtische davor
+		var p := Vector3(-1.6 + k * 3.2, 0, 4.4 + k * 0.6); q.rohr(p, p + Vector3(0, 1.08, 0), 0.05, 0.05, "3a3d42"); q.rohr(p + Vector3(0, 1.06, 0), p + Vector3(0, 1.12, 0), 0.42, 0.42, "d8d4cc", 0.5, 14); q.rohr(p, p + Vector3(0, 0.04, 0), 0.3, 0.3, "3a3d42", 0.5, 12)
+	q.T = Transform3D()
+func _gelaende() -> void:
+	var q := Quader.new(); var B := [["BANANEN-BAR", "ffb80a"], ["POMMES", "c01a22"], ["AFFENKÄFIG MERCH", "1b1b20"], ["KÖLSCH", "2f6a3a"], ["BURGER", "8a3a1c"], ["KAFFEE", "5a3a24"], ["COCKTAILS", "a02a7a"], ["PIZZA", "2f9a58"], ["CHILL", "2f7fd0"], ["EIS", "e87aa0"]]
+	for i in B.size(): var s := i / 2; _bude(q, 52 + (i % 2) * 19, 12 + s * 13, (PI / 2 if i % 2 == 0 else -PI / 2), B[i][0], B[i][1])
+	for i in 14: # Toiletten
+		var x := -40.0 + i * 1.45; var y := Geo.ground(x, 108); q.kiste(Vector3(1.2, 2.3, 1.2), Vector3(x, y + 1.15, 108), "2a6cb0" if i % 7 else "8a8d90", 0.5); q.kiste(Vector3(0.9, 1.9, 0.04), Vector3(x, y + 1.05, 107.38), "e8ecf0", 0.5); q.kiste(Vector3(1.26, 0.12, 1.26), Vector3(x, y + 2.35, 108), "f0f0f0", 0.6)
+	block(Transform3D(Basis(), Vector3(-30, 0, 108)), -10.6, 10.6, -0.7, 0.7, 2.4)
+	for a: Array in [[Vector3(-84, 0, 118), Vector3(-10, 0, 118)], [Vector3(10, 0, 118), Vector3(84, 0, 118)], [Vector3(84, 0, 118), Vector3(100, 0, 0)], [Vector3(-84, 0, 118), Vector3(-104, 0, 40)], [Vector3(-60, 0, -98), Vector3(60, 0, -98)]]: _gitter(q, a[0], a[1], 2.1)
+	# Eingang: Bogen aus Kaefigstaeben
+	for i in 25: var w := i / 24.0 * PI; q.rohr(Vector3(cos(w) * 9.5, 0 if i in [0, 24] else 6 + sin(w) * 4, 118), Vector3(cos(w) * 8.2, 6 + sin(w) * 2.6, 118), 0.11, 0.11, "d8a020", 0.3, 6)
+	for r: float in [8.2, 9.5]: for i in 24: var a := i / 24.0 * PI; var b := (i + 1) / 24.0 * PI; var k := 2.6 if r < 9 else 4.0; q.stab(Vector3(cos(a) * r, 6 + sin(a) * k, 118), Vector3(cos(b) * r, 6 + sin(b) * k, 118), 0.3, "c01a22", 0.4, -1.4)
+	for x: float in [-8.85, 8.85]: q.traverse(Vector3(x, Geo.ground(x, 118), 118), Vector3(x, 6, 118), 1.2)
+	var e := Bau.schild("AFFENKÄFIG FESTIVAL", 15, Color("#8a1218")); e.position = Vector3(0, 5.6, 118); add_child(e); var e2 := Bau.schild("11. – 12. JUNI", 7, Color("#1b1b20")); e2.position = Vector3(0, 3.95, 118); add_child(e2)
+	var l := [] # Lichterketten ueber dem Weg, Masten, Fahnen
+	for i in 6:
+		var z := 14.0 + i * 17; for x: float in [-36, 36]: var y := Geo.ground(x, z); q.rohr(Vector3(x, y, z), Vector3(x, 8.2, z), 0.1, 0.07, "3a2a1c", 0.8, 8); q.kiste(Vector3(0.7, 0.3, 0.4), Vector3(x, 8.2, z), "26262b", 0.5); q.kiste(Vector3(0.5, 0.05, 0.3), Vector3(x, 8.03, z), "fff0d0", 0.3, 2.5)
+		l.append_array(Bau.kette(Vector3(-36, 8, z), Vector3(36, 8, z), 44, 2.6, [Bau.GELB])); if i < 5: for x: float in [-36, 36]: l.append_array(Bau.kette(Vector3(x, 8, z), Vector3(x, 8, z + 17), 12, 1.6, [Bau.GELB, Bau.WEISS, Bau.ROT]))
 	add_child(Bau.birnen(l, 0.7))
-	var n: int = [140, 300, 420][stufe]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = Bau.D.props.fan.m.values()[0] if Bau.D.props.fan.m.size() else Bau.D.props.fan.inst[0][0]; mm.instance_count = n; var hemd := [Bau.ROT, Color("#26222b"), Bau.WEISS, Bau.GELB, Color("#3c3540"), Color("#7c1a20"), Color("#26222b")]
-	for i in n:
-		var x := randf_range(2.4, 20) * (1 if i % 2 else -1); var c := Bau.lin(hemd.pick_random()); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI + randf_range(-0.3, 0.3)).scaled(Vector3.ONE * randf_range(0.82, 1.06)), Vector3(x, 0, randf_range(-11, 26)))); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, c)
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = Bau.stoff("publikum"); add_child(o)
-	var tm := TorusMesh.new(); tm.inner_radius = 3; tm.outer_radius = 3.3; tor = MeshInstance3D.new(); tor.mesh = tm; tor.scale.y = 0.2; tor.position = Vector3(0, 0.05, 66); var ts := StandardMaterial3D.new(); ts.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ts.albedo_color = Color(1, 0.75, 0.1); tor.material_override = ts; add_child(tor)
+	for i in 16: var x := -44.0 if i % 2 else 44.0; var z := -40.0 + i * 9.6; var y := Geo.ground(x, z); q.rohr(Vector3(x, y, z), Vector3(x, y + 9, z), 0.07, 0.04, "c8ccd0", 0.3, 6); var f := Bau.effekt(_fahne(), "fahne", [Bau.ROT, Bau.GELB, Color("#17171b"), Bau.WEISS][i % 4]); f.position = Vector3(x, y + 7.6, z); f.set_instance_shader_parameter("o", i * 1.3); add_child(f)
+	for i in 12: # Sitzgruppen und Heuballen
+		var a := i * 2.4; var p := Vector3(-22 + fmod(i * 17.0, 44), 0, 84 + fmod(i * 7.0, 24)); q.kiste(Vector3(2.2, 0.08, 0.8), p + Vector3(0, 0.75, 0), "a87040", 0.7, 0, 3, Basis(Vector3.UP, a))
+		for sb: float in [-0.75, 0.75]: q.kiste(Vector3(2.2, 0.07, 0.3), p + Basis(Vector3.UP, a) * Vector3(0, 0.45, sb), "a87040", 0.7, 0, 3, Basis(Vector3.UP, a))
+		for sb: float in [-0.9, 0.9]: q.kiste(Vector3(0.08, 0.75, 1.5), p + Basis(Vector3.UP, a) * Vector3(sb, 0.37, 0), "3a3d42", 0.6, 0, 0, Basis(Vector3.UP, a))
+	add_child(q.bau(1200)); var tm := TorusMesh.new(); tm.inner_radius = 3; tm.outer_radius = 3.3; tor = MeshInstance3D.new(); tor.mesh = tm; tor.scale.y = 0.2; tor.position = Vector3(0, 0.05, 66); var ts := StandardMaterial3D.new(); ts.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ts.albedo_color = Color(1, 0.75, 0.1); tor.material_override = ts; add_child(tor)
+	# lockere Gruppen auf dem Gelaende
+	var gr := {g = Node3D.new(), menge = []}; add_child(gr.g); _menge(gr, -34, 34, 20, 112, 0.1, Callable()); _menge(gr, 46, 76, 6, 74, 0.16, func(p: Vector3) -> bool: return absf(p.x - 61.5) < 5)
+static var _ft: Mesh
+static func _fahne() -> Mesh:
+	if not _ft: var p := PlaneMesh.new(); p.size = Vector2(1.1, 3.0); p.subdivide_width = 6; p.subdivide_depth = 6; p.orientation = PlaneMesh.FACE_Z; p.center_offset = Vector3(0.6, 0, 0); _ft = p
+	return _ft
+func _feuerwerk() -> void:
+	for i in 5:
+		var l := []
+		for k in 90: l.append([Vector3.ZERO, Color.WHITE, 0.0])
+		var m := Bau.birnen(l, 2.6 if i else 2.7); m.custom_aabb = AABB(Vector3(-40, -40, -40), Vector3(80, 80, 80)); m.visible = false; add_child(m); raketen.append({m = m, t = -1.0, c = Color.WHITE, p = Vector3.ZERO})
+func zuende() -> void: # eine Rakete in den Himmel
+	for r in raketen: if r.t < 0: r.t = 0.0; r.p = Vector3(randf_range(-70, 70), randf_range(55, 95), randf_range(-150, -110)); r.c = Bau.lin([Bau.ROT, Bau.GELB, Color("#40c0ff"), Color("#ff60c0"), Color("#60ff80"), Bau.WEISS].pick_random()) * 2.5; r.m.visible = true; return
+func _raketen(dt: float, nacht: float) -> void:
+	naechste -= dt; if naechste <= 0: naechste = randf_range(0.5, 2.2) if fmod(knall, 64) < 32 else randf_range(3, 7); if nacht > 0.5: zuende()
+	for r in raketen:
+		if r.t < 0: continue
+		r.t += dt; var mm: MultiMesh = r.m.multimesh; r.m.position = r.p
+		for k in 90:
+			var y := 1 - 2 * (k + 0.5) / 90.0; var w := k * 2.39996; var q := sqrt(1 - y * y); var d := Vector3(cos(w) * q, y, sin(w) * q) * (0.8 + 0.4 * fmod(k * 0.37, 1.0)); var steig: float = r.t / 0.9
+			if steig < 1: mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 0.35), Vector3(0, -(1 - steig) * r.p.y - k * 0.05, 0))); mm.set_instance_custom_data(k, Color(2, 1.4, 0.6, 0))
+			else: var t: float = r.t - 0.9; var h := maxf(0, 1 - t / 2.4); mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * (0.3 + h * 0.7)), d * 26 * (1 - exp(-t * 2.2)) - Vector3(0, t * t * 2.4, 0))); mm.set_instance_custom_data(k, Color(r.c.r * h, r.c.g * h, r.c.b * h, 0))
+		if r.t > 3.4: r.t = -1.0; r.m.visible = false
 func tick(b: float, nacht: float, nah: bool) -> void:
-	var k := pow(1 - fposmod(b, 1), 2.2); var hell := 0.35 + 0.65 * minf(1, nacht)
+	var dt := get_process_delta_time(); var k := pow(1 - fposmod(b, 1), 2.2); _raketen(dt, nacht)
 	for i in fern.size(): fern[i].rotation = Vector3(sin(b * 0.12 + i * 1.7) * 0.4, 0, cos(b * 0.1 + i) * 0.4); fern[i].set_instance_shader_parameter("a", (0.1 + k * 0.22) * minf(1, nacht)); fern[i].visible = nacht > 0.02
-	if not nah: return
-	dj.dance(b, 0 if floori(b / 16) % 2 else 1); licht.light_energy = 1.5 + k * 3
-	for i in hinten.size(): hinten[i].rotation = Vector3(0.12, 0, sin(b * 0.39 + i * 0.7) * 0.75); hinten[i].set_instance_shader_parameter("a", (0.16 + k * 0.5) * hell)
-	for i in vorn.size(): vorn[i].rotation = Vector3(2.1 + sin(b * 0.4 + i) * 0.25, 0, sin(b * 0.5 + i * 1.3) * 0.5); vorn[i].set_instance_shader_parameter("a", (0.14 if (floori(b) + i) % 3 else 0.5) * hell)
-	var ph := fposmod(b, 32)
-	for j in laser.size():
-		var g := laser[j]; var q: Array = g.get_meta("q"); g.visible = ph >= q[5]; var B := b + j * 2; var sw := 0.35 + 0.65 * absf(sin(B * PI / 8)); var n: int = q[1]
-		for i in n: var p := g.get_child(i) as Node3D; p.rotation = Vector3(q[4] + sin(B * 0.7 + (i % 2) * 1.5) * 0.1, ((i + 0.5) / n - 0.5) * q[3] * sw + sin(B * 0.4) * 0.25, 0); p.get_child(0).set_instance_shader_parameter("a", (0.25 + k * 0.75) * hell)
+	var kam := get_viewport().get_camera_3d(); var kp := Vector2(kam.global_position.x, kam.global_position.z) if kam else Vector2.ZERO; var ph := fposmod(b, 32)
 	if fposmod(ph, 16) < 0.1 and b - knall > 8: knall = b
-	for i in 4: var q := b - knall - (i % 2) * 0.5; var p := pow(sin(q / 2 * PI), 0.6) if q > 0 and q < 2 else 0.0; feuer[i].visible = p > 0.02; feuer[i].set_instance_shader_parameter("p", p)
+	for id: String in szenen:
+		var s: Dictionary = szenen[id]; var d := kp.distance_to(s.o); s.g.visible = d < 1100; if d > (90 if id == "hangar" else 330): continue
+		var hell := (0.3 + 0.7 * minf(1, nacht)) if id != "hangar" else 0.9; for j in s.dj.size(): s.dj[j].dance(b, 0 if floori(b / 16) % 2 else 1); s.dj[j].position.y = s.dj[j].position.y
+		for l: OmniLight3D in s.licht: l.light_energy = (0.6 + k * 3.4) * (1.0 if id != "hangar" else 2.2)
+		if s.has("statue"): s.statue.r(Affe.HEAD, k * 0.12, sin(b * PI / 8) * 0.35); s.statue.arms(0, -1.7 - k * 0.12, 0, -1.7 - k * 0.12)
+		for i in s.hinten.size(): s.hinten[i].rotation = Vector3(0.12 + 0.25 * sin(b * 0.2 + i), 0, sin(b * 0.39 + i * 0.7) * 0.75); s.hinten[i].set_instance_shader_parameter("a", (0.14 + k * 0.45) * hell)
+		for i in s.vorn.size(): s.vorn[i].rotation = Vector3(2.1 + sin(b * 0.4 + i) * 0.25, 0, sin(b * 0.5 + i * 1.3) * 0.5); s.vorn[i].set_instance_shader_parameter("a", (0.12 if (floori(b) + i) % 3 else 0.45) * hell)
+		for j in s.laser.size():
+			var g: Node3D = s.laser[j]; var q: Array = g.get_meta("q"); g.visible = ph >= q[3]; var B: float = b + j * 2; var sw := 0.35 + 0.65 * absf(sin(B * PI / 8)); var n: int = q[0]
+			for i in n: var p := g.get_child(i) as Node3D; p.rotation = Vector3(q[2] + sin(B * 0.7 + (i % 2) * 1.5) * 0.1, ((i + 0.5) / n - 0.5) * q[1] * sw + sin(B * 0.4) * 0.25, 0); p.get_child(0).set_instance_shader_parameter("a", (0.22 + k * 0.7) * hell)
+		for i in s.feuer.size(): var q: float = b - knall - (i % 2) * 0.5; var p: float = pow(sin(q / 2 * PI), 0.6) if q > 0 and q < 2 else 0.0; s.feuer[i].visible = p > 0.02; s.feuer[i].set_instance_shader_parameter("p", p)
+	if not nah: return
 	rad.rotation.z = b * 0.03; for c in kabinen: c.rotation.z = -rad.rotation.z

@@ -15,13 +15,18 @@ func _init(id := "classic", held := false) -> void:
 		if not haut_teile:
 			haut_teile = Skin.new()
 			for n in K.size(): haut_teile.add_bind(n, Transform3D(Basis(), -K[n][2]))
-		var f := Color.hex((int(i.fur) << 8) | 255); var h := Color.hex((int(i.get("skin", 0xd99b6c)) << 8) | 255)
-		_netz(Bau.D.ape if held else Bau.D.mini, "affe", f, h); if held: fell = _netz(Bau.D.fur, "fell", f, h); fell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var F := Form.lade("affe"); id_ = id; _netz(F.netze[0 if held else 1], "affe", 0 if held else 1)
+		if held: fell = _netz(F.pelz(9), "fell", 0); fell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for b: String in L.wear:
 		var a := BoneAttachment3D.new(); a.bone_name = b; sk.add_child(a)
-		for m: String in L.wear[b]: a.add_child(Bau.netz(L.wear[b][m], m))
+		if b != "head" and not i.get("block", false): continue
+		var w := Node3D.new(); a.add_child(w); if not i.get("block", false): w.scale = Vector3(0.565, 0.565, 0.565); w.position = Vector3(0, -0.06, -0.005)
+		for m: String in L.wear[b]: w.add_child(Bau.netz(_ohne_augen(L.wear[b][m]) if b == "head" and not i.get("block", false) else L.wear[b][m], m))
 	if held and i.get("aura", false): var l := OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.1); l.light_energy = 2; l.omni_range = 5; l.position.y = 1.4; add_child(l)
-func _netz(m: Mesh, s: String, f: Color, h: Color) -> MeshInstance3D: var o := MeshInstance3D.new(); o.mesh = m; o.skin = haut_teile; o.material_override = Bau.stoff(s); sk.add_child(o); o.skeleton = NodePath(".."); o.set_instance_shader_parameter("fell", Vector3(f.r, f.g, f.b)); o.set_instance_shader_parameter("haut", Vector3(h.r, h.g, h.b)); o.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); return o
+var id_ := ""; static var stoffe := {}
+func _netz(m: Mesh, s: String, stufe: int) -> MeshInstance3D:
+	var k := s + id_ + str(stufe); if not stoffe.has(k): var q := ShaderMaterial.new(); var F := Form.lade("affe"); q.shader = load("res://shaders/%s.gdshader" % s); q.set_shader_parameter("farbe", F.bild("n%d%s" % [stufe, id_])); q.set_shader_parameter("relief", F.bild("n%drel" % stufe)); stoffe[k] = q
+	var o := MeshInstance3D.new(); o.mesh = m; o.skin = haut_teile; o.material_override = stoffe[k]; sk.add_child(o); o.skeleton = NodePath(".."); o.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); return o
 func r(n: int, x := 0.0, y := 0.0, z := 0.0) -> void: sk.set_bone_pose_rotation(n, Quaternion(Basis.from_euler(Vector3(x, y, z), EULER_ORDER_XYZ)))
 func elbow(l: float, q: float) -> void: sk.set_bone_pose_rotation(FOREL, Quaternion(AL, l)); sk.set_bone_pose_rotation(FORER, Quaternion(AR, q))
 func arms(a: float, b: float, c: float, d: float) -> void: r(ARML, a, 0, b); r(ARMR, c, 0, -d)
@@ -40,3 +45,17 @@ func dance(b: float, st := 0) -> void:
 func sit() -> void: reset(0, -0.45); arms(-1, 0.55, -1, 0.55); elbow(0.4, 0.4); legs(-1.45, -1.45, 1.2, 1.2)
 func aim(p: float, a: float) -> void: run(p, a); r(ARMR, -1.5, 0, -0.62); sk.set_bone_pose_rotation(FORER, Quaternion(AR, 0.05)); r(ARML, -1.25, 0.5, 0.62); sk.set_bone_pose_rotation(FOREL, Quaternion(AL, 0.6)); sk.rotation.x = 0.05
 func air() -> void: reset(0.12); arms(-0.3, -1.2, -0.3, -1.6); elbow(0.5, 0.5); legs(-1.25, -0.5, 1.4, 0.9); r(HEAD, -0.15)
+
+static var _rein := {}
+static func _ohne_augen(m: Mesh) -> Mesh: # alte Kugelaugen stecken noch in der Kopfbedeckung
+	if _rein.has(m): return _rein[m]
+	var neu := ArrayMesh.new()
+	for f in m.get_surface_count():
+		var a := m.surface_get_arrays(f); var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var J := PackedInt32Array(); if I.is_empty(): I = PackedInt32Array(range(V.size()))
+		for i in range(0, I.size(), 3):
+			var weg := true
+			for j in 3: var p := V[I[i + j]]; if Vector3(absf(p.x) - 0.133, p.y - 2.136 + 1.76 * float(V[0].y < 1.5), p.z - 0.33).length() > 0.115: weg = false
+			if not weg: for j in 3: J.append(I[i + j])
+		if J.is_empty(): continue
+		a[Mesh.ARRAY_INDEX] = J; neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(f) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM_BASE | 0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
+	_rein[m] = neu; return neu

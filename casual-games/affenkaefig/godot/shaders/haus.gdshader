@@ -3,11 +3,21 @@ shader_type spatial;
 #include "stoff.gdshaderinc"
 uniform sampler2D luft : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 org = vec3(0.);
-varying vec4 vWin; varying flat vec2 vK; varying flat vec3 vExt; varying vec3 vW; varying vec3 vWn;
-void vertex() { vWin = CUSTOM0; vK = CUSTOM0.zw; vExt = CUSTOM1.xyz; vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vWn = NORMAL; }
+uniform int hn = 0; uniform vec4 ha[8]; uniform vec4 hb[8]; uniform float hc[8];
+varying flat float vH; varying vec4 vWin; varying flat vec2 vK; varying flat vec3 vExt; varying vec3 vW; varying vec3 vWn;
+void vertex() { vWin = CUSTOM0; vK = CUSTOM0.zw; vExt = CUSTOM1.xyz; vW = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vWn = NORMAL; vH = -1.; if (length(vW.xz - vec2(-1455., -704.)) < 12.5) vK.x = 10.;
+	for (int i = 0; i < hn; i++) { vec2 q = vW.xz - ha[i].xy; if (abs(dot(q, ha[i].zw)) < hb[i].x + 1.5 && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].y + 1.5) vH = float(i); } }
 float bx(vec2 p, vec2 a, vec2 b, float e) { vec2 q = smoothstep(a - e, a + e, p) * (1. - smoothstep(b - e, b + e, p)); return q.x * q.y; }
       vec3 facade(vec3 base, vec3 vv, vec3 cam, inout float ro, inout float me, inout float gl, inout float bmp, inout vec3 em, inout vec2 re){
         float kd=floor(vK.x+.5),sd=vK.y;vec2 p=vWin.xy;float d=length(vv),e=clamp(d*.0012,.004,.12),nr=1.-smoothstep(25.,90.,d);
+        if(vH>-.5){vec2 q=p;float r=fract(q.x*3.);re=vec2((smoothstep(.0,.2,r)-smoothstep(.5,.7,r)-.5)*.55*nr,0.);bmp=1.;me=.2;ro=.5;float sch=fbm(vec3(q*vec2(.9,.12),sd*3.));vec3 c=mix(vec3(.40,.42,.40),vec3(.30,.35,.36),fract(sd*5.3))*(.8+.35*sch);c=mix(c,c*vec3(.75,.6,.48),smoothstep(.62,.85,sch)*.6);c=mix(c,vec3(.24,.235,.22)*(.8+.4*fbm(vec3(q*2.,1.))),1.-smoothstep(.9-e,.9+e,q.y));float o=vExt.x-q.y;float bd=smoothstep(.75-e,.75+e,o)*(1.-smoothstep(1.9-e,1.9+e,o));if(vExt.z>14.&&vExt.x>4.5){float m=1.-smoothstep(.03,.03+e,abs(fract(q.x/1.2)-.5)*1.2);c=mix(c,mix(vec3(.05,.065,.07),vec3(.28,.30,.29),m),bd);re*=1.-bd;gl=bd*(1.-m);ro=mix(ro,.12,bd);em+=vec3(.9,.8,.55)*gl*min(night,1.)*.5;}c=mix(c,vec3(.12,.13,.13),1.-smoothstep(.1,.1+e,abs(o-.1)));return c;}
+        if(kd==10.){vec2 q=p;float hw=vExt.z*.5;vec2 us=q/1.7+vec2(sd,0.);vec3 ma=stoff(STEIN,us),rr=rel(STEIN,us);re=rr.xy*.7;ro=.85;bmp=1.;vec3 c=vec3(.42,.36,.27)*mix(vec3(1.),ma,.55)*(.85+.3*fbm(vec3(q*.5,sd)));
+          float fh=3.9,f=floor(q.y/fh),y=q.y-f*fh;vec3 hell=vec3(.60,.55,.45)*(.85+.25*fbm(vec3(q*3.,2.)));
+          float eck=step(hw-.42-.2*step(.5,fract(q.y*1.1)),abs(q.x));c=mix(c,hell*(1.-.45*(1.-smoothstep(.0,.05,abs(fract(q.y*2.2)-.5)*.4545))*nr),eck*step(1.5,vExt.z));re*=1.-eck;
+          float ge=smoothstep(.0,.03,y)*(1.-smoothstep(.28,.28+e,y))*step(.5,f);c=mix(c,hell*(.7+.5*smoothstep(0.,.28,y)),ge);c*=1.-.35*smoothstep(-.22,0.,y-fh)*step(y,fh);c=mix(c,vec3(.13,.125,.12)*(.8+.4*ma.g),1.-smoothstep(1.-e,1.+e,q.y));
+          float nx2=max(1.,floor(vExt.z/2.7)),w2=vExt.z/nx2,cx2=floor((q.x+hw)/w2);vec2 l=vec2(q.x+hw-(cx2+.5)*w2,y-1.1);if(vExt.z>2.2&&(f+.9)*fh<max(vExt.x,vExt.y-1.5)){float b=.52,h=1.35,R=1.04;vec2 a=vec2(abs(l.x),l.y);float dd=l.y<h?max(a.x-b,-l.y):length(vec2(a.x+R-b,l.y-h))-R;
+            float o=1.-smoothstep(.17-e,.17+e,dd),i2=1.-smoothstep(-e,e,dd);c=mix(c,hell,o);c*=1.-.4*o*(1.-i2)*step(a.x,b)*step(l.y,0.);float m=min(1.,(1.-smoothstep(.03,.03+e,abs(l.x)))+(1.-smoothstep(.03,.03+e,abs(l.y-h+.05)))+(1.-smoothstep(.05,.05+e,-dd)));float lit=step(.6,h21(vec2(cx2+sd,f)));vec3 g=mix(vec3(.02,.025,.03),vec3(.16,.09,.05),m);c=mix(c,g,i2);re*=1.-o;gl=i2*(1.-m);em+=gl*lit*night*vec3(1.5,.85,.38);}
+          return c;}
         float ly=kd==5.||kd==7.?STEIN:kd==8.?KLINKER:PUTZ;vec2 uw=p/(ly==STEIN?1.9:ly==KLINKER?1.35:2.4)+vec2(sd*.37,0.);vec3 ma=stoff(ly,uw),rr=rel(ly,uw);re=rr.xy;ro=clamp(rr.z,.6,.95);bmp=1.;
         float na=1.-smoothstep(6.,26.,d);
         float n=mix(.5,fbm(vec3(p*.7,sd)),1.-smoothstep(60.,160.,d)),f=clamp(ma.g*.5,0.,1.);if(ly==KLINKER)base=mix(base,vec3(dot(base,vec3(.33))),.45);vec3 c=base*(.92+.16*n)*(ly==PUTZ?mix(vec3(1.),ma,.75):ma*1.08);
@@ -39,6 +49,7 @@ float bx(vec2 p, vec2 a, vec2 b, float e) { vec2 q = smoothstep(a - e, a + e, p)
       vec3 roof(vec3 base, vec3 vv, inout float ro, inout float bmp, inout vec2 re){vec2 p=vWin.xy;float d=length(vv),nr=1.-smoothstep(12.,60.,d);vec3 c=base;float na=1.-smoothstep(30.,140.,d);if(org.z>.5){vec2 g=(vW.xz-org.xy)/256.;c=mix(texture(luft,g).rgb,textureLod(luft,g,3.5).rgb,na*.8);}c=photo(c);
         float ly=vWn.y>.96?SCHOTTER:c.r>c.b*1.9?ZIEGEL:SCHIEFER;vec2 u=p/(ly==SCHIEFER?1.7:2.4);vec3 ma=stoff(ly,u),rr=rel(ly,u);c*=mix(vec3(1.),vec3(dot(ma,vec3(.33))),ly==SCHOTTER?.5:1.);if(ly!=SCHOTTER)c=mix(c,mix(vec3(.16,.165,.175),vec3(.34,.12,.07),step(8.5,ly))*ma,na*.45);re=rr.xy;ro=clamp(rr.z,.5,.95);bmp=1.;return c*1.05;}
 void fragment() {
+	if (vH > -.5) { int i = int(vH + .5); vec2 q = vW.xz - ha[i].xy; if (hb[i].z > 0. && dot(q, ha[i].zw) > hb[i].x - 3. && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].z && vW.y < hc[i] + hb[i].w) discard; }
 	float ro = .88, me = 0., gl = 0., bmp = 0.; vec2 re = vec2(0.); vec3 em = vec3(0.), bc = lin(COLOR.rgb), T = normalize(vec3(-vWn.z, 0., vWn.x) + vec3(1e-4, 0., 0.)), B = normalize(cross(vWn, T)); if (B.y < 0.) B = -B;
 	ALBEDO = vWin.z > 90. ? roof(bc, VERTEX, ro, bmp, re) : vWin.z > 80. ? bc : facade(bc, VERTEX, CAMERA_POSITION_WORLD, ro, me, gl, bmp, em, re);
 	ROUGHNESS = mix(ro, .08, gl); METALLIC = me; EMISSION = em; SPECULAR = mix(.3, .5, gl);

@@ -31,4 +31,5 @@ g_pl={ "type": "vec4", "value": Vector4(0, 0, 0, 0) }
 g_pt={ "type": "vec4", "value": Vector4(0, 0, 0, 0) }
 hmap={ "type": "sampler2D", "value": "" }
 karte={ "type": "sampler2D", "value": "" }
+platz={ "type": "sampler2D", "value": "" }
 maske={ "type": "sampler2D", "value": "" }

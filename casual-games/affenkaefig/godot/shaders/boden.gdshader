@@ -3,10 +3,12 @@ shader_type spatial;
 #include "stoff.gdshaderinc"
 global uniform sampler2D karte : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 global uniform sampler2D maske : filter_linear, repeat_disable;
+global uniform sampler2D platz : filter_linear, repeat_disable;
 uniform sampler2D luft : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 org = vec3(0.);
 uniform float weit = 0.;
 varying vec3 wp;
+float f_(vec2 u) { return n3(vec3(u * 5., 9.)); }
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; w.y = hgt(w.xz); NORMAL = hnor(w.xz, weit > .5 ? 24. : 4.);
 	if (weit > .5) w.y -= 7. * (1. - smoothstep(g_pl.w - 150., g_pl.w - 20., length(w.xz - g_pl.xz)));
@@ -18,10 +20,12 @@ void fragment() {
 	// Nah am Spieler echtes Material, nur der Farbton kommt weich aus dem Luftbild
 	if (nah > 0. && weit < .5) {
 		vec3 w = photo(org.z > .5 ? textureLod(luft, ug, 4.).rgb : textureLod(karte, g, 0.).rgb); float l = dot(w, vec3(.3, .59, .11)), n = n3(vec3(wp.xz * .09, 3.)), hof = smoothstep(.4, .8, mk.b);
-		vec2 u = wp.xz; vec3 a = stoff2(WIESE, u / 2.2, n), b = stoff2(SCHOTTER, u / 3., n); float gn = smoothstep(-.03, .012, w.g - max(w.r, w.b) + (dot(a, vec3(.33)) - 1.) * .02 + (n - .5) * .03);
-		float hell = clamp(pow(l / .13, .45), .72, 1.35); vec3 gr = mix(vec3(.085, .125, .042), vec3(.15, .165, .07), n) * mix(vec3(1.), a, .85), er = mix(vec3(.235, .215, .175), vec3(.22, .212, .197), hof) * b;
-		vec3 m = mix(er, gr, gn) * hell; m = mix(m, m * clamp(w / max(l, .02) , .6, 1.5), .35); c = mix(fern, m, nah);
-		vec3 ra = rel(WIESE, u / 2.2), rb = rel(SCHOTTER, u / 3.), r = mix(rb, ra, gn); re = r.xy * nah * (1. - wa); ro = mix(.95, r.z, nah);
+		vec2 u = wp.xz; vec3 a = stoff2(WIESE, u / 2.2, n), b = stoff2(SCHOTTER, u / 3., n); float gn = smoothstep(-.045, .03, w.g - max(w.r, w.b) + (dot(a, vec3(.33)) - 1.) * .05 + (n - .5) * .05 + (h21(floor(u * 60.)) - .5) * .012);
+		float hell = clamp(pow(l / .13, .45), .72, 1.35); vec3 gr = mix(vec3(.085, .125, .042), vec3(.15, .165, .07), n) * mix(vec3(1.), a, .85), tr = vec3(.20, .172, .092) * mix(vec3(1.), a * vec3(1., .95, 1.), .9) * (.8 + .4 * n3(vec3(u * .5, 6.))), er = mix(mix(tr, vec3(.19, .165, .12) * b, smoothstep(.6, .72, n3(vec3(u * .16, 5.)))), vec3(.22, .212, .197) * b, hof);
+		vec2 pu = (wp.xz - vec2(-720., -700.)) / vec2(1856., 1344.); vec3 pz = any(greaterThan(abs(pu - .5), vec2(.5))) ? vec3(0.) : texture(platz, pu).rgb; float hart = max(smoothstep(.35, .65, mk.g) * (1. - gn), smoothstep(.5 - .03, .5 + .03, pz.r + (n3(vec3(u * 1.7, 2.)) - .5) * .05)), bet = max(smoothstep(.45, .55, pz.b), (1. - step(.001, pz.r)) * step(.5, n3(vec3(floor(u / 24.), 4.))));
+		vec3 as = vec3(.17, .17, .175) * mix(vec3(1.), stoff2(ASPHALT, u / 4., n), 1.2) * (.85 + .3 * n), be = vec3(.36, .35, .325) * mix(vec3(1.), stoff(PUTZ, u / 3.), .9) * (.82 + .3 * n); vec2 fu = abs(fract(vec2(dot(u, vec2(.966, -.257)), dot(u, vec2(.257, .966))) / 5.) - .5); float jb = .003 + d * .0004; float jo = smoothstep(.494 - jb, .494 + jb * .5, max(fu.x, fu.y)) * (1. - smoothstep(25., 70., d)); be *= 1. - .45 * jo; float fl = smoothstep(.62, .8, n3(vec3(u * .22, 8.))) * smoothstep(.4, .7, n3(vec3(u * 1.3, 1.))); vec3 ha_ = mix(as, be, bet) * (1. - .35 * fl); ha_ = mix(ha_, gr * .8, jo * bet * smoothstep(.6, .75, n3(vec3(u * .9, 3.))) * .8); ha_ = mix(ha_, vec3(.62, .42, .03) * (.7 + .4 * f_(u)), smoothstep(.93, .97, pz.g) * .85);
+		vec3 m = mix(mix(er, gr, gn), ha_, hart) * hell; m = mix(m, m * clamp(w / max(l, .02) , .6, 1.5), .35 * (1. - hart * .7)); c = mix(fern, m, nah);
+		vec3 ra = rel(WIESE, u / 2.2), rb = rel(SCHOTTER, u / 3.), r = mix(mix(rb, ra, max(gn, 1. - hof)), rel(ASPHALT, u / 4.), hart); re = r.xy * nah * (1. - wa); ro = mix(.95, r.z, nah);
 	}
 	ALBEDO = mix(c, vec3(.006, .024, .034), wa * .92); ROUGHNESS = mix(ro, .06, wa); SPECULAR = mix(.3, .6, wa); vec3 N = NORMAL;
 	if (wa > .1) { float t = TIME * .7; vec2 q = wp.xz * .42; float k = 1. - smoothstep(60., 500., d); vec3 b = vec3(n3(vec3(q + t, t * .4)) + .5 * n3(vec3(q * 2.7 - t, 1.)) - .75, 0., n3(vec3(q - t, 4. + t * .4)) + .5 * n3(vec3(q * 2.7 + t, 9.)) - .75) * .13 * (.15 + .85 * k); N = normalize(N + (VIEW_MATRIX * vec4(b, 0.)).xyz * wa); }

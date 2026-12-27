@@ -34,7 +34,8 @@ static func file(f: String) -> PackedByteArray: return FileAccess.get_file_as_by
 static func words(s: String) -> PackedByteArray: return Marshalls.base64_to_raw(s)
 
 static func load_height() -> void:
-	var im := Image.new(); im.load_png_from_buffer(file("hoehe")); hb = im.get_data()
+	var im := Image.new(); im.load_png_from_buffer(file("hoehe")); hb = im.get_data(); Hallen.lade(); Hallen.ebne(hb); im = Image.create_from_data(im.get_width(), im.get_height(), false, im.get_format(), hb)
+	var pl := Image.new(); pl.load_webp_from_buffer(file("platz")); pl.convert(Image.FORMAT_RGB8); RenderingServer.global_shader_parameter_set("platz", ImageTexture.create_from_image(pl))
 	RenderingServer.global_shader_parameter_set("hmap", ImageTexture.create_from_image(im)); var m := Image.new(); m.load_png_from_buffer(file("maske")); m.convert(Image.FORMAT_RGB8); mb = m.get_data(); RenderingServer.global_shader_parameter_set("maske", ImageTexture.create_from_image(m))
 	karte = Image.new(); karte.load_webp_from_buffer(file("karte")); karte.convert(Image.FORMAT_RGB8); var k := karte.duplicate() as Image; k.generate_mipmaps(); RenderingServer.global_shader_parameter_set("karte", ImageTexture.create_from_image(k))
 
@@ -52,7 +53,13 @@ static func load_houses() -> void:
 				if cells.has(k): cells[k].append(id)
 				else: cells[k] = PackedInt32Array([id])
 		o += 5 + c * 2
+	Hallen.waende()
 
+static func koerper(c: Vector2, h: float, y: float, p: Array) -> void: # zusaetzlicher Hindernis-Grundriss
+	var o := B.size(); var id := bo.size(); bo.append(o); B.append_array([c.x, c.y, h, y, p.size()]); var a := Vector2(1e9, 1e9); var b := -a
+	for q: Vector2 in p: B.append_array([q.x, q.y]); a = a.min(q); b = b.max(q)
+	bb.append_array([a.x, b.x, a.y, b.y])
+	for i in range(floori((a.x - 3) / CS), floori((b.x + 3) / CS) + 1): for j in range(floori((a.y - 3) / CS), floori((b.y + 3) / CS) + 1): var k := Vector2i(i, j); cells[k] = cells.get(k, PackedInt32Array()) + PackedInt32Array([id])
 static func load_roads() -> void:
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/map.json")); names = D.names; var a := words(D.roads); var i := 0; var s := a.size()
 	while i < s:

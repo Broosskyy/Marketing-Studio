@@ -27,6 +27,7 @@ static func _platte(g: float, n: int) -> PlaneMesh: var p := PlaneMesh.new(); p.
 func mat(s: Shader, k: Vector2i, t: Texture2D, order := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = s; m.render_priority = order; m.set_shader_parameter("org", Vector3(k.x * 256, k.y * 256, 1 if t else 0)); if t: m.set_shader_parameter("luft", t)
 	m.set_shader_parameter("farbe", Bau.farbe); m.set_shader_parameter("relief", Bau.relief)
+	if s == haus and t: Hallen.fuer(m, k)
 	return m
 func setup(models: Dictionary) -> void:
 	meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/town.json")); plain = mat(haus, Vector2i.ZERO, null); lampe = models.props.lamp.m.values()[0]
@@ -46,7 +47,7 @@ func _baeume() -> void:
 	var rows := b.decode_u32(nc * 4 + 4); var o := nc * 4 + 8; var l := rows * 512 * 4; _frei(b, o, l); b = bdat; var t := [ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o, o + l))), ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_RGBA8, b.slice(o + l, o + l * 2)))]
 	for q: Array in [[nah_mat, "baum_nah", "zweig"], [fern_mat, "baum_fern", "baumbild"]]:
 		var im := Image.new(); im.load_png_from_buffer(Geo.file(q[2])); im.generate_mipmaps(); q[0].shader = load("res://shaders/%s.gdshader" % q[1]); q[0].set_shader_parameter("dat", t[0]); q[0].set_shader_parameter("dat2", t[1]); q[0].set_shader_parameter("bild", ImageTexture.create_from_image(im))
-	nah_netz = _krone(44 if stufe else 30); var x := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
+	nah_netz = _krone([35, 63, 91][stufe]); var x := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
 	for d: Vector2 in [Vector2(1, 0), Vector2(0, 1)]: for c: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1)]: P.append(Vector3(d.x * c.x * 0.5, c.y, d.y * c.x * 0.5)); U.append(Vector2((c.x + 1) / 2, c.y)); N.append(Vector3.UP)
 	a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_NORMAL] = N; x.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var st := 1 if stufe else 2; fern_mat.set_shader_parameter("schritt", st)
 	for i in 29:
@@ -83,9 +84,10 @@ func _krone(n: int) -> ArrayMesh: # Stamm und Blattkarten auf einer Kronenkugel
 	for i in 5:
 		var A := Vector3(cos(i / 5.0 * TAU), 0, sin(i / 5.0 * TAU)); var B := Vector3(cos((i + 1) / 5.0 * TAU), 0, sin((i + 1) / 5.0 * TAU)); var up := Vector3(0, 0.62, 0)
 		for v: Array in [[A, 0], [B, 1], [B, 0], [A, 0], [A, 1], [B, 1]]: P.append(v[0] * (0.03 if v[1] else 0.075) + up * v[1]); N.append((v[0] + Vector3(0, 0.2, 0)).normalized()); U.append(Vector2(0.25, 0.5)); K.append(Vector2.ONE)
+	var B := [[Vector3(0, 0.76, 0), 0.5], [Vector3(0.42, 0.60, 0.10), 0.46], [Vector3(-0.30, 0.64, 0.34), 0.44], [Vector3(-0.28, 0.52, -0.36), 0.46], [Vector3(0.22, 0.48, -0.44), 0.40], [Vector3(0.12, 0.42, 0.42), 0.36], [Vector3(-0.52, 0.45, -0.02), 0.34]] # mehrere Laubballen statt einer Kugel
 	for i in n:
-		var t := (i + 0.5) / n; var a := i * 2.39996; var y := 1 - 2 * t; var r := sqrt(1 - y * y) * (0.5 + (i * 7 % 5) * 0.12); var c := Vector3(cos(a) * r, 0.63 + y * (0.24 + (i * 5 % 4) * 0.035), sin(a) * r); var nr := Vector3(c.x, (c.y - 0.5) * 1.9, c.z).normalized(); var rt := nr.cross(Vector3(sin(i * 7), cos(i * 3), sin(i * 5)).normalized()).normalized(); var u2 := rt.cross(nr); var S := 0.4 + (i * 11 % 7) * 0.05
-		for q: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]: P.append(c + (rt * q.x + u2 * q.y) * S * Vector3(1, 0.42, 1)); N.append(nr); U.append(Vector2((q.x + 1) / 4, (q.y + 1) / 2)); K.append(Vector2.ZERO)
+		var ba: Array = B[i % B.size()]; var j := i / B.size(); var nn := n / B.size() + 1; var y := 1 - 2 * (j + 0.35) / nn; var a := j * 2.39996 + i * 1.7; var r := sqrt(maxf(0, 1 - y * y)); var nr := Vector3(cos(a) * r, y, sin(a) * r).normalized(); var c: Vector3 = ba[0] + nr * ba[1] * Vector3(0.8, 0.36, 0.8); var rt := nr.cross(Vector3(sin(i * 7), cos(i * 3), sin(i * 5)).normalized()).normalized(); rt = (rt + nr * 0.35 * sin(i * 3.1)).normalized(); var u2 := rt.cross(nr).normalized(); var S: float = ba[1] * (0.62 + (i * 11 % 7) * 0.06); var nk := (nr * 0.7 + (c - Vector3(0, 0.5, 0)).normalized() * 0.5 + Vector3(0, 0.25, 0)).normalized()
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]: P.append(c + (rt * q.x + u2 * q.y) * S * Vector3(1, 0.46, 1)); N.append(nk); U.append(Vector2((q.x + 1) / 4, (q.y + 1) / 2)); K.append(Vector2.ZERO)
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = K; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 func _gras() -> void:
 	var P := PackedVector3Array()
