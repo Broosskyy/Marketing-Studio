@@ -5613,6 +5613,20 @@ func _check_behind(game) -> void:
 	check(v.fills_screen() and absf(on_wide.x-200.0)<16.0 and on_wide.y>200.0,"behind the mech: marks follow the picture behind the whole screen %s" % [on_wide])
 	v._set_wide(true)
 	check(v.wide_picture.visible and v.wide_picture.texture!=null and v.hud.self_modulate.a<1.0,"behind the mech: the arena fills the screen during a run")
+	var arena: Object = v.arena_3d
+	arena.detail = 1.0
+	arena.detail_wait = 0.0
+	arena.ease_off(0.016,0.1)
+	var stays: float = arena.detail
+	for i in range(12): arena.ease_off(0.040,2.0)
+	check(stays==1.0 and is_equal_approx(arena.detail,0.6),"3D: the picture gets coarser step by step on a slow device, never below 60 percent")
+	arena.detail = 1.0
+	check(arena.sky.sky!=null and arena.ground_look!=null,"3D: every world has its own sky and ground")
+	arena.lite = true
+	arena._simple()
+	check(arena.ground_look.get_shader_parameter("simple")==true and arena.Kit.material(false).get_shader_parameter("gloss")==0.0,"3D: a slow device does without the costly surfaces")
+	arena.lite = false
+	arena._simple()
 	v._set_wide(false)
 	check(not v.wide_picture.visible and v.wide_picture.texture==null and v.hud.self_modulate.a==1.0,"behind the mech: everything is back after it")
 	v.arena_3d.frame = Rect2()

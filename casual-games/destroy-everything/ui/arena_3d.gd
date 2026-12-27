@@ -5,6 +5,7 @@ const Kit := preload("res://ui/mesh_kit.gd")
 const Models := preload("res://ui/models_3d.gd")
 const Rules := preload("res://core/world_eater.gd")
 const Look := preload("res://ui/cosmetic_art.gd")
+const Scenery := preload("res://ui/scenery_3d.gd")
 const U := 0.025
 const PITCH := 56.0
 const LENS := 40.0
@@ -131,6 +132,7 @@ var eye := Camera3D.new()
 var sun := DirectionalLight3D.new()
 var flash_light := OmniLight3D.new()
 var sky := Environment.new()
+var own_light := OmniLight3D.new()
 var stage := Node3D.new()
 var things := Node3D.new()
 var player := {}
@@ -148,6 +150,10 @@ var later: Array = []
 var dice := RandomNumberGenerator.new()
 var calm := false
 var lite := false
+# Share of the full sharpness. Falls step by step on a device that cannot keep up, and stays there.
+var detail := 1.0
+var detail_wait := 3.0
+var ground_look: ShaderMaterial
 var side := Vector3.RIGHT
 var up := Vector3.UP
 var focus := Vector3.ZERO
@@ -159,6 +165,7 @@ var chase := false
 var frame := Rect2()
 # How high marks on the ground lie: above painted roads.
 var lift := 0.0
+var area_shown := Vector2(50,50)
 var speed_kick := 0.0
 var ahead := Vector2.UP
 var clock := 0.0
@@ -228,11 +235,14 @@ func _ready() -> void:
 	fill.light_specular = 0.2
 	add_child(fill)
 	flash_light.omni_range = 9.0
+	own_light.omni_range = 7.0
+	own_light.light_energy = 0.0
 	flash_light.light_energy = 0.0
 	add_child(flash_light)
 	eye.fov = LENS
 	eye.near = 0.5
 	eye.far = 140.0
+	add_child(own_light)
 	eye.rotation_degrees = Vector3(-PITCH,0,0)
 	add_child(eye)
 	eye.make_current()
@@ -351,24 +361,22 @@ func _land(floors: Array, region: int, area: Vector2):
 	sky.background_color = haze
 	sky.background_mode = Environment.BG_SKY if chase else Environment.BG_COLOR
 	if chase:
-		haze = haze.lightened(0.10)
-		var dome := ProceduralSkyMaterial.new()
-		dome.sky_top_color = haze.darkened(0.55)
-		dome.sky_horizon_color = haze
-		dome.sky_curve = 0.22
-		dome.ground_horizon_color = haze
-		dome.ground_bottom_color = haze
-		dome.sun_angle_max = 0.0
-		var air := Sky.new()
-		air.sky_material = dome
-		air.radiance_size = Sky.RADIANCE_SIZE_32
-		sky.sky = air
-		sky.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		haze = Color(Scenery.LOOKS[region][2])
+		sky.sky = Scenery.dome(region)
+		sky.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	sky.fog_light_color = haze
 	sky.ambient_light_color = Color(mood[1])
-	sky.ambient_light_energy = 1.05
+	sky.ambient_light_energy = 0.80 if chase else 1.05
+	sky.tonemap_mode = Environment.TONE_MAPPER_ACES if chase else Environment.TONE_MAPPER_LINEAR
+	sky.tonemap_exposure = 1.25 if chase else 1.0
+	sky.tonemap_white = 4.0 if chase else 1.0
+	sky.adjustment_enabled = chase
+	sky.adjustment_contrast = 1.06
+	sky.adjustment_saturation = 1.22
+	_simple()
+	area_shown = area*U
 	sun.light_color = Color(mood[2])
-	sun.light_energy = mood[3]*1.45
+	sun.light_energy = mood[3]*(1.95 if chase else 1.45)
 	var size: Vector2 = area*U
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -386,6 +394,13 @@ func _land(floors: Array, region: int, area: Vector2):
 	# Drawn first, so that roads win where the depth cannot tell them from the ground.
 	floor_look.render_priority = -1
 	ground.material_override = floor_look
+	if chase:
+		var wet := Scenery.ground(region,picture,Vector2(area.x/picture.get_width(),area.y/picture.get_height()),area*U,calm)
+		wet.set_shader_parameter("tint",Color(mood[4]))
+		wet.render_priority = -1
+		ground.material_override = wet
+		ground_look = wet
+		wet.set_shader_parameter("simple",lite)
 	stage.add_child(ground)
 	var paint := Kit.new()
 	paint.flat(Rect2(-90,-90,size.x+180,90),-0.02,haze.darkened(0.45))
@@ -397,7 +412,7 @@ func _land(floors: Array, region: int, area: Vector2):
 func _static(kit, outline: bool, shade: bool) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = kit.mesh()
-	node.material_override = Kit.material(outline and not calm)
+	node.material_override = Kit.matte() if chase else Kit.material(outline and not calm)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage.add_child(node)
 
@@ -481,7 +496,9 @@ func _border(k, region: int, size: Vector2, gaps: Array = []) -> void:
 	line.call(Vector3(-0.3,0,0),Vector3.BACK,size.y)
 	line.call(Vector3(size.x+0.3,0,0),Vector3.BACK,size.y)
 	# Skyline behind the walls; low in front so that it never hides the arena.
-	for i in range(110 if chase else 46):
+	var town: Object = Kit.new() if chase else k
+	var cliffs: Object = Kit.new() if chase else k
+	for i in range(130 if chase else 46):
 		var spot := i%4
 		var wide := own.randf_range(2.0,4.6)
 		var tall := own.randf_range(2.5,9.0) if spot!=1 or chase else own.randf_range(0.6,1.4)
@@ -493,20 +510,43 @@ func _border(k, region: int, size: Vector2, gaps: Array = []) -> void:
 		var at := Vector3(own.randf_range(-6,size.x+6),0,-off) if spot==0 else Vector3(own.randf_range(-6,size.x+6),0,size.y+off) if spot==1 else Vector3(-off,0,own.randf_range(-4,size.y+4)) if spot==2 else Vector3(size.x+off,0,own.randf_range(-4,size.y+4))
 		var tone := haze.lerp(Color("#3a4252"),own.randf_range(0.2,0.6)).darkened(own.randf_range(0.0,0.3))
 		if region==4:
-			k.crystal(at,at+Vector3(own.randf_range(-1,1),tall,own.randf_range(-1,1)),wide*0.5,tone,6)
+			cliffs.crystal(at-Vector3(0,tall*0.5 if chase else 0.0,0),at+Vector3(own.randf_range(-1,1),tall,own.randf_range(-1,1)),wide*(0.95 if chase else 0.5),tone,6)
 			continue
 		if region==3 and i%3!=0:
-			k.crystal(at,at+Vector3(own.randf_range(-1,1),tall*0.8,0),wide*0.4,Color("#a9d6ee"),5)
+			cliffs.crystal(at-Vector3(0,tall*0.45 if chase else 0.0,0),at+Vector3(own.randf_range(-1,1),tall*0.8,0),wide*(0.75 if chase else 0.4),Color("#a9d6ee"),5)
+			continue
+		if chase:
+			_house(town,own,at,wide,tall,tone.darkened(0.25),light)
 			continue
 		k.box(at+Vector3(0,tall*0.5,0),Vector3(wide,tall,wide*0.8),tone,Vector3.ZERO,0.10)
 		if tall>2.0:
 			for row in range(int(tall/1.3)):
-				# Lit windows on the side that faces the arena.
-				if chase and spot!=0:
-					var shift := own.randf_range(-0.2,0.2)*wide
-					var broad := wide*own.randf_range(0.25,0.6)
-					if own.randf()<0.65: k.box(at+(Vector3(shift,0.9+row*1.3,-wide*0.4) if spot==1 else Vector3(wide*0.5*(1.0 if spot==2 else -1.0),0.9+row*1.3,shift)),Vector3(broad,0.16,0.06) if spot==1 else Vector3(0.06,0.16,broad),light if own.randf()<0.6 else Models.AMBER,Vector3.ZERO,0.01)
-				elif own.randf()<0.65: k.box(at+Vector3(own.randf_range(-0.2,0.2)*wide,0.9+row*1.3,wide*0.4),Vector3(wide*own.randf_range(0.25,0.6),0.16,0.06),light if own.randf()<0.6 else Models.AMBER,Vector3.ZERO,0.01)
+				if own.randf()<0.65: k.box(at+Vector3(own.randf_range(-0.2,0.2)*wide,0.9+row*1.3,wide*0.4),Vector3(wide*own.randf_range(0.25,0.6),0.16,0.06),light if own.randf()<0.6 else Models.AMBER,Vector3.ZERO,0.01)
+	if chase:
+		for part in [[town,false],[cliffs,true]]:
+			if part[0].points.is_empty(): continue
+			var node := MeshInstance3D.new()
+			node.mesh = part[0].mesh()
+			node.material_override = Scenery.town(region,calm,part[1])
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stage.add_child(node)
+
+# A tower with steps, roof lights and glowing edges. The windows come from the shader.
+func _house(k, own: RandomNumberGenerator, at: Vector3, wide: float, tall: float, tone: Color, light: Color) -> void:
+	var deep := wide*own.randf_range(0.7,1.0)
+	k.box(at+Vector3(0,tall*0.5,0),Vector3(wide,tall,deep),tone)
+	var top := tall
+	if tall>7.0:
+		k.box(at+Vector3(0,tall+tall*0.11,0),Vector3(wide*0.68,tall*0.22,deep*0.68),tone.lightened(0.05))
+		top = tall*1.22
+	if own.randf()<0.45:
+		# Glowing edges on every corner.
+		for x in [-0.5,0.5]:
+			for z in [-0.5,0.5]: k.box(at+Vector3(x*wide,tall*0.5,z*deep),Vector3(0.10,tall,0.10),light)
+	if own.randf()<0.5: k.box(at+Vector3(0,tall+0.05,0),Vector3(wide*1.03,0.12,deep*1.03),light)
+	if own.randf()<0.4:
+		k.tube(at+Vector3(0,top,0),at+Vector3(0,top+2.4,0),0.06,0.03,tone.darkened(0.4),4)
+		k.ball(at+Vector3(0,top+2.45,0),Vector3.ONE*0.22,Color(1.0,0.15,0.12,0.0),Vector3.ZERO,5,3)
 
 # ---------------------------------------------------------------- flat pictures in the room
 func _quad(origin: Vector3, x: Vector3, y: Vector3, tone: Color, kind: float, a: float, b: float, c: float) -> void:
@@ -587,7 +627,76 @@ func _bit(kind: int, at: Vector3, speed: Vector3, life: float, size: float, tone
 func _any() -> Vector3:
 	return Vector3(dice.randf_range(-1,1),dice.randf_range(-0.2,1),dice.randf_range(-1,1)).normalized()
 
+# What floats in the air of a world, search lights over the town and the fire of the engines.
+func _air(_delta: float) -> void:
+	var region: int = clampi(run.map_index if "map_index" in run and not "region" in run else run.region,0,5)
+	var trim := Color(Scenery.LOOKS[region][5])
+	var mid := Vector3(area_shown.x*0.5,0,area_shown.y*0.5)
+	if not calm:
+		for i in range(4):
+			var turn := float(i)*TAU/4.0+0.6
+			var foot := mid+Vector3(cos(turn)*(area_shown.x*0.5+14.0),4.0,sin(turn)*(area_shown.y*0.5+14.0))
+			var lean := Vector3(sin(clock*0.31+i*1.7)*0.55,1.0,cos(clock*0.23+i*2.1)*0.55).normalized()
+			ray(foot,foot+lean*34.0,3.2,Color(trim.lightened(0.45),0.11),1.0,1.0)
+		# Air traffic between the towers.
+		for i in range(6):
+			var far := fposmod(clock*(2.2+0.5*i)+i*23.0,130.0)-65.0
+			var tall := 11.0+i*2.3
+			var place := mid+(Vector3(far,tall,-area_shown.y*0.5-9.0-i*3.0) if i%2==0 else Vector3(-far,tall,area_shown.y*0.5+9.0+i*3.0))
+			glow(place,0.55,Color(1.0,0.95,0.8,0.9))
+			if fmod(clock+i*0.3,1.2)<0.2: glow(place+Vector3(0.7,0,0),0.75,Color(1.0,0.2,0.15,1.0))
+	if calm or lite: return
+	# Wrapped around the camera, so a few dozen are enough everywhere.
+	var middle := eye.position-eye.global_basis.z*9.0
+	for i in range(64):
+		var seed := Vector3(fposmod(i*7.31,1.0),fposmod(i*3.77+0.2,1.0),fposmod(i*5.13+0.6,1.0))
+		var drift := Vector3(0.35,0.7,0.1)
+		if region==3: drift = Vector3(0.9,-1.5,0.4)
+		elif region==2: drift = Vector3(1.3,-0.1,0.2)
+		elif region==5: drift = Vector3(0.0,0.9,0.0)
+		var spot := seed*Vector3(24,11,24)+drift*clock*(0.6+seed.x*0.8)
+		spot.x += sin(clock*0.7+i)*0.4
+		var place := Vector3(middle.x-12.0+fposmod(spot.x-middle.x,24.0),fposmod(spot.y,11.0),middle.z-12.0+fposmod(spot.z-middle.z,24.0))
+		var twinkle := 0.55+0.45*sin(clock*3.0+i*1.9)
+		match region:
+			3: glow(place,0.05+0.05*seed.y,Color(1,1,1,0.85))
+			4: glow(place,0.05+0.07*seed.y,Color(1.0,0.42+0.25*seed.x,0.10,twinkle))
+			5: shape(12,place,0.05+0.05*seed.y,Color(trim if i%2==0 else Color("#2bf5ff"),twinkle*0.8))
+			_: glow(place,0.04+0.05*seed.y,Color(trim.lightened(0.35),twinkle*0.55))
+
+# Two jets on the back of the machine, longer while it runs, a long flame during the dash.
+func _jets(view) -> void:
+	var r: float = player.r*U
+	var back: Node3D = player.made.top
+	var tone: Color = view._blast_color()
+	var push: float = (0.35+0.65*float(player.much))*(2.6 if run.dash_time>0 else 1.0)*(1.4 if run.overdrive_left>0.0 else 1.0)
+	own_light.position = at3(run.pos)+Vector3(0,r*1.9,0)-Vector3(ahead.x,0,ahead.y)*r*1.2
+	own_light.light_color = tone.lerp(Color("#8fdcff"),0.5) if run.overdrive_left>0.0 else tone
+	own_light.light_energy = 0.0 if calm else 0.7+0.5*push
+	for x in [-0.20,0.20]:
+		var from := back.to_global(Vector3(x,0.31+1.12-back.position.y,-0.74))
+		var way := (back.global_basis*Vector3(0,-0.45,-1.0)).normalized()
+		var long := r*push*(0.85+0.15*sin(clock*47.0+x*9.0))
+		ray(from,from+way*long,r*0.42,Color(tone,0.9),1.0,1.0)
+		ray(from,from+way*long*0.6,r*0.18,Color(1.0,0.97,0.88,1.0),1.0,1.0)
+		glow(from,r*0.55*(0.7+0.3*push),Color(tone,0.75))
+	if run.dash_time>0 and not calm:
+		# Speed: light streaks past the camera.
+		for i in range(10):
+			var turn := TAU*i/10.0+dice.randf()*0.5
+			var out := (side*cos(turn)+up*sin(turn))*dice.randf_range(1.6,3.2)
+			var from := eye.position-eye.global_basis.z*dice.randf_range(5.0,9.0)+out
+			ray(from,from+eye.global_basis.z*2.4,0.05,Color(0.85,0.95,1.0,0.55),1.0,1.0)
+
 func explode(at: Vector3, r: float, tone: Color, smoke: bool = true) -> void:
+	if chase and not calm:
+		# Close to the ground everything is bigger: a ring in the dust, a flare and embers that rain down.
+		if at.y<2.5: _bit(16,at,Vector3.ZERO,0.45,r*0.5,tone.lightened(0.35),r*3.4)
+		_bit(17,at,Vector3.ZERO,0.20,r*4.2,tone.lightened(0.55))
+		for i in range(2 if lite else 7):
+			var throw := _any()*dice.randf_range(3.0,7.0)*(0.7+r*0.25)
+			throw.y = absf(throw.y)+3.0
+			_bit(2,at,throw,dice.randf_range(0.7,1.3),0.10+r*0.05,tone.lightened(0.25),-0.05,11.0)
 	_bit(2,at,Vector3.ZERO,0.22,r*2.4,tone.lightened(0.4))
 	for i in range(clampi(int(5+r*3.0),6,14)):
 		var way := _any()
@@ -715,13 +824,27 @@ func event(e: Dictionary, blast: Color) -> void:
 
 # ---------------------------------------------------------------- every picture
 # Draws one picture and puts it into the field: sharp on phones with many pixels, never more than is needed there.
+# Called with the smoothed time of a frame.
+func ease_off(frame_time: float, delta: float) -> void:
+	detail_wait -= delta
+	if detail_wait<=0.0:
+		detail_wait = 1.5
+		if frame_time>0.021: detail = maxf(0.6,detail-0.1)
+
+# Slow devices do without clouds, puddles, plates and scratches.
+func _simple() -> void:
+	Kit.set_gloss(1.0 if chase and not lite else 0.0)
+	if chase and sky.sky!=null: sky.sky.sky_material.set_shader_parameter("simple",lite)
+	if ground_look!=null: ground_look.set_shader_parameter("simple",lite)
+
 func paint_field(view, delta: float) -> void:
 	var field: Control = view.field
-	var wanted: Vector2 = (frame.size if frame.has_area() else field.size)*view.get_viewport_transform().get_scale().x*(0.62 if lite else 1.0)
+	var wanted: Vector2 = (frame.size if frame.has_area() else field.size)*view.get_viewport_transform().get_scale().x*(minf(detail,0.62) if lite else detail)
 	wanted *= minf(1.0,1500.0/maxf(1.0,maxf(wanted.x,wanted.y)))
 	var pixels := Vector2i(wanted.max(Vector2(2,2)))
 	if size!=pixels:
 		size = pixels
+	if view.run.running: ease_off(view.frame_average,delta)
 	show_run(view,delta)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	look_once()
@@ -731,7 +854,9 @@ func paint_field(view, delta: float) -> void:
 func show_run(view, delta: float) -> void:
 	run = view.run
 	calm = view.reduced
-	if view.fx_lite: lite = true
+	if view.fx_lite and not lite:
+		lite = true
+		_simple()
 	blast_look = String(view.look_blast).trim_prefix("blast_")
 	blast_tone = view._blast_color()
 	var region := clampi(run.region,0,MOOD.size()-1)
@@ -742,8 +867,8 @@ func show_run(view, delta: float) -> void:
 		_build(view.REGION_FLOORS)
 	sun.shadow_enabled = not calm and not lite
 	sky.glow_enabled = not calm and not lite
-	sky.glow_intensity = 0.55
-	sky.glow_bloom = 0.05
+	sky.glow_intensity = 0.85 if chase else 0.55
+	sky.glow_bloom = 0.08 if chase else 0.05
 	delta = clampf(delta,0.0,0.05)
 	clock += delta
 	used = 0
@@ -751,9 +876,12 @@ func show_run(view, delta: float) -> void:
 	_camera(view,delta)
 	_grounds(view,region)
 	_player(view,delta)
+	if chase and run.running: _jets(view)
+	else: own_light.light_energy = 0.0
 	_actors(view,delta)
 	_shots(view)
 	_visuals(view)
+	if chase: _air(delta)
 	_move_bits(delta)
 	quads.buffer = sheet
 	quads.visible_instance_count = used
@@ -795,8 +923,8 @@ func _camera_behind(view, delta: float) -> void:
 	side = eye.global_basis.x
 	up = eye.global_basis.y
 	sun.directional_shadow_max_distance = back+20.0
-	sky.fog_depth_begin = 16.0
-	sky.fog_depth_end = 62.0
+	sky.fog_depth_begin = 20.0
+	sky.fog_depth_end = 95.0
 
 # Can this place be seen? Only asked for the camera behind the mech, where half the arena is out of the picture.
 func shows(at: Vector2, extent: float) -> bool:
@@ -1449,6 +1577,10 @@ func _move_bits(delta: float) -> void:
 				# Shapes tumble while they fly; bats beat their wings instead.
 				var spin: float = 0.0 if b[0] in [11,13,14] else (b[9]-0.5)*9.0*(b[4]-b[3])+b[9]*TAU
 				shape(b[0],b[1],size*minf(1.0,left*2.5),Color(tone,minf(1.0,left*3.0)),spin,sin(b[3]*24.0+b[9]*6.0) if b[0]==11 else sin(b[3]*9.0+b[9]*6.0)*1.6)
+			16:
+				disc(Vector2(b[1].x,b[1].z)/U,size/U,Color(tone,left*0.9),size/U*0.22*left+2.0,0.10*left)
+			17:
+				_quad(b[1],side*size*(0.6+0.4*left),up*size*0.10*left,Color(tone,left),2.0,0.0,0.0,0.0)
 			12:
 				var open: float = size*(1.0+3.2*(1.0-left))
 				_quad(b[1],side.rotated(eye.basis.z,b[9]*TAU+left*2.0)*open,up.rotated(eye.basis.z,b[9]*TAU+left*2.0)*open,Color(tone,left),12.0,0.0,0.0,0.0)

@@ -4008,8 +4008,7 @@ func _draw_edges(on: Control, whole: Rect2) -> void:
 	if not reduced and run.overdrive_left>0.0:
 		# Screen edges pulse while Overdrive is active.
 		var edge := 0.22+0.12*sin(run.elapsed*14.0)
-		for strip in [Rect2(0,0,whole.size.x,10),Rect2(0,whole.size.y-10,whole.size.x,10),Rect2(0,0,10,whole.size.y),Rect2(whole.size.x-10,0,10,whole.size.y)]:
-			on.draw_rect(strip,Color(0.45,0.9,1.0,edge))
+		_edge_glow(on,whole,Color(0.45,0.9,1.0,edge),10.0)
 	if not reduced and vignette_texture!=null:
 		on.draw_texture_rect(vignette_texture,Rect2(Vector2.ZERO,whole.size),false,Color(1,1,1,0.45 if arena_3d!=null else 1.0))
 	if not reduced and damage_flash>0:
@@ -4018,8 +4017,19 @@ func _draw_edges(on: Control, whole: Rect2) -> void:
 		# Low health: red edges beat like a heartbeat, faster the lower it gets.
 		var beat := absf(sin(run.elapsed*(5.0+(30.0-run.hp)*0.25)))
 		var danger_alpha := (0.18+0.32*beat) if not reduced else 0.3
-		for strip in [Rect2(0,0,whole.size.x,14),Rect2(0,whole.size.y-14,whole.size.x,14),Rect2(0,0,14,whole.size.y),Rect2(whole.size.x-14,0,14,whole.size.y)]:
-			on.draw_rect(strip,Color(1.0,0.15,0.12,danger_alpha))
+		_edge_glow(on,whole,Color(1.0,0.15,0.12,danger_alpha),14.0)
+
+# On the field a strip, on the whole screen a soft glow that runs inwards.
+func _edge_glow(on: Control, whole: Rect2, tone: Color, strip: float) -> void:
+	var soft := on==wide_picture
+	var deep := minf(whole.size.x,whole.size.y)*0.16 if soft else strip
+	var none := Color(tone,0.0 if soft else tone.a)
+	var strong := Color(tone,minf(1.0,tone.a*1.5) if soft else tone.a)
+	var out := [Vector2.ZERO,Vector2(whole.size.x,0),whole.size,Vector2(0,whole.size.y)]
+	var way := [Vector2(1,1),Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)]
+	for i in range(4):
+		var j := (i+1)%4
+		on.draw_polygon(PackedVector2Array([out[i],out[j],out[j]+way[j]*deep,out[i]+way[i]*deep]),PackedColorArray([strong,strong,none,none]))
 
 func _draw_overlay() -> void:
 	_draw_boss_alarm()

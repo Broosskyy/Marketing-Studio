@@ -1314,6 +1314,7 @@ func _toggle_view_chase(on: bool) -> void:
 func _toggle_view_3d(on: bool) -> void:
 	data.view_3d = on
 	view_3d_toggle.set_pressed_no_signal(on)
+	view_chase_toggle.visible = on
 	eater_view.set_view_3d(on)
 	if td_view.visible: td_view.set_view_3d(on)
 	dirty = true

@@ -20,7 +20,9 @@ var stand_shown := Vector2.ZERO
 func show_run(view, delta: float) -> void:
 	run = view.run
 	calm = view.reduced
-	if view.fx_lite: lite = true
+	if view.fx_lite and not lite:
+		lite = true
+		_simple()
 	chase = view.chase_view
 	var wanted := "%s %d %d %s" % [chase,run.get_instance_id(),run.map_index,calm]
 	if wanted!=key or view.round_new:
@@ -29,7 +31,7 @@ func show_run(view, delta: float) -> void:
 		_build(view.FLOORS)
 	sun.shadow_enabled = not calm and not lite
 	sky.glow_enabled = not calm and not lite
-	sky.glow_intensity = 0.5
+	sky.glow_intensity = 0.75 if chase else 0.5
 	sky.glow_bloom = 0.04
 	delta = clampf(delta,0.0,0.05)
 	clock += delta
@@ -42,6 +44,7 @@ func show_run(view, delta: float) -> void:
 	_foes(delta)
 	_shells()
 	_happenings(view)
+	if chase: _air(delta)
 	_move_bits(delta)
 	quads.buffer = sheet
 	quads.visible_instance_count = used

@@ -321,6 +321,7 @@ func _ready() -> void:
 	view_chase_toggle.text = "3D: camera inside the game"
 	view_chase_toggle.button_pressed = data.view_chase
 	view_chase_toggle.toggled.connect(_toggle_view_chase)
+	view_chase_toggle.visible = data.view_3d
 	options.add_child(view_chase_toggle)
 	var sound := CheckButton.new()
 	sound.custom_minimum_size.y = 68

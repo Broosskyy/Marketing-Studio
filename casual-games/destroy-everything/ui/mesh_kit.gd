@@ -10,8 +10,17 @@ instance uniform float power : instance_index(2) = 1.0;
 instance uniform float fade : instance_index(3) = 0.0;
 // Shiny looks: height and width of a band of light.
 instance uniform vec2 shine : instance_index(4) = vec2(-99.0,1.0);
+// Camera inside the game: painted metal with plates, scratches and a reflection of the sky.
+uniform float gloss = 0.0;
 varying vec3 place;
-void vertex() { place = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+varying vec3 own;
+varying vec3 side;
+void vertex() { place = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; own = VERTEX; side = NORMAL; }
+float hash(vec2 p) { p = fract(p*vec2(0.1031,0.1030)); p += dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*1.7); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+}
 void fragment() {
 	if (fade>0.01) {
 		vec2 cell = mod(floor(FRAGCOORD.xy),4.0);
@@ -25,7 +34,26 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.35;
 	float rim = pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.0);
-	EMISSION = base*glow*0.95*power+(base*tint.rgb+0.06)*rim*0.55+vec3(flash)
+	if (gloss>0.0) {
+		vec3 a = abs(side);
+		vec2 p = a.y>a.x && a.y>a.z ? own.xz : a.x>a.z ? own.zy : own.xy;
+		// Fine marks fade out where they would be smaller than a pixel.
+		vec2 step19 = fwidth(p*19.0);
+		vec2 step7 = fwidth(p*7.0);
+		float worn = mix(noise(p*7.0),0.5,smoothstep(0.35,0.9,max(step7.x,step7.y)))*0.6+mix(noise(p*19.0),0.5,smoothstep(0.35,0.9,max(step19.x,step19.y)))*0.4;
+		vec2 seam = abs(fract(p*2.6+0.5)-0.5);
+		vec2 wide = fwidth(p*2.6);
+		float line = (1.0-smoothstep(0.022,0.022+max(wide.x,wide.y)*1.5,min(seam.x,seam.y)))*(1.0-smoothstep(0.12,0.35,max(wide.x,wide.y)));
+		float plate = hash(floor(p*2.6+0.5));
+		float solid = (1.0-glow)*gloss;
+		ALBEDO *= mix(1.0,(0.86+0.24*plate)*(1.0-0.34*line)*(0.80+0.36*worn)*mix(0.62,1.08,smoothstep(0.0,1.1,place.y)),solid);
+		ALBEDO = mix(ALBEDO,vec3(0.42,0.43,0.46),smoothstep(0.76,0.84,worn)*0.45*solid);
+		ROUGHNESS = mix(0.62,0.22+0.38*worn,solid);
+		METALLIC = 0.45*solid;
+		SPECULAR = 0.6;
+		rim *= 1.0+0.9*gloss;
+	}
+	EMISSION = base*glow*(0.95+0.15*gloss)*power+(base*tint.rgb+0.06)*rim*0.55+vec3(flash)
 		+vec3(1.0,0.98,0.88)*0.9*max(0.0,1.0-abs(place.y+place.x*0.25-MODEL_MATRIX[3].x*0.25-shine.x)/shine.y);
 }"""
 const SHELL := """shader_type spatial;
@@ -43,6 +71,7 @@ void fragment() {
 }"""
 static var _material: ShaderMaterial
 static var _plain: ShaderMaterial
+static var _matte: ShaderMaterial
 
 static func material(outline: bool = true) -> ShaderMaterial:
 	if _material==null:
@@ -58,6 +87,16 @@ static func material(outline: bool = true) -> ShaderMaterial:
 		hull.shader = shell
 		_material.next_pass = hull
 	return _material if outline else _plain
+
+# For the ground, roads and walls: never glossy.
+static func matte() -> ShaderMaterial:
+	if _matte==null:
+		_matte = ShaderMaterial.new()
+		_matte.shader = material(false).shader
+	return _matte
+
+static func set_gloss(much: float) -> void:
+	for paint in [material(true),material(false)]: paint.set_shader_parameter("gloss",much)
 
 var points := PackedVector3Array()
 var normals := PackedVector3Array()
