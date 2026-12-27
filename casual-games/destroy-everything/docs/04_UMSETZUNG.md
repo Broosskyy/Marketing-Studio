@@ -1285,3 +1285,26 @@ Anlass: „3D-Modus ist kacke", gemeint war: überarbeiten.
 - **Boden:** ruhiger und dunkler als die Figuren, ohne grelle Spiegelungen und schwarze Pfützen. Magma ist nicht mehr einfarbig orange.
 - **Aufgeräumt:** Ringe nur noch unter Dingen in der Nähe, Treffer färben Gebäude nicht mehr weiß, Overdrive überstrahlt Mech und Bildrand nicht mehr. Meldungen wie „EVOLUTION" stehen oben neben der Karte.
 - **Nicht geprüft:** ein echtes Handy.
+
+## Paket 123: 3D-Arena als eigener Modus
+
+Anlass: „Mir geht es um die Steuerung und Kamera Bewegung, ansonsten 3D so komplett raus und als eigenen Modi bauen".
+
+- 3D ist aus allen bestehenden Modi, dem Menü, der Garderobe und der Live-Arena entfernt. Die 3D-Arena ist ein eigener Modus mit den Regeln von World Eater (Minispiele).
+- Linker Daumen läuft, rechter Daumen dreht die Sicht. Die Kamera bewegt sich nie von selbst. Drehgeschwindigkeit in der Pause einstellbar.
+
+## Paket 124: Block-Stadt
+
+Anlass: „Bau mir aus dem 3D destroy all eine realistischere GTA, Minecraft, Fortnite, CS:GO Variante", dazu „Dragonball und Tekken noch vergessen".
+
+- **Eigenes Spiel:** Figuren, Waffen, Namen, Texturen und Stadt sind selbst gebaut, nichts stammt aus den genannten Spielen.
+- **Regeln** (`core/city_fight.gd`): du gegen 14 Computer-Kämpfer (so beschriftet), Zone mit fünf Stufen, der Letzte gewinnt.
+- **Stadt** (`core/block_world.gd`): 144 x 40 x 144 Blöcke zu einem Meter, bei jeder Runde neu verteilt. Alles außer dem Fels unten ist zerstörbar, und was auf nichts mehr steht, stürzt ein.
+- **Waffen:** Pistole, Gewehr, Schrotflinte, Raketenwerfer mit Magazin, Nachladen, Streuung, Rückstoß und Kopftreffern. Sicht über die Schulter oder aus den Augen.
+- **Nahkampf:** Schlagfolge, Tritt, Aufwärtshaken aus dem Sprung, Blocken. Der letzte Schlag schleudert Gegner durch Wände.
+- **Energie:** aufladen, fliegen, Energiekugeln, großer Strahl, starke Form auf Zeit.
+- **Bauen:** Wand, Rampe, Boden, Block aus Material, das zerstörte Blöcke liefern. **Autos:** einsteigen, fahren, rammen, sie können explodieren.
+- **Steuerung:** links laufen, rechts umsehen, die Sicht dreht sich nie von selbst (nur der Rückstoß hebt sie leicht). Der Daumen auf dem Feuerknopf zielt mit. Am Rechner Maus und Tastatur.
+- **Bild** (`ui/city_blocks.gd`, `ui/city_3d.gd`): Oberflächen aus `tools/make_city_textures.py`, Stücke von 16 Blöcken, im Hintergrund neu gebaut. Schwache Geräte bekommen weniger Bildpunkte, dann keine Schatten.
+- **Spielstand:** neues Feld `city` (Spiele, Siege, bester Platz, meiste K.o.). Alte Spielstände bleiben lesbar.
+- **Nicht geprüft:** ein echtes Handy (Tempo, Wärme, Gefühl). Es gibt keinen Mehrspieler in der Stadt.

@@ -540,12 +540,14 @@ func _build_menu() -> void:
 		Art.action(online_main,Color("#9b6dff"))
 		AtlasSkin.icon(online_main,"nav_records",36)
 		hero_row.add_child(online_main)
-	arena_3d_button = _button("3D ARENA",_open_arena_3d)
-	arena_3d_button.custom_minimum_size.y = 60
-	arena_3d_button.add_theme_font_size_override("font_size",22)
-	Art.action(arena_3d_button,MENU_NEUTRAL)
-	AtlasSkin.icon(arena_3d_button,"colossus",44)
-	menu_feature.add_child(arena_3d_button)
+	city_button = _button("BLOCK CITY",_open_city)
+	city_button.custom_minimum_size.y = 64
+	city_button.add_theme_font_size_override("font_size",22)
+	Art.action(city_button,MENU_NEUTRAL)
+	city_button.icon = preload("res://art/city/card.webp")
+	city_button.expand_icon = true
+	city_button.add_theme_constant_override("icon_max_width",74)
+	menu_feature.add_child(city_button)
 	# One quiet line for a gift, an event, a promotion or a new set. Never a window, gone once seen.
 	offer_button = _button("",func() -> void: _open_online_shop(offer_shown))
 	offer_button.custom_minimum_size.y = 56
@@ -580,6 +582,7 @@ func _build_menu() -> void:
 	_add_mode_card("DESTROYER RUSH","45 SECONDS • 3 WAVES",generated_objects[3],Color("#f0a755"),_open_rush)
 	_add_mode_card("BOSS RUSH","60 SECONDS • 3 BOSSES",AtlasSkin.art("colossus",boss_icons[0]),Color("#de8075"),_open_boss_rush)
 	_add_mode_card("TOWER DEFENSE","6 MAPS • 15 WAVES • ENDLESS",TowerDefenseView.tower_icon(0,128),Color("#6fb6ff"),_open_tower_defense)
+	_add_mode_card("3D ARENA","MECHS • STAGES • BOSSES IN 3D",AtlasSkin.art("colossus",hero_art),Color("#9fb4d8"),_open_arena_3d)
 	daily_rush_button = _button("DAILY CHALLENGES",_open_daily_challenges)
 	daily_rush_button.custom_minimum_size.y=60
 	Art.action(daily_rush_button,Color("#bd91ed"))
@@ -758,7 +761,7 @@ func _refresh_menu_summary() -> void:
 	if is_instance_valid(online_button) and is_instance_valid(online_client):
 		online_button.text = "ONLINE"+(" (%d)" % online_client.unread() if online_client.unread()>0 else "")
 	_refresh_offer_line()
-	if menu_mode_stats.size()!=5 or menu_resource_labels.size()!=4:
+	if menu_mode_stats.size()!=6 or menu_resource_labels.size()!=4:
 		return
 	var tier := Pass.unlocked(data.destroyer_pass)
 	menu_record.text = tr("Power %d • Hero Lv %d • Pass %d/30") % [Power.total(data),Hero.level(data.hero),tier] if tier<Pass.TIERS else tr("Power %d • Hero Lv %d • Pass round %d") % [Power.total(data),Hero.level(data.hero),Pass.rounds(data.destroyer_pass)+1]
@@ -1026,6 +1029,8 @@ func _back_step() -> void:
 		return
 	if is_instance_valid(eater_view) and eater_view.visible:
 		eater_view.back_step()
+	elif is_instance_valid(city_view) and city_view.visible:
+		city_view.back_step()
 	elif is_instance_valid(rush_view) and rush_view.visible:
 		rush_view.back_step()
 	elif is_instance_valid(td_view) and td_view.visible:

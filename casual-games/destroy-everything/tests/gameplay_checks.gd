@@ -2354,6 +2354,7 @@ func _run() -> void:
 	dv.region_picker.select(0)
 	dv._preview_region(0)
 	_check_3d(game)
+	await _check_city(game)
 	_check_tower_tap(game)
 	# Automatic effect level: slow frames switch the glow layers off, smooth frames back on.
 	var fxv = game.eater_view
@@ -4032,7 +4033,7 @@ func _run() -> void:
 	game.Store.daily_sync(game.data,game._day())
 	game.data.daily_counts[0]=game.Store.Daily.goal(int(game.data.daily_day),0)
 	game._refresh_menu_summary()
-	check(game.menu_modes.get_child_count()==5 and game.menu_mode_buttons.size()==5 and game.menu_art.size()==5,"five illustrated mode cards")
+	check(game.menu_modes.get_child_count()==6 and game.menu_mode_buttons.size()==6 and game.menu_art.size()==6,"six illustrated mode cards")
 	check(game.menu_mode_stats[1].text.contains("12") and game.menu_mode_stats[2].text.contains("7") and game.menu_mode_stats[3].text.contains("4"),"mode cards reflect independent records")
 	check(game.menu_resource_labels[1].text=="15" and game.menu_navigation_buttons[3].get_node("NewTag").text in ["3",game.tr("NEW")] and int(game.menu_navigation_buttons[3].get_meta("count"))==3 and game.reward_button.text.ends_with("4") and game.next_goal_button.text.contains("4"),"wallet, reward notifications and next goal")
 	game.size = Vector2(640,900)
@@ -5345,7 +5346,7 @@ func _check_3d(game) -> void:
 		var item: Dictionary = game.Cosmetics.ITEMS[id]
 		if item.kind=="mech" and item.art!="" and not Arena.Models.SKINS.has(item.art): bare.append(id)
 	check(bare.is_empty(),"3D view: every mech look has its colours %s" % [bare])
-	game.arena_3d_button.pressed.emit()
+	game.menu_mode_buttons[5].pressed.emit()
 	check(v.visible and v.arena_3d!=null and v.region_picker.selected==0 and v.layout_title.text in ["3D ARENA","3D-ARENA"] and v.dash_button.get_parent()==v.skill_corner and v.skill_corner.visible and not v.skill_row.visible,"3D arena: opens from the menu as a mode of its own")
 	v._open_mode_sheet()
 	var offered: Array = v.mode_cards.keys().filter(func(id): return v.mode_cards[id][0].visible)
@@ -5423,7 +5424,7 @@ func _check_3d(game) -> void:
 	v._pick_mode(4)
 	v._leave()
 	check(v.arena_3d==null and v.region_picker.selected==2 and not v.wide_picture.visible and v.dash_button.get_parent()==v.skill_row and v.skill_row.visible and game.menu_layer.visible,"3D arena: World Eater is as it was afterwards")
-	game.arena_3d_button.pressed.emit()
+	game.menu_mode_buttons[5].pressed.emit()
 	check(v.region_picker.selected==4,"3D arena: remembers its own arena")
 	v.arena_3d.picture_empty.emit()
 	check(v.arena_3d==null and not v.visible and game.menu_layer.visible and game.no_3d_dialog.visible,"3D arena: a device that cannot draw it goes back to the menu and says so")
@@ -5666,3 +5667,348 @@ func _check_behind(game) -> void:
 		var share_of: float = v.arena_3d.measure(v.run.pos,big*3.0*v.arena_3d.bulk,Vector2(400,860))/860.0
 		check(share_of>0.07 and share_of<0.27,"behind the mech: seen well at every size, radius %d takes %.2f of the height" % [big,share_of])
 	v.run = kept
+
+# ---------- block city ----------
+const City = preload("res://core/city_fight.gd")
+const CityWorld = preload("res://core/block_world.gd")
+
+func _city_steps(f, n: int) -> void:
+	for i in n: f.tick(0.025)
+
+# A match on an empty square: everybody else stands far away and does nothing.
+func _city_alone(number: int):
+	var f = City.new()
+	f.start(number)
+	for man in f.men.slice(1): man.alive = false
+	f.men[1].alive = true
+	f.men[1].bot = false          # nobody steers it: it stands still
+	f.me.pos = Vector3(10,3,10)
+	f.men[1].pos = Vector3(130,3,130)
+	f.zone_time = -10000.0
+	f.want.yaw = 0.0
+	f.want.pitch = 0.0
+	return f
+
+func _check_city(game) -> void:
+	var W := CityWorld
+	# --- the city itself
+	for number in [1,2,3]:
+		var w = CityWorld.new()
+		w.build(number)
+		var held := {}
+		var stack: Array = []
+		var solid := 0
+		for i in w.cells.size():
+			if w.cells[i]!=0 and i>=W.LAYER*2: solid += 1
+			if i>=W.LAYER*2 and i<W.LAYER*3:
+				held[i] = true
+				stack.append(i)
+		while not stack.is_empty():
+			var here: int = stack.pop_back()
+			for go in [1,-1,W.W,-W.W,W.LAYER,-W.LAYER]:
+				var n: int = here+go
+				if n>=W.LAYER*2 and n<w.cells.size() and w.cells[n]!=0 and not held.has(n):
+					held[n] = true
+					stack.append(n)
+		var good: bool = held.size()==solid and w.chests.size()>=12 and w.parking.size()>=6
+		for p in w.chests:
+			if not w.room_for(p+Vector3(0,0.01,0),0.3,1.0) or not w.solid(floori(p.x),floori(p.y)-1,floori(p.z)):
+				good = false
+				print("chest ",p," ",w.kind(floori(p.x),floori(p.y),floori(p.z))," on ",w.kind(floori(p.x),floori(p.y)-1,floori(p.z)))
+		for p in w.spawns: good = good and w.room_for(p+Vector3(0,0.01,0),0.3,1.78)
+		check(good,"City %d: nothing hangs in the air, chests and starts are free (%d of %d held, %d chests)" % [number,held.size(),solid,w.chests.size()])
+	var w = CityWorld.new()
+	w.build(1)
+	for y in range(3,9): w.change(10,y,10,W.BRICK)
+	for x in range(11,15): w.change(x,8,10,W.BRICK)
+	var hit: Dictionary = w.ray(Vector3(5.5,5.5,10.5),Vector3.RIGHT,20.0)
+	check(hit.get("cell")==Vector3i(10,5,10) and hit.normal==Vector3i.LEFT and is_equal_approx(hit.far,4.5),"City: a line finds the first block and its side")
+	check(w.strike(Vector3i(10,4,10),20.0)==0 and w.strike(Vector3i(10,4,10),500.0)==W.BRICK and w.strike(Vector3i(10,0,10),1e8)==0,"City: blocks break after enough damage, rock at the bottom never")
+	var fallen: Array = w.collapse([Vector3i(10,4,10)])
+	check(fallen.size()==8 and w.kind(12,8,10)==0 and w.kind(10,3,10)==W.BRICK,"City: what stands on nothing falls, the rest stays (%d)" % fallen.size())
+
+	# --- walking, jumping, flying; the view belongs to the player
+	var f = _city_alone(4)
+	for z in range(4,16):
+		for x in range(4,16):
+			for y in range(3,20): f.world.put(x,y,z,0)
+			f.world.put(x,2,z,W.ROAD)
+	f.want.move = Vector2(0,1)
+	var z0: float = f.me.pos.z
+	_city_steps(f,20)
+	check(f.me.pos.z<z0-1.5 and absf(f.me.pos.x-10.0)<0.01 and f.want.yaw==0.0 and f.want.pitch==0.0,"City: forward goes where you look, and walking never turns the view")
+	f.me.pos = Vector3(10,3,10)
+	f.me.vel = Vector3.ZERO
+	for x in range(8,13): f.world.change(x,3,8,W.CONCRETE)
+	_city_steps(f,30)
+	check(f.me.pos.y>=3.99 or f.me.pos.z<7.5,"City: one block is a step")
+	for x in range(6,15):
+		for y in range(3,6): f.world.change(x,y,6,W.CONCRETE)
+	f.me.pos = Vector3(10,3,7.6)
+	f.me.vel = Vector3.ZERO
+	_city_steps(f,40)
+	check(f.me.pos.z>7.0 and f.me.pos.y<4.5,"City: a wall holds you")
+	f.want.move = Vector2.ZERO
+	f.me.pos = Vector3(10,3,12)
+	f.me.energy = 100.0
+	_city_steps(f,8)
+	f.want.jump = true
+	_city_steps(f,6)
+	var jumped: bool = f.me.pos.y>3.5 and not f.me.flying
+	f.want.jump = true
+	f.want.up = true
+	_city_steps(f,40)
+	check(jumped and f.me.flying and f.me.pos.y>8.0 and f.me.energy<100.0,"City: jump, jump again and you fly, which costs energy (%.1f)" % f.me.pos.y)
+	f.want.up = false
+	f.me.energy = 0.1
+	f.me.hp = 100.0
+	_city_steps(f,80)
+	check(not f.me.flying and f.me.on_ground and f.me.hp>60.0,"City: without energy you come down")
+	f.me.energy = 0.0
+	f.want.charge = true
+	_city_steps(f,60)
+	check(f.me.energy>40.0 and f.me.guard,"City: holding the shield charges energy")
+	f.want.charge = false
+
+	# --- guns
+	f = _city_alone(4)
+	for z in range(1,16):
+		for x in range(4,16):
+			for y in range(3,20): f.world.put(x,y,z,0)
+	var foe = f.men[1]
+	foe.pos = Vector3(10.5,3,4)
+	f.me.pos = Vector3(10,3,13)
+	_city_steps(f,2)
+	f.want.aim = true
+	var to: Vector3 = foe.pos+Vector3(0,1.62,0)-f.camera()
+	f.want.yaw = atan2(-to.x,-to.z)
+	f.want.pitch = atan2(to.y,Vector2(to.x,to.z).length())
+	to = foe.pos+Vector3(0,1.62,0)-f.camera()
+	f.want.yaw = atan2(-to.x,-to.z)
+	f.want.pitch = atan2(to.y,Vector2(to.x,to.z).length())
+	f.want.fire = true
+	f.events.clear()
+	_city_steps(f,1)
+	var heads: Array = f.events.filter(func(e): return e.kind=="hit" and e.head and e.man==1)
+	check(heads.size()==1 and f.me.loaded[2]==29 and heads[0].much>25.0 and f.want.pitch>atan2(to.y,Vector2(to.x,to.z).length()),"City: the shot hits what the cross hair shows, the head counts double, the gun kicks up")
+	foe.hp = 1e6
+	_city_steps(f,200)
+	check(f.me.loaded[2]<30 and f.me.reload>0.0 or f.me.spare[2]<60,"City: an empty magazine is changed from the spare rounds")
+	var all_rounds: int = f.me.loaded[2]+f.me.spare[2]
+	_city_steps(f,1200)
+	check(f.me.loaded[2]==0 and f.me.spare[2]==0 and all_rounds<90,"City: rounds run out")
+	f.want.fire = false
+	f.me.has[4] = true
+	f.want.gun = 4
+	f.want.pitch = 0.0
+	f.want.yaw = PI*0.5
+	for y in range(3,9):
+		for z in range(8,19): f.world.change(2,y,z,W.BRICK)
+	_city_steps(f,2)
+	f.want.fire = true
+	_city_steps(f,2)
+	f.want.fire = false
+	_city_steps(f,40)
+	check(f.broken>8 and f.material>40,"City: a rocket tears a hole and leaves material (%d)" % f.broken)
+
+	# --- fists, energy
+	f = _city_alone(4)
+	for z in range(1,24):
+		for x in range(1,24):
+			for y in range(3,20): f.world.put(x,y,z,0)
+	foe = f.men[1]
+	foe.pos = Vector3(10,3,8.4)
+	foe.hp = 500.0
+	f.want.gun = 0
+	for y in range(3,7):
+		for x in range(5,16): f.world.change(x,y,4,W.WOOD)
+	f.want.fire = true
+	_city_steps(f,28)
+	f.want.fire = false
+	_city_steps(f,40)
+	check(f.best_combo>=3 and foe.hp<430.0 and foe.pos.z<6.5 and f.broken>0,"City: three blows in a row, the last one throws the enemy through the wall (combo %d, wall %d)" % [f.best_combo,f.broken])
+	foe.pos = Vector3(10,3,8.4)
+	foe.vel = Vector3.ZERO
+	foe.guard = true
+	var before: float = foe.hp
+	f.harm(foe,40.0,0,false,foe.pos)
+	check(is_equal_approx(before-foe.hp,10.0),"City: a block takes three quarters of the damage")
+	foe.guard = false
+	f.me.energy = 100.0
+	before = foe.hp
+	f.want.pitch = 0.0
+	var began: bool = f.start_beam(f.me)
+	check(began and not f.start_beam(f.me) and f.me.energy<60.0,"City: the beam costs energy and does not start twice")
+	_city_steps(f,70)
+	check(foe.hp<before-40.0 and f.me.beam==0.0,"City: the beam burns what stands in it (%d)" % int(before-foe.hp))
+	f.me.energy = 100.0
+	f.want.power = true
+	_city_steps(f,2)
+	var strong: bool = f.me.power>0.0
+	_city_steps(f,ceili(City.POWER_TIME/0.025)+4)
+	check(strong and f.me.power<=0.0 and f.me.energy<5.0,"City: the strong form lasts a while and empties the energy")
+
+	# --- building
+	f.material = 12
+	f.me.pos = Vector3(10,3,16)
+	f.want.yaw = 0.0
+	_city_steps(f,4)
+	var plan: Array = f.plan(City.WALL)
+	var could: bool = f.can_build(City.WALL)
+	f.want.build = City.WALL
+	f.want.fire = true
+	_city_steps(f,2)
+	f.want.fire = false
+	check(could and plan.size()==9 and f.material==3 and f.world.kind(plan[0].x,plan[0].y,plan[0].z)==W.BUILT,"City: a wall of nine blocks costs nine material")
+	f.want.yaw = PI
+	check(not f.can_build(City.RAMP),"City: without material nothing is built")
+	f.material = 40
+	f.want.build = City.RAMP
+	f.want.fire = true
+	_city_steps(f,10)
+	f.want.fire = false
+	f.want.build = -1
+	f.want.move = Vector2(0,1)
+	_city_steps(f,24)
+	check(f.me.pos.y>4.9,"City: you walk up a ramp you built (%.1f)" % f.me.pos.y)
+	f.want.move = Vector2.ZERO
+
+	# --- cars
+	f = _city_alone(4)
+	for z in range(1,60):
+		for x in range(1,20):
+			for y in range(3,20): f.world.put(x,y,z,0)
+			f.world.put(x,2,z,W.ROAD)
+	f.cars = [City.Car.new()] as Array[City.Car]
+	f.cars[0].pos = Vector3(10,3,40)
+	f.me.pos = Vector3(12,3,40)
+	for y in range(3,6):
+		for x in range(7,14): f.world.change(x,y,14,W.WOOD)
+	foe = f.men[1]
+	foe.pos = Vector3(10,3,24)
+	foe.hp = 500.0
+	f.want.use = true
+	f.want.move = Vector2(0,1)
+	_city_steps(f,90)
+	check(f.me.car==0 and f.cars[0].pos.z<24.0 and foe.hp<440.0,"City: you drive a car, and it runs an enemy over (%.0f, %d hp)" % [f.cars[0].pos.z,int(foe.hp)])
+	_city_steps(f,50)
+	check(f.broken>2,"City: a car at speed breaks through a wooden wall (%d)" % f.broken)
+	f.want.move = Vector2.ZERO
+	f.want.use = true
+	_city_steps(f,3)
+	check(f.me.car==-1 and f.cars[0].driver==-1 and f.world.room_for(f.me.pos,0.3,1.78),"City: you get out next to the car (%d, %s, %s)" % [f.me.car,f.me.pos,f.cars[0].pos])
+
+	# --- zone, chests, the end, rewards
+	f = _city_alone(4)
+	f.me.hp = 50.0
+	f.chests = [{"p":f.me.pos,"open":false}]
+	_city_steps(f,2)
+	check(f.chests[0].open and f.me.hp>90.0 and f.me.armor>0.0 and (f.me.has[1] or f.me.has[3] or f.me.has[4]),"City: a chest gives a gun, rounds, repair and armour, once")
+	f.zone_at = Vector3(100,0,100)
+	f.zone_r = 20.0
+	f.me.armor = 100.0
+	before = f.me.hp
+	_city_steps(f,40)
+	check(is_equal_approx(before-f.me.hp,1.0) and f.me.armor==100.0,"City: outside the zone you lose health, armour does not help")
+	var state: Dictionary = game.Store.defaults()
+	check(f.settle(state).is_empty() and state.city.games==0,"City: no reward while the match runs")
+	f.harm(f.men[1],1e6,0,false,f.men[1].pos)
+	_city_steps(f,1)
+	check(f.won and f.place==1 and not f.running and f.me.kills==1,"City: the last one standing wins")
+	var got: Dictionary = f.settle(state)
+	check(int(got.coins)>2500 and int(state.coins)==int(got.coins) and state.city.wins==1 and state.city.place==1 and f.settle(state).is_empty() and state.city.games==1,"City: the reward is paid once (%d)" % int(got.coins))
+	f = _city_alone(4)
+	for man in f.men.slice(1,5): man.alive = true
+	f.harm(f.me,1e6,2,false,f.me.pos)
+	_city_steps(f,1)
+	check(not f.won and f.place==5 and f.men[2].kills==1,"City: who falls gets the place that is left (%d)" % f.place)
+	check(City.clean({"wins":"x","kills":NAN,"place":-4,"games":7.0,"other":1})=={"games":7,"wins":0,"kills":0,"broken":0,"place":0} and City.clean(null).games==0,"City: a broken entry in the save becomes a clean one")
+	# Whole matches run to their end, with computer fighters that move and hit each other.
+	for number in [11,12]:
+		f = City.new()
+		f.start(number)
+		f.me.pos = Vector3(3,3,3)
+		var places: Array = f.men.map(func(m): return m.pos)
+		_city_steps(f,240)
+		var moved := 0
+		for i in range(1,f.men.size()): moved += int(f.men[i].pos.distance_to(places[i])>2.0)
+		while f.running and f.elapsed<330.0:
+			f.events.clear()
+			f.tick(0.05)
+		check(moved>=9 and not f.running and f.elapsed<300.0,"City: match %d comes to an end (%d of 14 moved, %d s, place %d)" % [number,moved,int(f.elapsed),f.place])
+
+	# --- the screen
+	game.data.look_speed = 1
+	game.city_button.pressed.emit()
+	var v = game.city_view
+	check(v.visible and not game.menu_layer.visible and v.sheet.visible and v.play_button.text in ["PLAY","SPIELEN"],"City: opens from the menu with one page: what it is, how it is steered, play")
+	v.tested_seed = 4
+	v.start_match()
+	var waited := 0
+	while v.page!=v.Page.FIGHT and waited<900:
+		waited += 1
+		await process_frame
+	check(v.page==v.Page.FIGHT and v.picture.blocks.pieces.size()>80,"City: the pieces of the city are built (%d after %d frames)" % [v.picture.blocks.pieces.size(),waited])
+	v.touch = true
+	var yaw: float = v.fight.want.yaw
+	v._down(0,Vector2(90,v.size.y-150))
+	v._drag(0,Vector2(90,v.size.y-230))
+	v._down(1,Vector2(v.size.x*0.7,v.size.y*0.45))
+	for i in 4: await process_frame
+	check(v.stick.y<-0.9 and v.fight.want.move.y>0.9 and v.fight.want.yaw==yaw,"City: the left thumb walks and does not turn the view")
+	v._drag(1,Vector2(v.size.x*0.7+40,v.size.y*0.45))
+	check(v.fight.want.yaw<yaw and v.stick.y<-0.9,"City: the right thumb turns the view while the left one walks")
+	yaw = v.fight.want.yaw
+	v._up(1)
+	var where: Vector2 = v.buttons().fire[0]
+	v._down(1,where)
+	v._drag(1,where+Vector2(-30,0))
+	await process_frame
+	check(v.fight.want.fire and v.fight.want.yaw>yaw-0.2 and v.fight.want.yaw!=yaw,"City: the thumb on the fire button aims at the same time")
+	v._up(1)
+	v._up(0)
+	await process_frame
+	check(not v.fight.want.fire and v.fight.want.move==Vector2.ZERO,"City: lifted fingers stop everything")
+	# No button covers another one, and all are on the screen, however big it is.
+	var old_size: Vector2 = v.size
+	var clear := true
+	for screen in [Vector2(640,1138),Vector2(640,1400),Vector2(1600,740),Vector2(1200,900)]:
+		v.size = screen
+		for state_now in 3:
+			v.fight.me.flying = state_now==1
+			v.fight.me.energy = 100.0
+			v.fight.me.loaded[2] = 3
+			v.build = 0 if state_now==2 else -1
+			var list: Dictionary = v.buttons()
+			for a in list:
+				var spot: Vector2 = list[a][0]
+				if not Rect2(Vector2.ZERO,screen).grow(-list[a][1]).has_point(spot): clear = false
+				for b in list:
+					if a<b and spot.distance_to(list[b][0])<list[a][1]+list[b][1]: clear = false
+				for slot in v.slots():
+					if slot.grow(list[a][1]).has_point(spot): clear = false
+	v.size = old_size
+	v.build = -1
+	v.fight.me.flying = false
+	check(clear,"City: the buttons never cover each other")
+	v.act("build")
+	v.act("slot1")
+	var picked: bool = v.build==1
+	v.act("build")
+	check(picked and v.build==-1,"City: the build button changes the row to walls and ramps and back")
+	v.back_step()
+	check(v.page==v.Page.PAUSE and v.sheet.visible,"City: the back key pauses")
+	var stands: float = v.fight.elapsed
+	for i in 3: await process_frame
+	check(v.fight.elapsed==stands,"City: nothing moves in the pause")
+	v.resume()
+	var coins := int(game.data.coins)
+	for man in v.fight.men.slice(1): man.alive = false
+	for i in 3: await process_frame
+	check(v.page==v.Page.END and v.reward_line!="" and int(game.data.coins)>coins and int(game.data.city.wins)>=1,"City: the end shows the reward, and it is stored")
+	v.back_step()
+	check(not v.visible and v.picture==null and game.menu_layer.visible,"City: closing goes back to the menu and frees the picture")
+	game.city_button.pressed.emit()
+	v.no_3d.emit()
+	check(not v.visible and game.menu_layer.visible and game.no_3d_dialog.visible,"City: a device without 3D goes back to the menu and says so")
+	game.no_3d_dialog.hide()

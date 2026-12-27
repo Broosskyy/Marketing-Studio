@@ -185,6 +185,49 @@ func _open_online() -> void:
 	_send_look()
 
 
+# The block city: fists, guns, energy, cars and building against computer fighters.
+var city_view
+func _open_city() -> void:
+	if not is_instance_valid(city_view):
+		city_view = CityView.new()
+		add_child(city_view)
+		city_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		city_view.closed.connect(_show_menu)
+		city_view.round_ended.connect(_settle_city)
+		city_view.no_3d.connect(func() -> void:
+			city_view.leave()
+			_tell_no_3d())
+		city_view.look_speed_changed.connect(func(step: int) -> void:
+			data.look_speed = step
+			dirty = true)
+	if started_once:
+		_save()
+	playing = false
+	menu_layer.hide()
+	root_column.hide()
+	city_view.german = String(data.language)=="de"
+	city_view.sfx.enabled = sound_enabled
+	city_view.haptics = bool(data.get("vibration",true))
+	city_view.calm = not bool(data.effects)
+	city_view.stats = data.get("city",{})
+	city_view.set_look_speed(int(data.get("look_speed",1)))
+	city_view.open()
+
+
+func _settle_city() -> void:
+	var previous: Dictionary = data.duplicate(true)
+	var reward: Dictionary = city_view.fight.settle(data)
+	if reward.is_empty():
+		return
+	if not Store.save_state(data):
+		data = previous
+		city_view.report({},data.get("city",{}),tr("Save failed. No reward granted."))
+		return
+	dirty = false
+	city_view.report(reward,data.city)
+	_refresh()
+
+
 # The 3D arena: a mode of its own with the rules, stages and rewards of World Eater.
 func _open_arena_3d() -> void:
 	eater_view.set_mode_3d(true)
@@ -198,13 +241,17 @@ func _without_3d() -> void:
 		return
 	eater_view.run.cancel()
 	eater_view._leave()
+	_tell_no_3d()
+
+
+func _tell_no_3d() -> void:
 	if not is_instance_valid(no_3d_dialog):
 		no_3d_dialog = AcceptDialog.new()
-		no_3d_dialog.title = "3D arena"
+		no_3d_dialog.title = "3D"
 		no_3d_dialog.ok_button_text = "Close"
 		add_child(no_3d_dialog)
 		_style_dialog(no_3d_dialog)
-		no_3d_dialog.add_child(_label(tr("This device cannot draw the 3D arena. All other modes work as usual."),22))
+		no_3d_dialog.add_child(_label(tr("This device cannot draw the 3D modes. All other modes work as usual."),22))
 	_popup(no_3d_dialog,Vector2i(560,300))
 
 

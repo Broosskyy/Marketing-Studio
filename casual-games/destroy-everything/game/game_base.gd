@@ -29,6 +29,7 @@ const AmbientArt = preload("res://ui/ambient_art.gd")
 const RushView = preload("res://ui/destroyer_rush_view.gd")
 const TowerDefenseView = preload("res://ui/tower_defense_view.gd")
 const EaterView = preload("res://ui/world_eater_view.gd")
+const CityView = preload("res://ui/city_view.gd")
 const OnlineView = preload("res://ui/online_view.gd")
 const ShopPage = preload("res://ui/online_shop.gd")
 const OnlineClient = preload("res://core/online_client.gd")
@@ -42,7 +43,7 @@ var offer_button: Button
 var offer_shown := ""
 var online_shown := BuildInfo.online_available()   # shop hints and premium track (tools/online_demo.gd switches them on)
 var eater_view: Control
-var arena_3d_button: Button
+var city_button: Button
 var rush_view: Control
 var td_view: Control
 var td_return_playing := false

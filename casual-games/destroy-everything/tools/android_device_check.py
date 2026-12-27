@@ -374,28 +374,41 @@ if int(shell("getprop ro.build.version.sdk")) >= 28:
     adb("uninstall", APP); adb("install", "-g", apk, limit=300); time.sleep(3)
     start(); time.sleep(3); header(); picture("12_new_phone"); shell("input keyevent 3"); time.sleep(3)
     check(marked == 4321 and save().get("coins") == 4321, "the save comes back on a new phone (Android backup): %s%s" % (save().get("coins"), "" if local else ", the system had no test storage"))
-# World Eater in 3D: switched on in the save, then a run is started and steered.
+# The block city in 3D: opened from the menu, a match is started and steered.
+def green_button(image):
+    """Middle and lower edge of the lowest wide green button, as parts of the picture."""
+    small = image.convert("RGB").resize((90, 200)); rows = []
+    for y in range(200):
+        line = [x for x in range(90) if (lambda c: c[1] > 140 and c[0] < 110 and c[2] < 150)(small.getpixel((x, y)))]
+        if len(line) > 25: rows.append((y, sum(line) / len(line) / 90))
+    return (rows[-1][1], rows[-1][0] / 200) if rows else None
+
+
 if in_front(): shell("input keyevent 3"); time.sleep(3)
 shell("am force-stop " + APP); time.sleep(1)
-shell("run-as %s sed -i -E 's/\"view_3d\": *false/\"view_3d\":true/' files/progress.json" % APP)
-wanted = save().get("view_3d")
 refused = lambda: len(re.findall(r"exceed GL_MAX|_compile_specialization|SHADER ERROR", adb("logcat", "-d", limit=60)))
 known_refusals = refused()
-start(); time.sleep(3); header(); time.sleep(3)
-# Only the arena between the header and the start button: without a 3D picture this part has one colour.
-field = picture("13_3d_preview").crop((0, int(height * 0.45), width, int(height * 0.8))).resize((60, 60))
+start(); time.sleep(3); menu = header()[1]
+tap(menu[0], menu[1], 2.5); play = green_button(picture("13_menu"))
+check(play is not None, "3D: the menu shows PLAY with the block city below")
+if play: tap(play[0], play[1] + 0.045, 4.0)
+begin = green_button(picture("14_city_start"))
+check(begin is not None, "3D: the start page of the block city opens")
+if begin: tap(begin[0], begin[1] - 0.03, 25.0)
+image = picture("15_city")
+# A part of the screen without marks and buttons. Without a 3D picture it has one colour.
+field = image.crop((int(width * 0.1), int(height * 0.32), int(width * 0.9), int(height * 0.6))).resize((60, 60))
 colors = len(field.getcolors(3600) or range(3600))
-tap(0.5, 0.958, 3.0); picture("14_3d_run")
-drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); picture("15_3d_run_later")
-shell("input keyevent 3"); time.sleep(3)
-stays = save().get("view_3d")
 if os.environ.get("MODERN_GRAPHICS") == "true":
-    check(wanted is True and colors > 400 and stays is True, "World Eater in 3D is drawn (%d colours) and stays switched on" % colors)
+    check(colors > 500, "3D: the block city is drawn (%d colours)" % colors)
+    drag(0.2, 0.8, 0.2, 0.7, 2500); drag(0.6, 0.45, 0.9, 0.45, 800); picture("16_city_later")
     new_refusals = refused() - known_refusals
     check(new_refusals == 0, "3D: every shader is accepted by the graphics driver (%d refused)" % new_refusals)
+    rates = re.findall(r"City picture: (.*)", adb("logcat", "-d", limit=60))
+    print("City picture: " + (rates[-1] if rates else "no measurement"))
 else:
     # The old graphics software of the emulator cannot draw any 3D of the engine, not even a plain cube.
-    check(wanted is True and colors > 400 and stays is False, "without 3D graphics the game goes back to a drawn 2D arena (%d colours)" % colors)
+    check(running() and in_front() and colors > 20, "without 3D graphics the game says so in the menu and goes on (%d colours)" % colors)
 shell("input keyevent 3"); time.sleep(3)
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)
