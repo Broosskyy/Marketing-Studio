@@ -126,7 +126,7 @@ function barChart(title, series, unit, options = {}) {
     hit.addEventListener("mousemove", (ev) => { tip.textContent = `${d.date}: ${fmtNum(d.value)} ${unit}`; tip.hidden = false; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY - 30 + "px"; if (bar) bar.classList.add("hover"); });
     hit.addEventListener("mouseleave", () => { tip.hidden = true; if (bar) bar.classList.remove("hover"); });
     const every = Math.max(1, Math.ceil(series.length / 6));
-    if ((series.length - 1 - i) % every === 0) mk("text", { x: x + barW / 2, y: H - 6, "text-anchor": "middle", class: "axis-text" }, d.date);
+    if ((series.length - 1 - i) % every === 0) mk("text", i === series.length - 1 ? { x: W - 4, y: H - 6, "text-anchor": "end", class: "axis-text" } : { x: x + barW / 2, y: H - 6, "text-anchor": "middle", class: "axis-text" }, d.date);
   });
   const total = series.reduce((a, d) => a + d.value, 0);
   const table = h("table", { hidden: true }, h("thead", {}, h("tr", {}, h("th", {}, "Tag"), h("th", { class: "num" }, unit))), h("tbody", {}, series.map((d) => h("tr", {}, h("td", {}, d.date), h("td", { class: "num" }, fmtNum(d.value))))));
