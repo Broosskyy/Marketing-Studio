@@ -153,3 +153,14 @@ Spielstand und Rekorde liegen nur im Browser des Spielers (`localStorage`). Eine
 Gewinnspiel braucht einen Server mit Prüfung der Punkte, Teilnahmebedingungen und Datenschutzhinweise.
 
 Themenwelten und Looks sind eigene Entwürfe im Stil bekannter Genres. Keine Namen, Logos oder Figuren fremder Spiele einbauen.
+
+## Teaser und Trailer
+
+Alles kommt aus dem Spiel selbst, die Musik wird berechnet. `tests/film.gd` enthält die Einstellungen (Ort, Uhrzeit, Handlung, Kamera), `tools/film.sh` dreht, vertont und schneidet:
+
+```sh
+GODOT=/pfad/zu/godot tools/film.sh trailer   # 1920x1080, etwa 70 Sekunden, dist-film/trailer.mp4
+GODOT=/pfad/zu/godot tools/film.sh teaser    # 1080x1920, etwa 22 Sekunden, dist-film/teaser.mp4
+```
+
+Braucht ffmpeg und Python mit numpy, scipy, Pillow, fonttools und brotli. Ohne Grafikkarte dauert das Drehen des Trailers gut eine halbe Stunde. Texte und Reihenfolge stehen oben in `tools/film_schnitt.py`.
