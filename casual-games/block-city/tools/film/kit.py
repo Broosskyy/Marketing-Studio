@@ -1,0 +1,326 @@
+"""Cuts recorded matches into teasers and trailers: beat cuts, slammed text, end card, own music.
+Tall 1080x1920 (important things between y=270 and y=1500, outside of Instagram's own buttons and texts) or, with
+FILM_SHAPE=wide, 1920x1080. Same tool as the reels of Destroy Everything, with its own end card."""
+import os, subprocess, sys, wave, math, json
+from pathlib import Path
+import numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+cv2.setNumThreads(1)
+R = Path(os.environ.get("FILM_WORK", "/tmp/block-film"))  # recordings, brand pictures (tools/brand) and finished videos
+SRC = Path(__file__).resolve().parents[2]
+LANG = os.environ.get("FILM_LANG", "de")
+WIDE = os.environ.get("FILM_SHAPE", "tall") == "wide"
+OUT = R / "out" / LANG; OUT.mkdir(parents=True, exist_ok=True)
+def L(de, en): return de if LANG == "de" else en
+def raw(name, kind): return R / f"raw/{name + '_' + LANG if name == 'hud' else ('w_' if WIDE else 't_') + name}.{kind}"  # only "hud" shows words of the game
+W, H = (1920, 1080) if WIDE else (1080, 1920)
+FPS, SR = 30, 48000
+sys.path.insert(0, str(SRC / "tools"))
+import music_gen as mg
+LILITA, NUNITO = str(SRC / "ui/fonts/LilitaOne-Regular.ttf"), str(SRC / "ui/fonts/Nunito.ttf")
+GOLD = ((255, 246, 196), (255, 211, 74), (255, 154, 31), (228, 73, 26))
+WHITE = ((255, 255, 255), (255, 255, 255), (226, 238, 255), (190, 212, 240))
+RED = ((255, 220, 190), (255, 120, 80), (240, 50, 40), (170, 16, 24))
+BLUE = ((235, 252, 255), (130, 226, 255), (60, 160, 255), (40, 96, 230))
+GREEN = ((236, 255, 226), (150, 246, 150), (60, 208, 112), (24, 150, 84))
+PURPLE = ((250, 236, 255), (222, 168, 255), (168, 92, 255), (110, 44, 214))
+
+# ---------------------------------------------------------------- pictures
+def font(path, size, weight=None):
+    f = ImageFont.truetype(path, size)
+    if weight: f.set_variation_by_axes([weight])
+    return f
+
+def word(text, size, fill=GOLD, tilt=-3.0, max_width=960, edge=None, face=LILITA, shadow=True):
+    """One line of big text as BGRA float sprite (premultiplied): dark outline, colour gradient, hard shadow."""
+    while True:
+        f = font(face, size, 900 if face == NUNITO else None)
+        box = f.getbbox(text)
+        if box[2] - box[0] <= max_width: break
+        size -= 4
+    edge = edge if edge is not None else max(6, size // 9)
+    pad = edge * 2 + 26
+    w, h = box[2] - box[0] + pad * 2, box[3] - box[1] + pad * 2
+    at = (pad - box[0], pad - box[1])
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    if shadow: d.text((at[0], at[1] + max(5, size // 16)), text, font=f, fill=(16, 8, 6, 255), stroke_width=edge, stroke_fill=(16, 8, 6, 255))
+    d.text(at, text, font=f, fill=(20, 10, 4, 255), stroke_width=edge, stroke_fill=(20, 10, 4, 255))
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).text(at, text, font=f, fill=255)
+    top, bottom = pad, h - pad
+    k = np.clip((np.arange(h) - top) / max(1, bottom - top), 0, 1)
+    stops = np.array([0, .36, .68, 1.0])
+    ramp = np.stack([np.interp(k, stops, [c[i] for c in fill]) for i in range(3)], 1)
+    grad = Image.fromarray(np.repeat(ramp[:, None, :], w, 1).astype(np.uint8), "RGB")
+    out.paste(grad, (0, 0), mask)
+    if shadow:
+        soft = Image.new("RGBA", (w, h), (0, 0, 0, 0)); soft.putalpha(out.getchannel("A").filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * .55)))
+        out = Image.alpha_composite(soft, out)
+    if tilt: out = out.rotate(-tilt, expand=True, resample=Image.BICUBIC)
+    return sprite(out)
+
+def sprite(im):
+    a = np.asarray(im.convert("RGBA")).astype(np.float32)
+    al = a[..., 3:] / 255.0
+    return np.concatenate([a[..., 2::-1] * al, al], 2)
+
+def button(text, sub=None, size=64, colour=((92, 222, 128), (44, 178, 92))):
+    f = font(LILITA, size); box = f.getbbox(text)
+    w, h = box[2] - box[0] + 110, size + 74
+    im = Image.new("RGBA", (w + 20, h + 26), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((10, 16, w + 10, h + 20), 34, fill=(16, 60, 36, 255))
+    d.rounded_rectangle((10, 6, w + 10, h + 6), 34, fill=colour[1] + (255,))
+    d.rounded_rectangle((16, 11, w + 4, h // 2 + 8), 28, fill=colour[0] + (255,))
+    d.rounded_rectangle((16, h // 3, w + 4, h // 2 + 14), 6, fill=colour[1] + (255,))
+    d.text((10 + 55 - box[0], 6 + h / 2 - (box[1] + box[3]) / 2), text, font=f, fill=(255, 255, 255, 255), stroke_width=5, stroke_fill=(14, 62, 34, 255))
+    return sprite(im)
+
+def put(frame, spr, cx, cy, scale=1.0, alpha=1.0, angle=0.0):
+    """Draws a sprite with its middle at cx, cy."""
+    if alpha <= 0.004 or scale <= 0.01: return
+    h, w = spr.shape[:2]
+    if abs(scale - 1) > 1e-3 or abs(angle) > 1e-3:
+        m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, scale)
+        c, s = abs(m[0, 0]), abs(m[0, 1]); nw, nh = int(h * s + w * c) + 2, int(h * c + w * s) + 2
+        m[0, 2] += nw / 2 - w / 2; m[1, 2] += nh / 2 - h / 2
+        spr = cv2.warpAffine(spr, m, (nw, nh), flags=cv2.INTER_LINEAR if scale >= .6 else cv2.INTER_AREA)
+        h, w = nh, nw
+    x, y = int(round(cx - w / 2)), int(round(cy - h / 2))
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x0 >= x1 or y0 >= y1: return
+    part = spr[y0 - y:y1 - y, x0 - x:x1 - x]
+    if alpha < 1: part = part * alpha
+    zone = frame[y0:y1, x0:x1].astype(np.float32)
+    frame[y0:y1, x0:x1] = np.clip(zone * (1 - part[..., 3:]) + part[..., :3], 0, 255).astype(np.uint8)
+
+def slam(age, left, n=6):
+    """Scale and opacity of a text: falls onto the picture, springs, leaves quickly. Ages in frames."""
+    if age < 0 or left <= 0: return 0, 0
+    if age < n:
+        k = age / n; s = 1.9 - 1.0 * (1 - (1 - k) ** 2); a = min(1, .35 + k)
+    elif age < n + 7:
+        k = (age - n) / 7; s = .9 + .1 * k + .05 * math.sin(k * math.pi)
+    else: s = 1.0 + .0007 * min(60, age - n - 7)
+    a = 1.0 if age >= 2 else .5 + .25 * age
+    if left < 4: a *= left / 4; s *= 1 + .05 * (4 - left)
+    return s, a
+
+class Text:
+    def __init__(self, start, end, text, y=430, size=150, fill=GOLD, tilt=-3.0, x=W // 2, hit=True, **kw):
+        self.a, self.b, self.y, self.x, self.hit = start, end, y, x, hit
+        self.spr = word(text, size, fill, tilt, **kw)
+    def draw(self, frame, n):
+        if self.a <= n < self.b:
+            s, al = slam(n - self.a, self.b - n)
+            put(frame, self.spr, self.x, self.y, s, al)
+
+class Plate:
+    """A quiet line on a dark plate (numbers, names), no slam."""
+    def __init__(self, start, end, text, y, size=54, fill=WHITE, x=W // 2, back=(12, 20, 34, 225), edge=(255, 196, 84, 255)):
+        self.a, self.b, self.y, self.x = start, end, y, x; self.hit = False
+        f = font(LILITA, size); b = f.getbbox(text); w, h = b[2] - b[0] + 72, size + 44
+        im = Image.new("RGBA", (w + 8, h + 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.rounded_rectangle((3, 3, w + 3, h + 3), 24, fill=back, outline=edge, width=5)
+        d.text((4 + w / 2 - (b[0] + b[2]) / 2, 4 + h / 2 - (b[1] + b[3]) / 2), text, font=f, fill=fill[0] + (255,))
+        self.spr = sprite(im)
+    def draw(self, frame, n):
+        if self.a <= n < self.b:
+            k = min(1, (n - self.a + 1) / 5, (self.b - n) / 4)
+            put(frame, self.spr, self.x, self.y + 26 * (1 - k), 1, k)
+
+class Clip:
+    """Reads a recording picture by picture."""
+    def __init__(self, name, start, speed=1):
+        self.speed = speed; self.want = 0.0; self.read = 0
+        self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(raw(name, "mp4")), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
+        self.last = None
+    def next(self):
+        while self.read <= int(self.want):
+            data = self.p.stdout.read(W * H * 3); self.read += 1
+            if len(data) == W * H * 3: self.last = np.frombuffer(data, np.uint8).reshape(H, W, 3)
+        self.want += self.speed
+        return self.last.copy()
+    def close(self):
+        self.p.stdout.close(); self.p.kill(); self.p.wait()
+
+class StillCard:
+    """A finished picture that breathes with the beat."""
+    def __init__(self, beat, picture): self.beat, self.im = beat, cv2.imread(str(picture)) if not isinstance(picture, np.ndarray) else picture
+    def draw(self, n, total):
+        z = 1.0 + .0006 * n + .02 * math.exp(-((n % self.beat) / self.beat) * 4) + .25 * max(0, 1 - n / 6) ** 2
+        m = np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]])
+        return cv2.warpAffine(self.im, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), 0
+
+class EndCard:
+    """City, figure, logo and call to action. All movement follows the beat."""
+    def __init__(self, beat, cta=None, line=None, line2=None):
+        self.beat = beat
+        cta = cta or (L("GRATIS. OHNE WERBUNG.", "FREE. NO ADS.") if WIDE else L("JETZT KOSTENLOS SPIELEN", "PLAY FREE NOW"))
+        line = line or (L("Gegen Computer-Kämpfer. Komplett offline.", "Against computer fighters. Fully offline.") if WIDE else L("Im Browser. Ohne Installation.", "In your browser. No install."))
+        self.last = None if WIDE else word(line2 or "LINK IN BIO", 92, GOLD, 0)
+        im = cv2.imread(str(R / "brand/city_wide.png" if WIDE else SRC / "art/city/start.webp"))
+        k = max(W / im.shape[1], H / im.shape[0]); im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)
+        x, y = (im.shape[1] - W) // 2, (im.shape[0] - H) // 2; im = cv2.GaussianBlur(im[y:y + H, x:x + W], (0, 0), 7)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        warm = np.clip(1 - np.hypot(xx - W * (.72 if WIDE else .5), yy - H * .47) / 760, 0, 1)[..., None] ** 1.4
+        self.bg = np.clip(im * .46 + warm * np.array([40, 130, 255], np.float32) * .62, 0, 255).astype(np.uint8)
+        hero = Image.open(R / "brand/hero_fly.png").convert("RGBA").transpose(Image.FLIP_LEFT_RIGHT); hero = hero.crop(hero.getbbox())
+        k = (930 if WIDE else 760) / hero.height; hero = hero.resize((round(hero.width * k), round(hero.height * k)), Image.LANCZOS)
+        pad = 60; big = Image.new("RGBA", (hero.width + 2 * pad, hero.height + 2 * pad), (0, 0, 0, 0)); big.paste(hero, (pad, pad))
+        halo = Image.new("RGBA", big.size, (255, 200, 110, 0)); halo.putalpha(big.getchannel("A").filter(ImageFilter.GaussianBlur(22)).point(lambda v: int(v * .7)))
+        self.hero = sprite(Image.alpha_composite(halo, big))
+        self.a, self.b = word("BLOCK", 210 if WIDE else 185, WHITE, -4), word("CITY", 210 if WIDE else 185, GOLD, -4)
+        self.cta, self.l1 = button(cta, size=66), word(line, 50, WHITE, 0, face=NUNITO, edge=6)
+    def draw(self, n, total):
+        t = n / FPS; pulse = math.exp(-((n % self.beat) / self.beat) * 4); z = 1.05 + .012 * t + .012 * pulse
+        m = np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]])
+        f = cv2.warpAffine(self.bg, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        up = (1 - min(1, n / 9)) ** 3; b = self.beat; left = total - n + 9
+        cx = 560 if WIDE else W / 2
+        put(f, self.hero, (1400 if WIDE else W / 2 + 20) - 700 * up, (540 if WIDE else 915) + 500 * up, 1 + .018 * pulse, 1, 6 * up)
+        s, a = slam(n - round(b), left, 7); put(f, self.a, cx, 270 if WIDE else 300, s, a); put(f, self.b, cx + 30, 465 if WIDE else 455, s, a)
+        s, a = slam(n - round(2 * b), left); put(f, self.cta, cx, 720 if WIDE else 1250, s * (1 + .035 * pulse), a)
+        s, a = slam(n - round(3 * b), left); put(f, self.l1, cx, 850 if WIDE else 1362, s, a)
+        if self.last is not None:
+            s, a = slam(n - round(4 * b), left); put(f, self.last, cx, 1462, s * (1 + .03 * pulse), a)
+        return f, round(b)
+
+# ---------------------------------------------------------------- sound
+def load(path):
+    data = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], stdout=subprocess.PIPE, check=True).stdout
+    return np.frombuffer(data, np.float32).reshape(-1, 2).copy()
+
+def music(track, sections, seed=None, tail=2.5):
+    """A piece of its own for each reel, from the game's music generator, with an end instead of a loop."""
+    spec = dict(mg.TRACKS[track]); spec["sections"] = sections; spec["bars"] = len(sections)
+    if seed: spec["seed"] = seed
+    old = mg.wrap
+    def keep(sig, total):
+        n = total + int(mg.RATE * tail); out = np.zeros(n); out[:min(n, len(sig))] = sig[:n]
+        fade = int(mg.RATE * tail); out[-fade:] *= np.linspace(1, 0, fade) ** 1.5
+        return out
+    mg.wrap = keep
+    try: s = mg.render(spec)
+    finally: mg.wrap = old
+    n = int(len(s) * SR / mg.RATE); x = np.arange(n) * mg.RATE / SR
+    return np.stack([np.interp(x, np.arange(len(s)), s[:, c]) for c in (0, 1)], 1).astype(np.float32)
+
+class Reel:
+    def __init__(self, name, track="battle", sections=("drop",), music_gain=.62, seed=None):
+        self.name = name; self.bpm = mg.TRACKS[track]["bpm"]; self.beat = FPS * 60 / self.bpm
+        self.track, self.sections, self.music_gain, self.seed = track, list(sections), music_gain, seed
+        self.cuts, self.texts, self.sounds, self.dips = [], [], [], []
+        self.n = 0
+    def at(self, beats): return round(beats * self.beat)
+    def shot(self, clip, start, until, punch=.10, flash=.55, gain=1.0, shake=0.0, grade=True, speed=1):
+        """Until: beat at which this shot ends."""
+        end = self.at(until) if until < 500 else until - 1000
+        self.cuts.append(dict(clip=clip, start=start, a=self.n, b=end, punch=punch, flash=flash, gain=gain, shake=shake, grade=grade, speed=speed)); self.n = end
+    def frames(self, clip, start, count, **kw):
+        self.cuts.append(dict(clip=clip, start=start, a=self.n, b=self.n + count, punch=kw.get("punch", .0), flash=kw.get("flash", .0), gain=kw.get("gain", 1.0), shake=0.0, grade=kw.get("grade", False), speed=kw.get("speed", 1))); self.n += count
+    def end(self, beats, **kw):
+        n = round(beats * self.beat); self.cuts.append(dict(clip=None, a=self.n, b=self.n + n, card=EndCard(self.beat, **kw), gain=0, flash=.9, punch=0, shake=0, grade=False))
+        self.sound("boom", self.n + round(self.beat), .9); self.n += n
+    def card(self, picture, until):
+        end = self.at(until); self.cuts.append(dict(clip=None, a=self.n, b=end, card=StillCard(self.beat, picture), gain=0, flash=.9, punch=0, shake=0, grade=False)); self.sound("boom", self.n, .8); self.n = end
+    def text(self, a, b, text, **kw): self.texts.append(Text(self.at(a), self.at(b), text, **kw))
+    def textf(self, a, b, text, **kw): self.texts.append(Text(a, b, text, **kw))
+    def plate(self, a, b, text, y, **kw): self.texts.append(Plate(self.at(a), self.at(b), text, y, **kw))
+    def sound(self, name, frame, gain=1.0): self.sounds.append((name, frame, gain))
+
+    def picture(self, only=None):
+        out = OUT / f"{self.name}.video.mp4"
+        enc = None if only is not None else subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+            "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "medium", "-threads", "2", "-crf", "18", "-maxrate", "16M", "-bufsize", "24M", "-profile:v", "high", "-pix_fmt", "yuv420p", "-g", "60",
+            "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", str(out)], stdin=subprocess.PIPE)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        top = np.clip(1 - np.abs(yy - (230 if WIDE else 330)) / 430, 0, 1) ** 1.3
+        stills = {}
+        for c in self.cuts:
+            want = [n for n in (only or []) if c["a"] <= n < c["b"]]
+            if only is not None and not want: continue
+            clip = Clip(c["clip"], c["start"], c["speed"]) if c["clip"] else None
+            for n in range(c["a"], c["b"]):
+                age = n - c["a"]
+                if clip:
+                    f = clip.next()
+                    if only is not None and n not in want: continue
+                    if c["grade"]:
+                        z = 1 + c["punch"] * math.exp(-age / 4.5) + .0009 * age
+                        dx = dy = 0.0
+                        if c["shake"]:
+                            k = c["shake"] * math.exp(-age / 6); dx, dy = k * math.sin(age * 2.4), k * math.cos(age * 3.1)
+                        if z > 1.001 or dx or dy:
+                            m = np.float32([[z, 0, W / 2 * (1 - z) + dx], [0, z, H / 2 * (1 - z) + dy]])
+                            f = cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+                        f = cv2.LUT(f, GRADE)
+                else:
+                    if only is not None and n not in want: continue
+                    f, _ = c["card"].draw(age, c["b"] - c["a"])
+                live = [t for t in self.texts if t.a <= n < t.b]
+                if live and clip and any(t.y < H * .4 and t.hit for t in live):
+                    k = min(1, min(min(n - t.a + 1, t.b - n) for t in live if t.hit) / 5) * .5
+                    f = (f * (1 - k * top[..., None])).astype(np.uint8)
+                for t in live: t.draw(f, n)
+                if c["flash"] and age < 4 and n > 0:
+                    f = cv2.addWeighted(f, 1 - c["flash"] * (1 - age / 4), np.full_like(f, 255), c["flash"] * (1 - age / 4), 0)
+                if only is not None: stills[n] = f
+                else: enc.stdin.write(f.tobytes())
+            if clip: clip.close()
+        if only is not None: return stills
+        enc.stdin.close(); assert enc.wait() == 0
+        return out
+
+    def audio(self):
+        total = int(self.n / FPS * SR); mix = np.zeros((total + SR, 2), np.float32)
+        cache = {}
+        for c in self.cuts:
+            if not c["clip"] or not c["gain"]: continue
+            if c["clip"] not in cache: cache[c["clip"]] = load(raw(c["clip"], "wav"))
+            a = int(c["a"] / FPS * SR); n = int((c["b"] - c["a"]) / FPS * SR); s = int(c["start"] * SR)
+            if c["speed"] != 1:
+                fast = cache[c["clip"]][s:s + int(n * c["speed"])]
+                got = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", f"atempo={min(2, c['speed'])},atempo={max(1, c['speed'] / 2)}", "-f", "f32le", "-"], input=fast.tobytes(), stdout=subprocess.PIPE, check=True).stdout
+                part = np.frombuffer(got, np.float32).reshape(-1, 2)[:n].copy() * c["gain"]
+            else: part = cache[c["clip"]][s:s + n].copy() * c["gain"]
+            if len(part) < 64: continue
+            e = min(480, len(part) // 2); part[:e] *= np.linspace(0, 1, e)[:, None]; part[-e:] *= np.linspace(1, 0, e)[:, None]
+            mix[a:a + len(part)] += part
+        for name, frame, gain in self.sounds:
+            s = load(SFX[name]) if isinstance(SFX[name], Path) else SFX[name]
+            a = int(frame / FPS * SR); s = s[:len(mix) - a]; mix[a:a + len(s)] += s * gain
+        m = music(self.track, self.sections, self.seed)[:total] * self.music_gain
+        # The music makes room for loud hits.
+        level = np.abs(mix[:len(m)]).max(1); win = SR // 50
+        env = np.maximum.reduceat(level, np.arange(0, len(level), win)); hold = 0; duck = []
+        for v in env: hold = max(v, hold * .86); duck.append(1 - .32 * min(1, hold))
+        m *= np.interp(np.arange(len(m)), np.arange(len(duck)) * win, duck)[:, None]
+        mix[:len(m)] += m; mix = mix[:total]
+        f = min(total, int(.35 * SR)); mix[-f:] *= np.linspace(1, 0, f)[:, None]
+        sound = OUT / f"{self.name}.f32"; (np.tanh(mix * .8)).astype(np.float32).tofile(sound)
+        probe = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(sound), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], stderr=subprocess.PIPE, text=True).stderr
+        j = json.loads(probe[probe.rindex("{"):])
+        return sound, "loudnorm=I=-14:TP=-1.2:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:offset={target_offset}:linear=true".format(**j) + ",alimiter=limit=0.78:level=false,aresample=48000"
+
+    def render(self, sound_only=False):
+        """Sound only: keeps the pictures of the finished file."""
+        v = OUT / f"{self.name}.video.mp4"
+        if sound_only: (OUT / f"{self.name}.mp4").rename(v)
+        else: self.picture()
+        sound, norm = self.audio(); out = OUT / f"{self.name}.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(v), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(sound), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", norm, "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart",
+            "-metadata", "title=Block City", str(out)], check=True)
+        v.unlink(); sound.unlink()
+        print(self.name, f"{self.n / FPS:.1f}s", f"{out.stat().st_size / 1e6:.1f} MB", flush=True)
+
+# A little more contrast and light than the game itself, as phones show reels rather dark.
+_x = np.arange(256) / 255.0
+GRADE = np.clip((_x ** .92 + .045 * np.sin((_x - .5) * 2 * np.pi)) * 255, 0, 255).astype(np.uint8)
+SFX = {}
+def _boom():
+    n = int(SR * 1.8); t = np.arange(n) / SR; rng = np.random.default_rng(3)
+    low = np.sin(2 * np.pi * np.cumsum(38 + 90 * np.exp(-t * 14)) / SR) * np.exp(-t * 3.2)
+    noise = np.convolve(rng.uniform(-1, 1, n), np.ones(24) / 24, "same") * np.exp(-t * 5) * 1.6
+    s = np.tanh((low + noise) * 1.5) * .8; return np.stack([s, s], 1).astype(np.float32)
+SFX["boom"] = _boom()

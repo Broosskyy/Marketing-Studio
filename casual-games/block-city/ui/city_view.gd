@@ -1038,6 +1038,8 @@ func _draw_numbers() -> void:
 			var above: Vector3 = man.pos+Vector3(0,2.2,0)
 			if picture.eye.is_position_behind(above): continue
 			var c := on_screen(above)
+			# Far beside the picture the three corners fall together, and a triangle without an area is an error.
+			if not Rect2(Vector2.ZERO,size).grow(20).has_point(c): continue
 			marks.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-10),c+Vector2(8,-10),c]),Color("#6fb6ff"))
 	# Health above fighters you hit a moment ago.
 	for man in fight.men:

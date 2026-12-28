@@ -1,0 +1,23 @@
+# name shape scene…
+t_tower tall scene=tower seed=21 hour=0 secs=6
+t_street tall scene=street seed=5 hour=1 secs=8 rockets=1
+t_night tall scene=street seed=8 hour=2 secs=8
+t_duel tall scene=duel seed=5 hour=0 secs=8
+t_power tall scene=duel seed=9 hour=1 secs=7 power=1
+t_beam tall scene=beam seed=6 hour=1 secs=5
+t_car tall scene=car seed=5 hour=1 secs=7
+t_build tall scene=build seed=5 hour=0 secs=7
+t_fly tall scene=fly seed=21 hour=1 secs=6
+t_looks tall scene=looks secs=6
+hud_de tall scene=street seed=6 hour=1 secs=26 clean=0 lang=de
+hud_en tall scene=street seed=6 hour=1 secs=26 clean=0 lang=en
+w_tower wide scene=tower seed=21 hour=0 secs=6
+w_street wide scene=street seed=5 hour=1 secs=5 rockets=1
+w_night wide scene=street seed=8 hour=2 secs=7
+w_duel wide scene=duel seed=5 hour=0 secs=7
+w_power wide scene=duel seed=9 hour=1 secs=5 power=1
+w_beam wide scene=beam seed=6 hour=1 secs=5
+w_car wide scene=car seed=5 hour=1 secs=5
+w_build wide scene=build seed=5 hour=0 secs=6
+w_fly wide scene=fly seed=21 hour=1 secs=5
+w_looks wide scene=looks secs=6

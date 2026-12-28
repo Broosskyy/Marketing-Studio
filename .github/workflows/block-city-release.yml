@@ -11,6 +11,10 @@ name: Block City Android release (AAB)
 # NOT accepted by Google Play.
 on:
   workflow_dispatch:
+  # Build check on the development branch when this file changes (still no publishing).
+  push:
+    branches: [claude/serene-tesla-m4znho]
+    paths: [.github/workflows/block-city-release.yml]
 permissions:
   contents: read
 concurrency:

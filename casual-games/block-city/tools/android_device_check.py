@@ -183,7 +183,12 @@ if modern:
     check(after.tobytes()[::997] != image.tobytes()[::997], "walking and looking around change the picture")
     shell("input keyevent 4"); time.sleep(2.5); image = picture("06_pause")
     check(in_front() and green_button(image) is not None, "the back key pauses the match")
-    shell("input keyevent 4"); time.sleep(2.5); shell("input keyevent 3"); time.sleep(3); start(); time.sleep(4); image = picture("07_pause_after_leaving")
+    shell("input keyevent 4"); time.sleep(2.5); shell("input keyevent 3"); time.sleep(3); start()
+    # A slow emulator shows a black picture for up to 12 seconds after the return (measured below as well).
+    for wait in range(8):
+        time.sleep(3); image = picture(None)
+        if colours(image) > 40: break
+    time.sleep(1.5); image = picture("07_pause_after_leaving")
     check(green_button(image) is not None, "a match waits when the player leaves the app")
     # Out of the match: the wide button below CONTINUE.
     shell("am force-stop " + APP); time.sleep(1); start()
