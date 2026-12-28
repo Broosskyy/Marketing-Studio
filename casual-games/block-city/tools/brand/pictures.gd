@@ -2,6 +2,7 @@
 # xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tools/brand/pictures.gd -- FOLDER
 extends SceneTree
 const Stage := preload("res://ui/figure_stage.gd")
+const Progress := preload("res://core/progress.gd")
 
 func _init() -> void: go.call_deferred()
 
@@ -53,6 +54,24 @@ func figures(folder: String) -> void:
 	stage.eye.position = Vector3(0,0.95,-4.0)
 	stage.eye.look_at(Vector3(0,1.05,0))
 	await keep(stage,folder+"/hero_fly.png")
+	# Ready to fight, once in every colour of the game (website).
+	stage.root.rotation = Vector3(0,-0.45,0)
+	stage.root.position.y = 0.0
+	p.arm_r.rotation = Vector3(0.75,0,0.12)
+	p.hand_r.rotation = Vector3(1.25,0,0)
+	p.arm_l.rotation = Vector3(0.45,0,-0.18)
+	p.hand_l.rotation = Vector3(1.35,0,0)
+	p.thigh_l.rotation = Vector3(0.38,0,-0.10)
+	p.shin_l.rotation = Vector3(-0.30,0,0)
+	p.thigh_r.rotation = Vector3(-0.22,0,0.10)
+	p.shin_r.rotation = Vector3(-0.18,0,0)
+	p.head.rotation = Vector3(-0.05,0.25,0)
+	stage.eye.fov = 32
+	stage.eye.position = Vector3(0,1.05,-4.2)
+	stage.eye.look_at(Vector3(0,1.0,0))
+	for i in Progress.LOOKS.size():
+		stage.dress(8+i,Color(Progress.LOOKS[i].scarf))
+		await keep(stage,folder+"/look_%s.png" % Progress.LOOKS[i].key)
 	stage.queue_free()
 
 # The start picture: high above the street, a beam and an explosion.

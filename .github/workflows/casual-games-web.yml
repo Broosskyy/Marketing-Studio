@@ -12,6 +12,10 @@ on:
         type: choice
         options: [offline, online]
         default: offline
+      block_city:
+        description: 'Also publish Block City, the second game, at /block-city/'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -63,7 +67,8 @@ jobs:
           test -s "$RUNNER_TEMP/casual-site/index.pck"
           python3 "$project/tools/finish_web_export.py" "$RUNNER_TEMP/casual-site" "$GITHUB_SHA" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           if [ "${EDITION:-offline}" != online ]; then python3 "$project/tools/privacy_page.py" "$RUNNER_TEMP/casual-site"; fi
-      # The second game lies beside the first one, at /block-city/.
+      # The second game is a game of its own. It is always built and checked, but it only becomes part of the
+      # published files (at /block-city/) when the run was started with block_city.
       - name: Block City, validate and export
         shell: bash
         env:
@@ -74,7 +79,7 @@ jobs:
           set -euxo pipefail
           engine=Godot_v4.8-stable_linux.x86_64
           project="$GITHUB_WORKSPACE/casual-games/block-city"
-          out="$RUNNER_TEMP/casual-site/block-city"
+          out="$RUNNER_TEMP/block-city-web"
           python3 "$project/tools/set_app_info.py"
           "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
           "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee /tmp/smoke.log
@@ -83,12 +88,13 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log /tmp/smoke.log /tmp/export.log; then exit 1; fi
           python3 "$project/tools/finish_web_export.py" "$out" "$GITHUB_SHA" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/block-city/"
           python3 "$project/tools/privacy_page.py" "$out"
-      # The website of both games lies at /start/. Without name, address and e-mail (repository variables) it is
-      # only checked with sample details in a folder of its own and never becomes part of the published files.
-      - name: Website of both games
+      # Every game has its own website, in the folder start/ of the game. Without name, address and e-mail (repository
+      # variables) it is only checked with sample details and never becomes part of the published files.
+      - name: Websites, one per game
         shell: bash
         env:
           EDITION: ${{ inputs.edition }}
+          BLOCK_CITY: ${{ inputs.block_city }}
           DE_CONTROLLER: ${{ vars.DE_CONTROLLER }}
           DE_CONTACT: ${{ vars.DE_CONTACT }}
           DE_PHONE: ${{ vars.DE_PHONE }}
@@ -96,10 +102,21 @@ jobs:
         run: |
           set -euo pipefail
           tool="$GITHUB_WORKSPACE/casual-games/tools/site/build.py"
-          python3 "$tool" --preview "$RUNNER_TEMP/site-check"
-          if [ "${EDITION:-offline}" != online ]; then
-            python3 "$tool" "$RUNNER_TEMP/casual-site/start" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/start/"
+          base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          for game in destroy-everything block-city; do python3 "$tool" --preview "$game" "$RUNNER_TEMP/site-check/$game"; done
+          if [ "${EDITION:-offline}" != online ]; then python3 "$tool" destroy-everything "$RUNNER_TEMP/casual-site/start" "$base/start/"; fi
+          python3 "$tool" block-city "$RUNNER_TEMP/block-city-web/start" "$base/block-city/start/"
+          if [ "${BLOCK_CITY:-false}" = true ]; then
+            cp -r "$RUNNER_TEMP/block-city-web" "$RUNNER_TEMP/casual-site/block-city"
+          else
+            test ! -e "$RUNNER_TEMP/casual-site/block-city"
+            echo "Block City was built and checked, but is not part of the published files."
           fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: block-city-web
+          path: ${{ runner.temp }}/block-city-web
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: destroy-everything-web
