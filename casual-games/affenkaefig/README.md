@@ -17,6 +17,8 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Goldmodus mit Bassstrahl | `macht.gd` |
 | Beute mit Seltenheit, Talente, Werkstatt | `beute.gd` |
 | Weltbosse, Klangschreine, Goldplatten, Erzadern, Sprungpilze, Himmelsduell | `welt.gd`, `golem.gd` |
+| Vulkanausbruch und Titan Magmor (62 m), Riesenaffe hinter der Hauptbühne | `vulkan.gd`, `koloss.gd`, `festival.gd` |
+| Affen-Mech, Monstertruck, Motorrad, Jetpack | `auto.gd`, `koloss.gd`, `rucksack.gd` |
 | Scanner und Hacken | `cyber.gd` |
 | Affentaxi, Zielbahn, Suchhubschrauber | `dienst.gd` |
 | Regen, nasse Straßen, Hologramme | `wetter.gd` |
@@ -28,13 +30,14 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Online: gemeinsam durch Mendig, Rufe, Duell, Royale | `netz.gd`, `runde.gd`, `../server/` |
 
 **Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, G Goldmodus, V Scan und Hack, I Tasche, B Sprungpilz, M Karte.
+**Mech:** Leertaste halten für die Düsen, Klick oder F halten für Raketen. **Jetpack:** springen, dann Leertaste in der Luft halten.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
 **Gamepad:** erst einen Knopf drücken, dann linker Stick laufen, rechter Stick umsehen, A springen, X benutzen, B Aktion, Y Waffe, Steuerkreuz hoch Goldmodus, runter Scan, Start Menü. Nicht mit echtem Gerät geprüft.
 
 ```
 GODOT=/pfad/zu/godot tools/godot.sh      # baut die Browserfassung
 cd godot
-godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 und test10 (6 = Kamera und Eingabe, 7 = Stadt, 10 = Goldmodus, Beute, Bosse, Scanner, Taxi)
+godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 sowie test10 und test11 (6 = Kamera und Eingabe, 7 = Stadt, 10 = Goldmodus, Beute, Bosse, Scanner, Taxi, 11 = Mech, Jetpack, Ausbruch, Magmor)
 godot --headless --path . --fixed-fps 60 -- probe=messung q=1 fahrt=1   # Ruckler beim Nachladen
 node ../tests/godot-touch.cjs bilder/    # Touch-Bedienung im echten Browser
 ```
@@ -82,6 +85,9 @@ GODOT=/pfad/zu/godot tools/app.sh android   # oder windows, linux; Ergebnis in d
 
 Android braucht Java, das Android-SDK (Build-Tools 36.1.0) und einen Signaturschlüssel in `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` und `_PASSWORD`.
 Der Schlüssel gehört nicht ins Repo. Updates lassen sich nur mit demselben Schlüssel installieren.
+
+Browser und Handy laufen mit dem Compatibility-Renderer, die PC-App mit Forward+ (Vulkan: Nebel im Licht, Spiegelungen auf nassem Boden). Ohne Vulkan fällt sie auf OpenGL zurück;
+von Hand geht das mit `Affenkaefig.exe --rendering-method gl_compatibility`.
 
 Fehlende Kollisionskörper für Anbauten baut `godot/tools/anbauten.gd`, `godot/tools/dachluecken.gd` misst nach, wie viel Dachfläche noch keinen hat.
 

@@ -81,7 +81,7 @@ func balken() -> Dictionary:
 	if phase != "knie" and phase != "faellt": hp += 1500 * gross_hp
 	elif phase == "faellt": hp = maxf(hp, 1500 * gross_hp)
 	return {hp = hp, max = 3300.0 * gross_hp, n = "Magmor"}
-func text() -> String: return {"auf": "Etwas bricht aus dem Boden ...", "geht": "Zerschlage die Kristalle an Knien und Fäusten", "faellt": "Er fällt!", "knie": "Jetzt auf das Herz in der Brust!", "tot": ""}.get(phase, "")
+func text() -> String: return {"auf": "Etwas bricht aus dem Boden ...", "geht": "Triff Knie und Fäuste", "faellt": "Er fällt!", "knie": "Jetzt auf das Herz in der Brust!", "tot": ""}.get(phase, "")
 func ende() -> void:
 	if titan: titan.queue_free(); titan = null
 	punkte.clear(); phase = ""; tat = ""; strahl.visible = false; kern.visible = false; welle.r = -1.0; welle.m.visible = false; if an: aus()

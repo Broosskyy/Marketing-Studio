@@ -126,7 +126,7 @@ func _druck(k: String) -> void:
 		"hupe":
 			if spiel.kaefig.an: spiel.kaefig.taste("tritt")
 			else: spiel.feuer()
-		"feuer": if not spiel.auto: spiel.feuer(); spiel.kampf.druck(true)
+		"feuer": if not spiel.auto or spiel.mech(): spiel.feuer(); spiel.kampf.druck(true)
 		"nutzen": spiel.benutzen()
 		"gold": spiel.macht.taste()
 		"scan": spiel.cyber.taste()
