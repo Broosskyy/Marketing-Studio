@@ -148,21 +148,17 @@ func _szene(id: String) -> void:
 		schild.position = {"kaefig": Vector3(0, 17.3, 6.6), "zirkus": Vector3(0, 10.2, -6.4), "container": Vector3(0, 9.2, -1.6), "jubel": Vector3(0, 21.6, 5.2), "rhein": Vector3(0, 12.6, 5.6), "bunker": Vector3(0, 9.6, 16.2)}[id]; g.add_child(schild)
 	g.add_child(qq.bau(1100)); _buendel(s); Quader.sammle(g)
 # Menschenmenge: leichte Affen, die im Shader tanzen
+static func tanz_netz(form: String, st: String) -> ArrayMesh: # Netz mit den zwei staerksten Knochen je Punkt, fuer Taenze im Shader
+	var F := Form.lade(form); var a := F._felder(st); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: int = V.size(); var c := PackedByteArray(); c.resize(n * 4); var G := Affe.gelenke(form)
+	for i in n: # die zwei staerksten Knochen, ihr Verhaeltnis und wie weit der Punkt Richtung Hand liegt
+		var q := [0, 1, 2, 3]; q.sort_custom(func(x: int, y: int) -> bool: return W[i * 4 + x] > W[i * 4 + y]); var w0 := W[i * 4 + q[0]]; var w1 := W[i * 4 + q[1]]; var b0 := K[i * 4 + q[0]]
+		c[i * 4] = b0; c[i * 4 + 1] = K[i * 4 + q[1]]; c[i * 4 + 2] = roundi(255 * w0 / maxf(0.001, w0 + w1)); c[i * 4 + 3] = int(255 * clampf((V[i].distance_to(G[b0]) - 0.24) * 6, 0, 1)) if b0 in [Affe.FOREL, Affe.FORER] else 0
+	a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null; a[Mesh.ARRAY_CUSTOM0] = c; var netz := ArrayMesh.new(); netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return netz
 static func fan_netz(form: String, st: String) -> Array: # Netz und Material je Figur und Stufe
 	if fan.has(form + st): return fan[form + st]
-	var F := Form.lade(form); var a := F._felder(st); var K: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var c := PackedColorArray(); var n: int = a[Mesh.ARRAY_VERTEX].size(); c.resize(n)
-	for i in n:
-		var g := [0.0, 0.0, 0.0, 0.0]
-		for j in 4:
-			var b := K[i * 4 + j]; var w := W[i * 4 + j]
-			if b in [Affe.ARML, Affe.ARMR, Affe.FOREL, Affe.FORER]: g[0] += w
-			if b in [Affe.FOREL, Affe.FORER]: g[1] += w
-			if b == Affe.HEAD: g[2] += w
-			if b in [Affe.LEGL, Affe.LEGR, Affe.SHINL, Affe.SHINR]: g[3] += w
-		c[i] = Color(g[0], g[1], g[2], g[3])
-	a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null; a[Mesh.ARRAY_COLOR] = c; var netz := ArrayMesh.new(); netz.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var F := Form.lade(form); var netz := tanz_netz(form, st)
 	var L: Array[Image] = []; for id: String in Bau.D.looks: if F.hat(st + id): var im := F.bild(st + id).get_image(); L.append(im)
-	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); var gl := Affe.gelenke(form); menge_mat.set_shader_parameter("schulter", Vector2(gl[Affe.ARMR].x, gl[Affe.ARMR].y)); menge_mat.set_shader_parameter("haupt", gl[Affe.HEAD].y); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
+	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); menge_mat.set_shader_parameter("tanz", Affe.tanz_bild(form)); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
 func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
 	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
 	var fern_ := {}
@@ -178,9 +174,10 @@ func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: fl
 				gr[ar].append(p)
 			for ar: String in gr: _gruppe(s, ar, gr[ar], fern_, "%s %d %d" % [ar, i / 3, j / 3])
 	for k: String in fern_: _traube(s, k.get_slice(" ", 0), fern_[k][0], fern_[k][1], true)
+const RUHIG := [6, 6, 6, 5, 11, 11, 8, 7, 12, 13, 1, 2, 9, 4]; const WILD := [10, 10, 10, 10, 4, 4, 0, 5, 9, 8, 8, 12, 3] # Taenze im ruhigen und im lauten Teil
 func _gruppe(s: Dictionary, form: String, l: Array, sammel: Dictionary, key: String) -> void: # nah je Feld ein feines Netz, fern neun Felder zusammen ein leichtes
 	var wo: Array[Transform3D] = []; var was: Array[Color] = []; var anz: int = fan_netz(form, "n2")[2]
-	for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * (randf_range(0.7, 0.88) if form == "affe" else randf_range(0.76, 0.86))), l[k])); was.append(Color(randi() % anz, randf(), float(randf() < 0.62), float(randf() < 0.12)))
+	for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * (randf_range(0.7, 0.88) if form == "affe" else randf_range(0.76, 0.86))), l[k])); was.append(Color(randi() % anz, randf(), RUHIG.pick_random() + 16 * WILD.pick_random(), float(randf() < 0.12)))
 	_traube(s, form, wo, was, false); if not sammel.has(key): sammel[key] = [[], []]
 	sammel[key][0].append_array(wo); sammel[key][1].append_array(was)
 func _traube(s: Dictionary, form: String, wo: Array, was: Array, e: bool) -> void:

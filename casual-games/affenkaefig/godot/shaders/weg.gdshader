@@ -16,5 +16,7 @@ void fragment() {
 		c = vec3(.17, .17, .175) * mix(vec3(1.), m, 1.25) * hell * (.88 + .24 * n); c *= 1. - .22 * flick; c *= 1. + .12 * smoothstep(.22, .0, abs(ax - .5)); c *= 1. - .3 * smoothstep(.9, 1., ax); al = .97;
 		float wr = abr * clamp(m.g, .7, 1.2); if (t < 2.5 && t > .5) c = mix(c, vec3(.66), (1. - smoothstep(.014, .02, ax)) * step(.5, fract(rd.y / 9.)) * wr); if (t < 1.5) c = mix(c, vec3(.66), smoothstep(.925, .932, ax) * (1. - smoothstep(.955, .962, ax)) * wr); }
 	al *= (1. - smoothstep(60., 170., d)) * (1. - smoothstep(.93, 1., ax) * (1. - geh) * .7);
-	EMISSION = c * laterne(wp, vec3(0., 1., 0.)); ALBEDO = c; ALPHA = al; ROUGHNESS = clamp(r.z, .55, .95); SPECULAR = .35; NORMAL = kipp(NORMAL, vec3(1., 0., 0.), vec3(0., 0., -1.), r.xy * (1. - .5 * step(.93, ax)), VIEW_MATRIX);
+	vec2 na = nass(wp.xz); na.y *= 1. - .8 * geh; c *= 1. - na.x * mix(.38, .6, na.y);
+	EMISSION = c * laterne(wp, vec3(0., 1., 0.)) + spiegelung(wp, normalize(wp - CAMERA_POSITION_WORLD), na) * al; ALBEDO = c; ALPHA = al; ROUGHNESS = mix(clamp(r.z, .55, .95), mix(.34, .05, na.y), na.x); SPECULAR = mix(.35, .55, na.x); NORMAL = kipp(NORMAL, vec3(1., 0., 0.), vec3(0., 0., -1.), r.xy * (1. - .5 * step(.93, ax)) * (1. - .75 * na.x) * (1. - na.y), VIEW_MATRIX);
+	if (na.y > .1 && d < 30.) NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(ringe(wp.xz, .35 * na.y), 0.)).xyz);
 }

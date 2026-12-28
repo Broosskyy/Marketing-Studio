@@ -147,13 +147,14 @@ func feiner() -> void: # drittes Paket: Luftbilder in voller Aufloesung
 func nachgeladen() -> void: # zweites Paket ist da: Luecken neu bauen
 	luft = true
 	for k: Vector2i in teile.keys(): if teile[k].get("fehlt", false): teile[k].g.queue_free(); teile.erase(k); weg_damit.emit(k)
-var lam_bild := Image.create_empty(16, 1, false, Image.FORMAT_RGBAF); var lam_tex: ImageTexture; var lam_zeit := 0
+var lam_bild := Image.create_empty(16, 2, false, Image.FORMAT_RGBAF); var lam_tex: ImageTexture; var lam_zeit := 0
+const LAMPE := Color(1.5, 0.92, 0.42)
 func _laternen(p: Vector3) -> void: # die naechsten Laternen fuer laterne.gdshaderinc; am Rand der Auswahl weich ausgeblendet
 	lam_zeit -= 1; if lam_zeit > 0 and lam_tex: return
 	lam_zeit = 6; var A := []; var n: int = [6, 11, 16][stufe]
-	if nacht > 0.05: for k: Vector2i in teile: for o: Node3D in teile[k].get("nacht", []): if o.has_meta("licht"): for l: Vector3 in o.get_meta("licht"): var d := Vector2(l.x - p.x, l.z - p.z).length(); if d < 95: A.append([d, l, o.get_meta("kraft", 1.0)])
+	if nacht > 0.05: for k: Vector2i in teile: for o: Node3D in teile[k].get("nacht", []): if o.has_meta("licht"): for j: int in o.get_meta("licht").size(): var l: Vector3 = o.get_meta("licht")[j]; var d := Vector2(l.x - p.x, l.z - p.z).length(); if d < 95: A.append([d, l, o.get_meta("kraft", 1.0), o.get_meta("farbe")[j] if o.has_meta("farbe") else LAMPE])
 	A.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var rand: float = minf(95, A[n][0]) if A.size() > n else 95.0; lam_bild.fill(Color(0, 0, 0, 0))
-	for i in mini(n, A.size()): var l: Vector3 = A[i][1]; lam_bild.set_pixel(i, 0, Color(l.x, l.y, l.z, maxf(0.0001, clampf((rand - A[i][0]) / 14, 0, 1) * A[i][2])))
+	for i in mini(n, A.size()): var l: Vector3 = A[i][1]; lam_bild.set_pixel(i, 0, Color(l.x, l.y, l.z, maxf(0.0001, clampf((rand - A[i][0]) / 14, 0, 1) * A[i][2]))); lam_bild.set_pixel(i, 1, A[i][3])
 	if lam_tex: lam_tex.update(lam_bild)
 	else: lam_tex = ImageTexture.create_from_image(lam_bild); RenderingServer.global_shader_parameter_set("laternen", lam_tex)
 func update(p: Vector3, max := 1) -> int:

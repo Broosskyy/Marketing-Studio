@@ -27,3 +27,16 @@ q = t(.7); aus('konfetti', rausch(.7, 300, 7000) * np.exp(-q * 16) + rausch(.7, 
 q = t(.5); aus('dose', rausch(.5, 3000, 9000) * np.exp(-q * 9) * .6 + rausch(.5, 800, 3000) * np.exp(-q * 70) * 2 + ton(2300, .5) * np.exp(-q * 60), .6)
 q = t(.9); aus('reifen', rausch(.9, 60, 420) * np.exp(-q * 14) * 1.4 + ton(74, .9) * np.exp(-q * 12), .8)
 q = t(2.0); aus('drohnen', schleife(sum(np.sin(2 * np.pi * f * t(2.08) + k) for k, f in enumerate((171, 183, 196, 342, 377, 401))) * .2 + rausch(2.08, 1200, 3500) * .12), .4)
+# Wetter, Kraft und Entdeckungen
+q = t(2.6); tr = np.zeros(len(q))
+for _ in range(900): i = int(Z.random() * (len(q) - 400)); n = 130; tr[i:i + n] += Z.standard_normal(n) * np.exp(-np.arange(n) / 22) * Z.random() ** 3
+aus('regen', schleife(rausch(2.6, 900, 8000) * .35 + tr * .5, .3), .5)
+q = t(3.4); aus('donner', band(Z.standard_normal(len(q)), 24, 260) * np.exp(-q * 1.1) * (.55 + .45 * np.abs(ton(1.7 + .6 * q, 3.4))) + rausch(3.4, 300, 2400) * np.exp(-q * 7) * .35, .85)
+q = t(1.3); aus('laden', (ton(90 + 520 * (q / 1.3) ** 2, 1.3) + .5 * ton(182 + 1060 * (q / 1.3) ** 2, 1.3) + rausch(1.3, 400, 5000) * .4) * (.25 + q / 1.3) * np.minimum(1, (1.3 - q) * 12), .75)
+q = t(1.1); aus('strahl', (np.tanh(3 * ton(74 + 9 * np.sin(2 * np.pi * 19 * q), 1.1)) + .4 * ton(1180 + 260 * np.sin(2 * np.pi * 31 * q), 1.1) + rausch(1.1, 200, 3800) * .5) * np.minimum(1, q * 30) * np.minimum(1, (1.1 - q) * 5), .8)
+q = t(1.6); aus('note', sum(a * np.sin(2 * np.pi * 440 * f * q) * np.exp(-q * d) for f, a, d in ((1, 1, 2.6), (2.76, .35, 5), (5.4, .16, 9), (.5, .3, 2))), .8)
+x = np.zeros(int(1.7 * R))
+for k, f in enumerate((523, 659, 784, 1047, 1319)): i = int(k * .13 * R); s = t(1.7 - k * .13)[:len(x) - i]; x[i:i + len(s)] += (np.sin(2 * np.pi * f * s) + .3 * np.sin(4 * np.pi * f * s)) * np.exp(-s * 3.4)
+aus('fund', x, .75)
+q = t(.55); aus('hack', np.sign(np.sin(2 * np.pi * np.cumsum(np.repeat(Z.integers(300, 2600, 22), 552)[:len(q)]) / R)) * np.minimum(1, (.55 - q) * 14) * .5, .45)
+q = t(.6); aus('feder', ton(150 + 330 * q + 60 * np.sin(2 * np.pi * 17 * q) * np.exp(-q * 5), .6) * np.exp(-q * 4) * np.minimum(1, q * 90), .8)

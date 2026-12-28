@@ -47,8 +47,8 @@ func _kommt(k: Vector2i, _spots: Array) -> void: # in kleinen Schritten, damit n
 	for d: Dictionary in E.laeden: st.arbeit.append([k, func() -> void: _laden(g, q, d)]); st.arbeit.append([k, func() -> void: _vor(q, d)])
 	if E.laeden.size(): st.arbeit.append([k, func() -> void: var o := q.bau(420); g.add_child(o)])
 	if E.laeden.size() and st.teile.has(k): # Schaufenster werfen nachts Licht auf den Gehweg
-		var li := PackedVector3Array(); for d: Dictionary in E.laeden: var p: Vector2 = d.p + d.n * 1.9; li.append(Vector3(p.x, Geo.ground(p.x, p.y) + 2.9, p.y))
-		var ln := Node3D.new(); ln.set_meta("licht", li); ln.set_meta("kraft", 0.22); g.add_child(ln); st.teile[k].nacht.append(ln)
+		var li := PackedVector3Array(); var fa := []; for d: Dictionary in E.laeden: var p: Vector2 = d.p + d.n * 1.9; li.append(Vector3(p.x, Geo.ground(p.x, p.y) + 3.1, p.y)); fa.append(Bau.lin(NEON[d.nr % NEON.size()]) * 1.5 + Color(0.35, 0.22, 0.1))
+		var ln := Node3D.new(); ln.set_meta("licht", li); ln.set_meta("kraft", 0.36); ln.set_meta("farbe", fa); g.add_child(ln); st.teile[k].nacht.append(ln)
 	for i in range(0, E.hecken.size(), 24): st.arbeit.append([k, func() -> void: for h: Array in E.hecken.slice(i, i + 24): _hecke(q2, h)])
 	if E.hecken.size(): st.arbeit.append([k, func() -> void: var o := q2.bau([300, 380, 520][s.stufe], s.stufe > 1); g.add_child(o)])
 	for i in range(0, E.moebel.size(), 12): st.arbeit.append([k, func() -> void: for m: Array in E.moebel.slice(i, i + 12): _moebelstueck(g, q3, m)])
@@ -78,6 +78,16 @@ func _laden(g: Node3D, q: Quader, d: Dictionary) -> void:
 	else: # Ausleger mit eigenem Zeichen
 		var e: float = -d.seite * (x - 0.3); q.stab(Vector3(e, 3.95, 0.1), Vector3(e, 3.95, 1.3), 0.05, "2a2a2e"); q.kiste(Vector3(0.1, 0.85, 0.85), Vector3(e, 3.4, 0.85), f, 0.4, 0.25); q.kiste(Vector3(0.12, 0.42, 0.42), Vector3(e, 3.4, 0.85), "ffb80a" if d.nr % 2 == 0 else "f6efe4", 0.4, 0.5, 0, Basis(Vector3.RIGHT, PI / 4))
 	var l := Label3D.new(); l.text = d.name; l.font = Bau.schrift; l.font_size = 72; l.outline_size = 0; l.pixel_size = minf((b - 0.8) / Bau.schrift.get_string_size(d.name, 0, -1, 72).x, 0.0068); l.modulate = Bau.WEISS; l.shaded = false; l.alpha_cut = Label3D.ALPHA_CUT_DISCARD; l.visibility_range_end = 150; l.transform = T * Transform3D(Basis(), Vector3(0, 3.42, 0.38)); g.add_child(l)
+	_neon(g, q, d, T)
+const NEON := [Color("#ff2a8a"), Color("#18d8ff"), Color("#ffb020"), Color("#8a4aff"), Color("#30ff9a"), Color("#ff4a20")]
+const WORT := {"cafe": "CAFE", "eis": "EIS", "imbiss": "GRILL", "pizza": "PIZZA", "friseur": "HAAR", "kiosk": "MATE", "blumen": "FLORA", "kneipe": "BAR", "mode": "STYLE", "platten": "VINYL", "rad": "RAD", "apo": "APO", "buch": "BUCH", "metzger": "WURST", "bank": "GELD", "musik": "BASS", "tattoo": "TATTOO", "optik": "OPTIK", "spiel": "ARCADE", "reise": "LOS"}
+func _neon(g: Node3D, q: Quader, d: Dictionary, T: Transform3D) -> void: # senkrechtes Neonschild ueber dem Laden
+	var w: String = WORT.get(d.art, "AFFE"); var c: Color = NEON[d.nr % NEON.size()]; var hx := c.to_html(false); var h := w.length() * 0.52 + 0.3; var x: float = d.seite * (d.b / 2 - 0.35); var y := 4.15; var zm := 0.72
+	q.kiste(Vector3(0.16, h, 0.72), Vector3(x, y + h / 2, zm), "101014", 0.35); for e: float in [0.4, h - 0.4]: q.kiste(Vector3(0.05, 0.05, 0.4), Vector3(x, y + e, 0.2), "2a2a2e", 0.4)
+	for e: float in [-0.11, 0.11]:
+		for z: float in [zm - 0.33, zm + 0.33]: q.kiste(Vector3(0.03, h - 0.06, 0.035), Vector3(x + e, y + h / 2, z), hx, 0.2, 2.6)
+		for v: float in [0.03, h - 0.03]: q.kiste(Vector3(0.03, 0.035, 0.68), Vector3(x + e, y + v, zm), hx, 0.2, 2.6)
+		var l := Label3D.new(); l.text = "\n".join(w.split("")); l.font = Bau.schrift; l.font_size = 64; l.line_spacing = -22; l.outline_size = 0; l.pixel_size = 0.0062; l.modulate = Color(c.r * 1.9 + 0.25, c.g * 1.9 + 0.25, c.b * 1.9 + 0.25); l.shaded = false; l.alpha_cut = Label3D.ALPHA_CUT_DISCARD; l.visibility_range_end = 110; l.transform = T * Transform3D(Basis(Vector3.UP, signf(e) * PI / 2), Vector3(x + e * 0.8, y + h / 2, zm)); g.add_child(l)
 func _vor(q: Quader, d: Dictionary) -> void: # was auf dem Gehweg steht
 	var T := _lage(d); q.T = T; var f: String = d.A.f; var i := 0
 	for t: Vector2 in _moebel(d):

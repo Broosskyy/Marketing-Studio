@@ -39,4 +39,6 @@ hmap={ "type": "sampler2D", "value": "" }
 karte={ "type": "sampler2D", "value": "" }
 platz={ "type": "sampler2D", "value": "" }
 maske={ "type": "sampler2D", "value": "" }
+wetter={ "type": "vec4", "value": Vector4(0, 0, 0, 0) }
+scan={ "type": "vec4", "value": Vector4(0, 0, 0, 0) }
 laternen={ "type": "sampler2D", "value": "" }
