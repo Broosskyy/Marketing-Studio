@@ -25,13 +25,13 @@ def passend(t, ziel_, gr):
     return gr
 cache = {}
 def titel(im, txt, u, dauer, tempo):  # knallt kurz zu gross herein und steht dann
-    gross, klein = txt; t = u * dauer; aus = min(1, (dauer - t) / .18); ein = min(1, t / .1); a = max(0, min(ein, aus))
+    gross, klein = txt; t = u * dauer; dauer = min(dauer, 1.15 if tempo and not hk else 3.0); aus = min(1, (dauer - t) / .18); ein = min(1, t / .1); a = max(0, min(ein, aus))
     if a <= 0: return im
     if txt not in cache:
         g = passend(gross, W * (.86 if hk else .8), 190 if hk else 170 if len(gross) < 12 else 130); s = schrift(g); l = Image.new('RGBA', (W, int(g * 2.4)), (0, 0, 0, 0)); d = ImageDraw.Draw(l); zeile(d, gross, g * .3, s, WEISS + (255,) if not tempo else GELB + (255,), 0, max(4, g // 22))
         if klein: k = ImageFont.truetype(KLEIN, int(max(62 if hk else 44, g * .3))); zeile(d, klein, g * 1.6, k, WEISS + (255,), 3, 4)
         sch = l.getchannel('A').filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * .7)); o = Image.new('RGBA', l.size, (0, 0, 0, 0)); o.putalpha(sch); cache[txt] = Image.alpha_composite(o, l)
-    l = cache[txt]; z = 1 + .35 * max(0, 1 - t / .13) ** 2 + .03 * t if tempo else 1 + .035 * t; q = l.resize((int(l.width * z), int(l.height * z)), Image.BICUBIC); q.putalpha(q.getchannel('A').point(lambda v: int(v * a))); y = int(H * (.68 if hk else .7) - q.height / 2 + l.height * .1); im = im.convert('RGBA'); im.alpha_composite(q.crop((x0 := max(0, (q.width - W) // 2), 0, min(q.width, x0 + W), q.height)), (0, max(0, y))); return im.convert('RGB')
+    l = cache[txt]; z = 1 + .35 * max(0, 1 - t / .13) ** 2 + .03 * t if tempo else 1 + .035 * t; q = l.resize((int(l.width * z), int(l.height * z)), Image.BICUBIC); q.putalpha(q.getchannel('A').point(lambda v: int(v * a))); y = int(H * (.68 if hk else .76 if klein else .83) - q.height / 2 + l.height * .1); im = im.convert('RGBA'); im.alpha_composite(q.crop((x0 := max(0, (q.width - W) // 2), 0, min(q.width, x0 + W), q.height)), (0, max(0, y))); return im.convert('RGB')
 yy, xx = np.mgrid[0:H, 0:W]; VIG = (1 - .34 * np.clip(((xx / W - .5) ** 2 + (yy / H - .5) ** 2) * 2 - .12, 0, 1))[..., None].astype(np.float32)
 def farbe(a, schlag, heiss):  # leichte Kontrastkurve, Vignette
     a = a.astype(np.float32) / 255; a = 1 - (1 - a) ** heiss if heiss != 1 else a; a = a + (a * a * (3 - 2 * a) - a) * .32; a = a * VIG; return a
