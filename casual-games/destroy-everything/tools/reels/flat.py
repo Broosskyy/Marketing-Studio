@@ -36,7 +36,7 @@ def trailer():
     else: r.shot("td_frost", 2.0, 36.5, punch=.12, flash=.6, focus=(.70, .36, 1.9), gain=1.1); r.shot("td_neon", 2.4, 39.5, punch=.10, flash=.5, focus=(.6, .37, 1.7), gain=1.1)
     r.text(33.5, 39.3, "TOWER DEFENSE.", y=P(1330, 900), size=150, fill=WHITE)
     r.play(Show([(skin(s), c, round(BIG * .92)) for s, c in SKINS], 6, P(.44, .43)), 45); r.text(39.7, 44.8, L("10 SKINS ZUM FREISPIELEN.", "10 SKINS TO EARN."), y=LOW + P(120, 0), size=130, fill=WHITE)
-    r.shot("d_magma_end", max(.05, KILL_MAGMA - 6.5 * b), 51.5, punch=.10, flash=.7, shake=10, gain=1.2, focus=None if WIDE else (.35, .16, 1.4)); r.sound("boom", r.n, 1.0)   # the cut is the kill
+    r.shot("d_magma_end", max(.05, KILL_MAGMA - 6.5 * b), 51.5, punch=.10, flash=.7, shake=10, gain=1.2, focus=None if WIDE else (.52, .2, 1.12)); r.sound("boom", r.n, 1.0)   # the cut is the kill
     r.text(45.4, 51.3, L("WIE GROSS WIRST DU?", "HOW BIG WILL YOU GET?"), y=LOW, size=125)
     r.live_end(7, "d_neon", .1)
     return r
