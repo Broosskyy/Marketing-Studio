@@ -16,28 +16,25 @@ esc=lambda text: html.escape(text,quote=True)
 
 TEXT={
 "de":dict(title="Destroy Everything und Block City – kostenlos im Browser",about="Zwei kostenlose Actionspiele für Handy und Computer: Werde als Mech riesig oder zerlege eine ganze Stadt aus Blöcken. Ohne Installation, ohne Anmeldung.",
-  skip="Zum Inhalt",other="English",h1="Zwei Spiele, in denen alles kaputtgeht",play="Jetzt spielen",free="Kostenlos im Browser",eat="Kleiner Mech. Großer Hunger. Werde riesig.",city="Eine Stadt aus Blöcken. Jede Wand geht kaputt.",hint="Kostenlos. Handy quer halten.",
-  eat_h="Friss alles. Werde riesig.",eat_p="Erst weichst du Mülltonnen aus. Ein paar Minuten später verschlingst du ganze Gebäude und stehst einem Boss gegenüber, der noch größer ist als du.",
-  shots=(("02_scrapyard","Räum sechs Welten leer"),("03_magma_boss","Besiege sechs Bosse"),("04_frost","Weich neuen Gefahren aus"),("07_tower_defense","Halte 15 Wellen auf"),("06_skins","Spiel dir Skins frei")),
-  eat_modes=(("World Eater","Fressen, wachsen, Boss besiegen. In jeder Stufe holst du bis zu drei Sterne."),("Tower Defense","Sechs Karten, vier Türme zum Aufwerten. 15 Wellen oder endlos."),("Dungeon","Fünf Etagen mit Relikten, die deinen Lauf verändern."),("3D-Arena","Der Mech von hinten, mitten in der Stadt, gegen die Bosse in 3D.")),
-  city_h="Letzter in der Stadt gewinnt",city_p="Lauf durch die Straßen, flieg über die Dächer, bau dir Deckung oder fahr mitten durch. Deine Gegner und Mitspieler steuert der Computer.",
-  wide=(("01_team","Team: fünf gegen fünf"),("02_duel","Duell: Fäuste und Energiestrahl"),("03_last_one","Letzter steht: Die Zone schrumpft")),
-  city_modes=(("Letzter steht","Du gegen 14 Computer-Kämpfer, und die Zone wird immer kleiner."),("Team 5 gegen 5","Das erste Team mit 20 K.o. gewinnt."),("Duell","Fäuste, Tritte, Schild und der große Strahl."),("Frei bauen","Keine Gegner, endlos Material.")),
-  fair_h="Einfach losspielen",fair_p="Beide Spiele kosten nichts. Es gibt keine Werbung, keine Käufe und keine Anmeldung.",
-  fair=(("Ohne Installation","Seite öffnen, kurz laden, spielen. Auf Handy, Tablet und Computer."),("Auf dem Startbildschirm","iPhone: in Safari auf „Teilen“, dann „Zum Home-Bildschirm“. Android: im Chrome-Menü auf „Zum Startbildschirm hinzufügen“."),("Dein Fortschritt","Er liegt nur in deinem Browser. Löschst du die Browserdaten, ist er weg.")),
+  skip="Zum Inhalt",other="English",nav="Spiele",h1="Hier geht alles kaputt",tap="Tipp die Stadt an.",score="% der Stadt sind kaputt.",again="Stadt wieder aufbauen",play="Jetzt spielen",stop="Film anhalten",go="Film abspielen",
+  eat=(("eat","World Eater","Friss alles, was kleiner ist als du. Dann den Rest."),("boss","Sechs Bosse","Jede Welt endet mit einem Riesen, der seine Angriffe ankündigt. Weich aus und schlag zurück."),("tower","Tower Defense","Sechs Karten, vier Türme, 15 Wellen. Oder endlos."),("arena","3D-Arena","Derselbe Mech, dieselben Bosse, mitten im Kampf in 3D.")),
+  town=(("fly","Letzter steht","Du gegen 14 Computer-Kämpfer. Flieg über die Dächer, die Zone wird immer kleiner."),("team","Team 5 gegen 5","Das erste Team mit 20 K.o. gewinnt. Alle anderen steuert der Computer."),("duel","Duell","Fäuste, Tritte, Schild und der große Strahl. Eins gegen eins."),("build","Frei bauen","Wände, Böden und Rampen in Sekunden. Keine Gegner, endlos Material.")),
+  grow_h="Vom Zwerg zum Riesen",grow_p="In jedem Lauf fängst du winzig an. Zieh den Regler und sieh, was aus dir wird.",size="Deine Größe",stand="Winzig|Halbstark|Ausgewachsen|Riesig",foe="Such dir einen Gegner aus",
+  foes=("Eisenkoloss","Reaktor\u00adwächter","Hafen\u00adleviathan","Frost\u00adwächter","Magmatitan","Glitch-Tyrann"),
+  fair_h="Einfach losspielen",
+  fair=(("Kostet nichts","Keine Werbung, keine Käufe, keine Anmeldung."),("Läuft im Browser","Auf Handy, Tablet und Computer. Für Block City drehst du das Handy quer."),("Wie eine App","iPhone: in Safari „Teilen“, dann „Zum Home-Bildschirm“. Android: im Chrome-Menü „Zum Startbildschirm hinzufügen“."),("Dein Fortschritt","Er liegt nur in deinem Browser. Löschst du die Browserdaten, ist er weg.")),
   follow="Neue Videos gibt es hier",imprint="Impressum",privacy="Datenschutz",mail="Schreib uns",made="Gemacht mit Godot. Schriften: Lilita One und Nunito (SIL Open Font License)."),
 "en":dict(title="Destroy Everything and Block City – free in your browser",about="Two free action games for phone and computer: grow into a giant mech or tear down a whole city made of blocks. No installation, no sign-up.",
-  skip="Skip to content",other="Deutsch",h1="Two games where everything breaks",play="Play now",free="Free in your browser",eat="Tiny mech. Huge appetite. Become a giant.",city="A city made of blocks. Every wall breaks.",hint="Free. Turn your phone sideways.",
-  eat_h="Eat everything. Become a giant.",eat_p="At first you dodge the bins. A few minutes later you swallow whole buildings and face a boss that is even bigger than you.",
-  shots=(("02_scrapyard","Clear six worlds"),("03_magma_boss","Beat six bosses"),("04_frost","Dodge new dangers"),("07_tower_defense","Hold off 15 waves"),("06_skins","Unlock skins by playing")),
-  eat_modes=(("World Eater","Eat, grow, beat the boss. Every stage has up to three stars."),("Tower Defense","Six maps, four towers to upgrade. 15 waves or endless."),("Dungeon","Five floors with relics that change your run."),("3D arena","Your mech from behind, in the middle of the city, against the bosses in 3D.")),
-  city_h="Last one in the city wins",city_p="Run through the streets, fly over the roofs, build your own cover or drive right through. The computer controls your opponents and teammates.",
-  wide=(("01_team","Team: five against five"),("02_duel","Duel: fists and energy beam"),("03_last_one","Last one standing: the zone shrinks")),
-  city_modes=(("Last one standing","You against 14 computer fighters while the zone gets smaller."),("Team 5 vs 5","The first team with 20 knockouts wins."),("Duel","Fists, kicks, shield and the big beam."),("Free build","No enemies, endless material.")),
-  fair_h="Just start playing",fair_p="Both games are free. There are no ads, no purchases and no sign-up.",
-  fair=(("No installation","Open the page, wait a moment, play. On phone, tablet and computer."),("On your home screen","iPhone: in Safari tap Share, then “Add to Home Screen”. Android: in the Chrome menu tap “Add to Home screen”."),("Your progress","It stays in your browser only. If you delete your browser data, it is gone.")),
+  skip="Skip to content",other="Deutsch",nav="Games",h1="Everything here breaks",tap="Tap the city.",score="% of the city is gone.",again="Rebuild the city",play="Play now",stop="Pause film",go="Play film",
+  eat=(("eat","World Eater","Eat everything smaller than you. Then the rest."),("boss_en","Six bosses","Every world ends with a giant that shows its attacks early. Dodge and strike back."),("tower","Tower Defense","Six maps, four towers, 15 waves. Or endless."),("arena","3D arena","The same mech, the same bosses, right in the fight in 3D.")),
+  town=(("fly","Last one standing","You against 14 computer fighters. Fly over the roofs while the zone gets smaller."),("team","Team 5 vs 5","The first team with 20 knockouts wins. The computer controls everyone else."),("duel","Duel","Fists, kicks, shield and the big beam. One on one."),("build","Free build","Walls, floors and ramps in seconds. No enemies, endless material.")),
+  grow_h="From tiny to giant",grow_p="You start every run tiny. Drag the slider and see what becomes of you.",size="Your size",stand="Tiny|Half grown|Full grown|Giant",foe="Pick an opponent",
+  foes=("Iron Colossus","Reactor Sentinel","Harbor Leviathan","Frost Warden","Magma Titan","Glitch Tyrant"),
+  fair_h="Just start playing",
+  fair=(("Free","No ads, no purchases, no sign-up."),("Runs in your browser","On phone, tablet and computer. Turn your phone sideways for Block City."),("Like an app","iPhone: in Safari tap Share, then “Add to Home Screen”. Android: in the Chrome menu tap “Add to Home screen”."),("Your progress","It stays in your browser only. If you delete your browser data, it is gone.")),
   follow="New videos are here",imprint="Legal notice",privacy="Privacy",mail="Write to us",made="Made with Godot. Fonts: Lilita One and Nunito (SIL Open Font License)."),
 }
+FOES=("boss_colossus.webp","boss_sentinel.webp","boss_leviathan.webp","boss_frost_warden.webp","boss_magma_titan.webp","boss_glitch.svg")
 
 def links():
     found=json.load(open(os.path.join(SITE,"links.json"),encoding="utf-8")); out=[]
@@ -51,30 +48,31 @@ def footer(t,contact):
     return '<footer><div class="wrap"><nav aria-label="%s"><a href="impressum.html">%s</a><a href="datenschutz.html">%s</a><a href="mailto:%s">%s</a></nav><p>%s</p></div></footer>' % (esc(t["imprint"]),t["imprint"],t["privacy"],esc(contact),t["mail"],t["made"])
 
 def head(lang,title,extra=""):
-    return '<!doctype html>\n<html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><meta name="theme-color" content="#101b2d"><link rel="icon" href="img/favicon.png"><link rel="stylesheet" href="site.css">%s</head>\n<body>\n' % (lang,esc(title),extra)
+    return '<!doctype html>\n<html lang="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><meta name="theme-color" content="#ff5b3a"><link rel="icon" href="img/favicon.png"><link rel="stylesheet" href="site.css">%s</head>\n<body>\n' % (lang,esc(title),extra)
 
 def start(lang,contact,address):
     t=TEXT[lang]; file,other=("index.html","en.html") if lang=="de" else ("en.html","index.html")
     extra='<meta name="description" content="%s"><meta property="og:type" content="website"><meta property="og:title" content="%s"><meta property="og:description" content="%s">' % (esc(t["about"]),esc(t["title"]),esc(t["about"]))
     if address: extra+='<meta property="og:url" content="%s"><meta property="og:image" content="%simg/share.jpg"><meta name="twitter:card" content="summary_large_image">' % (esc(address+(file if lang=="en" else "")),esc(address))
-    modes=lambda rows: '<div class="modes">%s</div>' % "".join("<div><h3>%s</h3><p>%s</p></div>" % row for row in rows)
-    play=lambda where,name: '<a class="play" href="%s">%s<span class="sr">: %s</span></a>' % (where,t["play"],name)
-    eat,city=play("../","Destroy Everything"),play("../block-city/","Block City")
     social="".join('<a href="%s">%s</a>' % (esc(link),name) for name,link in links())
-    return head(lang,t["title"],extra)+f'''<a class="skip" href="#inhalt">{t["skip"]}</a>
-<a class="lang" href="{other}" hreflang="{"en" if lang=="de" else "de"}">{t["other"]}</a>
-<main id="inhalt"><h1 class="sr">{t["h1"]}</h1>
-<div class="posters">
-<div class="poster eat"><div class="who"><img src="img/mech.webp" alt="" width="512" height="512"></div><img class="logo" src="img/logo_de.webp" alt="Destroy Everything" width="900" height="{size("logo_de")}"><p>{t["eat"]}</p>{eat}<small>{t["free"]}</small></div>
-<div class="poster city"><div class="who"><img src="img/hero.webp" alt="" width="760" height="{size("hero")}"></div><img class="logo" src="img/logo_bc.webp" alt="Block City" width="900" height="{size("logo_bc")}"><p>{t["city"]}</p>{city}<small>{t["hint"]}</small></div>
-</div>
-<section class="world"><div class="wrap"><h2>{t["eat_h"]}</h2><p class="lead">{t["eat_p"]}</p>
-<div class="shots" tabindex="0" role="group" aria-label="Destroy Everything">{"".join(f'<figure><img src="img/{lang}_{n}.webp" alt="" width="540" height="960" loading="lazy"><figcaption>{c}</figcaption></figure>' for n,c in t["shots"])}</div>
-{modes(t["eat_modes"])}<div class="again">{eat}</div></div></section>
-<section class="town"><div class="wrap"><h2>{t["city_h"]}</h2><p class="lead">{t["city_p"]}</p>
-<div class="wide">{"".join(f'<figure><img src="img/{lang}_bc_{n}.webp" alt="" width="1100" height="619" loading="lazy"><figcaption>{c}</figcaption></figure>' for n,c in t["wide"])}</div>
-{modes(t["city_modes"])}<div class="again">{city}</div></div></section>
-<section class="fair"><div class="wrap"><h2>{t["fair_h"]}</h2><p class="lead">{t["fair_p"]}</p>{modes(t["fair"])}{f'<h3 style="margin-top:40px">{t["follow"]}</h3><div class="social">{social}</div>' if social else ""}</div></section>
+    pick=lambda where,name,logo: '<a href="%s"><img src="img/%s.webp" alt="%s" width="900" height="%d"><b>%s</b></a>' % (where,logo,name,size(logo),t["play"])
+    def stage(key,where,name,logo):
+        rows=t[key]; first=rows[0]
+        tabs="".join('<button type="button" aria-pressed="%s" data-film="%s" data-what="%s">%s</button>' % ("true" if row is first else "false",row[0],esc(row[2]),row[1]) for row in rows)
+        return f'''<section class="stage {key}" id="{key}" aria-label="{name}">
+<div class="film"><video src="clips/{first[0]}.mp4" poster="clips/{first[0]}.webp" muted loop playsinline preload="none" aria-hidden="true"></video><button class="halt" type="button" hidden data-stop="{t["stop"]}" data-go="{t["go"]}">{t["stop"]}</button></div>
+<div class="wrap info"><div><img class="logo" src="img/{logo}.webp" alt="{name}" width="900" height="{size(logo)}" loading="lazy"><p class="what" aria-live="polite">{first[2]}</p></div><a class="play" href="{where}">{t["play"]}<span class="sr">: {name}</span></a><div class="tabs">{tabs}</div></div></section>'''
+    foes="".join('<button type="button" aria-pressed="%s"><img src="img/%s" alt="" width="420" height="420" loading="lazy">%s</button>' % ("true" if file==FOES[4] else "false",file,name) for file,name in zip(FOES,t["foes"]))
+    return head(lang,t["title"],extra+'<script src="start.js" defer></script>')+f'''<a class="skip" href="#eat">{t["skip"]}</a>
+<main>
+<div class="hero"><nav class="top" aria-label="{t["nav"]}"><a href="#eat">Destroy Everything</a><a href="#town">Block City</a><a href="{other}" hreflang="{"en" if lang=="de" else "de"}">{t["other"]}</a></nav>
+<div class="say"><h1>{t["h1"]}</h1><p class="score" data-t="{t["score"]}">{t["tap"]}</p></div><canvas aria-hidden="true"></canvas><button class="again" type="button" hidden>{t["again"]}</button>
+<div class="pick">{pick("../","Destroy Everything","logo_de")}{pick("../block-city/","Block City","logo_bc")}</div></div>
+{stage("eat","../","Destroy Everything","logo_de")}
+<section class="grow"><div class="wrap"><h2>{t["grow_h"]}</h2><p>{t["grow_p"]}</p><div class="duel"><img class="me" src="img/mk1.webp" alt="" width="420" height="420"><img class="boss" src="img/{FOES[4]}" alt="" width="420" height="420"></div></div>
+<div class="ctl"><div class="wrap"><label for="size"><span>{t["size"]}</span><span id="stand" data-words="{t["stand"]}"></span></label><input type="range" id="size" min="0" max="100" value="12"><div class="foes" role="group" aria-label="{t["foe"]}">{foes}</div></div></div></section>
+{stage("town","../block-city/","Block City","logo_bc")}
+<section class="fair"><div class="wrap"><h2>{t["fair_h"]}</h2><div class="facts">{"".join("<div><h3>%s</h3><p>%s</p></div>" % row for row in t["fair"])}</div>{f'<h3 style="margin-top:44px">{t["follow"]}</h3><div class="social">{social}</div>' if social else ""}</div></section>
 </main>
 {footer(t,contact)}
 </body></html>
@@ -85,7 +83,7 @@ def size(name):
     raw=open(os.path.join(SITE,"img",name+".webp"),"rb").read(32)
     if raw[12:16]==b"VP8X": w,h=int.from_bytes(raw[24:27],"little")+1,int.from_bytes(raw[27:30],"little")+1
     else: sys.exit("%s.webp: unexpected format" % name)
-    return round(h*{"hero":760}.get(name,900)/w)
+    return round(h*900/w)
 
 def legal(title,body,preview,contact):
     note='<p class="sample">Vorschau mit Beispieldaten. Hier stehen später deine echten Angaben.</p>' if preview else ""
@@ -128,7 +126,7 @@ def main():
     for name,page in pages.items():
         open(os.path.join(folder,name),"w",encoding="utf-8").write(page)
     for name,page in pages.items():
-        for link in re.findall(r'(?:src|href)="([^"#:]+)"',page):
+        for link in re.findall(r'(?:src|href|poster)="([^"#:]+)"',page)+["clips/%s.%s" % (film,kind) for film in re.findall(r'data-film="([^"]+)"',page) for kind in ("mp4","webp")]:
             if not link.startswith("../") and link!="./" and not os.path.isfile(os.path.join(folder,link)): sys.exit("%s: %s is missing" % (name,link))
     print("Website written: %s" % ", ".join(pages))
 

@@ -12,3 +12,5 @@ Startseite (deutsch, englisch), Impressum und Datenschutz. Liegt nach dem Veröf
 - Das Repository ist öffentlich: Die Variablen erscheinen auch in den Bau-Protokollen. Also erst eintragen, wenn die Angaben öffentlich sein dürfen.
 - **Social-Media-Links:** `links.json`. Leere Einträge werden nicht gezeigt.
 - Texte stehen in `tools/site/build.py`. Impressum und Datenschutz sind Entwürfe, keine Rechtsberatung.
+- **Aufbau:** `start.js` macht die Stadt im ersten Bild kaputtbar, spielt die kurzen Szenen und steuert den Größenregler. Ohne JavaScript bleiben Texte, Bilder und Links nutzbar.
+- **Szenen:** `clips/` enthält neun stumme Szenen von 3 bis 6 Sekunden (1280 x 720, je etwa 1 MB) aus den echten Spielen, jede mit Standbild. Es lädt immer nur die gewählte. Trailer und Aufnahmen gehören weiterhin nicht ins Repository.
