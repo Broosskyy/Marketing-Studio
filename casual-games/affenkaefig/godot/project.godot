@@ -39,3 +39,4 @@ hmap={ "type": "sampler2D", "value": "" }
 karte={ "type": "sampler2D", "value": "" }
 platz={ "type": "sampler2D", "value": "" }
 maske={ "type": "sampler2D", "value": "" }
+laternen={ "type": "sampler2D", "value": "" }

@@ -46,6 +46,9 @@ func _kommt(k: Vector2i, _spots: Array) -> void: # in kleinen Schritten, damit n
 	var g := Node3D.new(); add_child(g); kacheln[k] = g; var E: Dictionary = je[k]; var st: Stadt = s.stadt; var q := Quader.new(); var q2 := Quader.new(); var q3 := Quader.new()
 	for d: Dictionary in E.laeden: st.arbeit.append([k, func() -> void: _laden(g, q, d)]); st.arbeit.append([k, func() -> void: _vor(q, d)])
 	if E.laeden.size(): st.arbeit.append([k, func() -> void: var o := q.bau(420); g.add_child(o)])
+	if E.laeden.size() and st.teile.has(k): # Schaufenster werfen nachts Licht auf den Gehweg
+		var li := PackedVector3Array(); for d: Dictionary in E.laeden: var p: Vector2 = d.p + d.n * 1.9; li.append(Vector3(p.x, Geo.ground(p.x, p.y) + 2.9, p.y))
+		var ln := Node3D.new(); ln.set_meta("licht", li); ln.set_meta("kraft", 0.22); g.add_child(ln); st.teile[k].nacht.append(ln)
 	for i in range(0, E.hecken.size(), 24): st.arbeit.append([k, func() -> void: for h: Array in E.hecken.slice(i, i + 24): _hecke(q2, h)])
 	if E.hecken.size(): st.arbeit.append([k, func() -> void: var o := q2.bau([300, 380, 520][s.stufe], s.stufe > 1); g.add_child(o)])
 	for i in range(0, E.moebel.size(), 12): st.arbeit.append([k, func() -> void: for m: Array in E.moebel.slice(i, i + 12): _moebelstueck(g, q3, m)])
@@ -106,7 +109,7 @@ func _laser() -> void: # Hecken, Mauern und Dachaufbauten, wie der Laserscan sie
 	for i in m: var o := n * 8 + i * 10; var p := Vector2(b.decode_s16(o), b.decode_s16(o + 2)) / 10; _zu(p).dach.append([p, b.decode_s16(o + 4) / 10.0, b[o + 6] / 50.0, b[o + 7] / 255.0 * TAU, b[o + 8] / 20.0, b[o + 9] / 20.0])
 func _hecke(q: Quader, h: Array) -> void:
 	var p: Vector2 = h[0]; var v: Vector2 = Vector2(sin(h[1]), cos(h[1])) * h[2] / 2; var a := Geo.ground(p.x - v.x, p.y - v.y); var b := Geo.ground(p.x + v.x, p.y + v.y); q.T = Transform3D(Basis(Vector3.UP, h[1]) * Basis(Vector3.RIGHT, -atan2(b - a, h[2])), Vector3(p.x, (a + b) / 2, p.y)); var l: float = h[2]; var y: float = h[4]; var br: float = h[5]; var z := int(absf(p.x * 3 + p.y * 7))
-	if h[3] == 0: q.kiste(Vector3(br, y + 0.15, l), Vector3(0, y / 2 - 0.15, 0), ["2a5a24", "33602a", "264f28"][z % 3], 0.95, 0, 7); q.kiste(Vector3(br * 0.72, 0.16, l - 0.25), Vector3(0.03, y - 0.05, 0), "2a5a24", 0.95, 0, 7)
+	if h[3] == 0: q.hecke(l, y, br, ["3e5e20", "4c6826", "35541e"][z % 3], z, s.stufe > 0)
 	elif y > 1.35 and z % 3 == 0: # Sichtschutz aus Holz
 		q.kiste(Vector3(0.05, y - 0.05, l), Vector3(0, y / 2 + 0.02, 0), "8a6238", 0.9, 0, 3); for i in int(l / 1.8) + 1: q.kiste(Vector3(0.1, y + 0.1, 0.1), Vector3(0, y / 2, -l / 2 + minf(l, i * 1.8)), "5a3f22", 0.9)
 	else:

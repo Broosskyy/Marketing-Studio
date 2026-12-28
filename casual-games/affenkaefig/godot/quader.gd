@@ -36,6 +36,19 @@ func huelle(st: Array, farbe: Variant, rauh := 0.3, ex := 2.3, n := 22) -> Quade
 		for i in n:
 			var k := o + j * (n + 1) + i; I.append_array([k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2])
 	return self
+func hecke(l: float, h: float, br: float, f: String, saat: int, locker: bool) -> Quader: # laengs z, Fuss bei y = 0
+	var b := maxf(0.16, br / 2); var r := minf(0.16, b * 0.6); var R := [Vector2(-b * 0.92, -0.3), Vector2(-b, h * 0.45), Vector2(-b * 0.97, h - r), Vector2(-b + r, h), Vector2(b - r, h), Vector2(b * 0.97, h - r), Vector2(b, h * 0.45), Vector2(b * 0.92, -0.3)]; var n := maxi(2, roundi(l / 0.7)); var m := R.size(); var c := Color(f); c.a = 7 / 8.0
+	for lage in 2 if locker else 1:
+		var o := V.size(); var auf := 0.07 * lage
+		for j in n + 3:
+			var e: int = clampi(j - 1, 0, n); var kappe := j == 0 or j == n + 2; var z: float = (e / float(n) - 0.5) * (l + auf * 2)
+			for i in m:
+				var k: float = sin(e * 2.3 + i * 1.7 + saat) * 0.5 + sin(e * 5.1 - i * 2.9 + saat * 0.7) * 0.5; var q: Vector2 = R[i]; var a := Vector2(q.x / b, (q.y / h - 0.5) * 1.2).normalized(); if i in [0, 7]: a = Vector2(signf(q.x), 0)
+				var p := q + a * (auf + k * 0.05); if kappe: p = Vector2(0, lerpf(h * 0.5, p.y, 0.9))
+				var N0 := Vector3(a.x, a.y, 0); if e == 0 or e == n: N0 = Vector3(a.x * 0.6, a.y * 0.6, 1.0 if e else -1.0)
+				V.append(T * Vector3(p.x, p.y, z + (0.05 * (1 if e else -1) if kappe else 0.0))); N.append((T.basis * N0).normalized()); C.append(c); U.append(Vector2(z, p.y)); Z.append(Vector2(1.0 if lage else 0.95, 0))
+		for j in n + 2: for i in m - 1: var k := o + j * m + i; I.append_array([k, k + 1, k + m, k + 1, k + m + 1, k + m])
+	return self
 func platte(P: Array, d: float, f: String, rauh := 0.4) -> Quader: # duenne Flaeche aus vier Ecken, etwa ein Fluegel
 	var n := ((P[1] - P[0]) as Vector3).cross(P[3] - P[0]).normalized() * d / 2; var c := Color(f); c.a = 0
 	for e: Array in [[P[0] + n, P[1] + n, P[2] + n, P[3] + n], [P[3] - n, P[2] - n, P[1] - n, P[0] - n], [P[1] + n, P[0] + n, P[0] - n, P[1] - n], [P[2] + n, P[1] + n, P[1] - n, P[2] - n], [P[3] + n, P[2] + n, P[2] - n, P[3] - n], [P[0] + n, P[3] + n, P[3] - n, P[0] - n]]:

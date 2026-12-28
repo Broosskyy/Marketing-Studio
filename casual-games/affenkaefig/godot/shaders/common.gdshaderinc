@@ -20,4 +20,6 @@ float hgt(vec2 p) { vec2 f = clamp((p - BX.xy) / 4., vec2(0.), vec2(1855., 2047.
 vec3 hnor(vec2 p, float e) { return normalize(vec3(hgt(p - vec2(e, 0.)) - hgt(p + vec2(e, 0.)), 2. * e, hgt(p - vec2(0., e)) - hgt(p + vec2(0., e)))); }
 // Luftbild: Blaustich raus, Gruen satter, Helligkeit wie echtes Material
 vec3 photo(vec3 c) { c *= vec3(1.1, 1., .78); float l = dot(c, vec3(.3, .59, .11)); c = max(mix(vec3(l), c, 1.3), 0.); float v = smoothstep(.02, .3, (c.g - c.b) / (l + .03)) * smoothstep(-.12, .06, (c.g - c.r) / (l + .03)); c *= mix(vec3(1.), vec3(.98, 1.12, .6), v); return pow(c, vec3(1.22)) * .74; }
+// Wiese im Juni: trockene und saftige Flecken, weniger Neongruen
+vec3 wiese(vec3 c, vec2 p) { float l = dot(c, vec3(.3, .59, .11)), v = smoothstep(.08, .45, (c.g - max(c.r, c.b)) / (l + .02)); if (v < .01) return c; float a = n3(vec3(p * .021, 1.)), b = n3(vec3(p * .11, 2.)); return c * mix(vec3(1.), mix(vec3(1.42, 1.08, .95), vec3(1.1, .92, 1.15), smoothstep(.25, .75, a * .65 + b * .35)), v); }
 vec3 bump(vec3 n, vec3 v, float b, float k) { vec3 dp = dFdx(v), dq = dFdy(v), r1 = cross(dq, n), r2 = cross(n, dp); float dt = dot(dp, r1); return normalize(abs(dt) * n - sign(dt) * (dFdx(b) * r1 + dFdy(b) * r2) * k); }

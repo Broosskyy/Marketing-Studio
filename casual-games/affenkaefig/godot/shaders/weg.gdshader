@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode depth_draw_never, cull_disabled;
 #include "common.gdshaderinc"
 #include "stoff.gdshaderinc"
+#include "laterne.gdshaderinc"
 global uniform sampler2D karte : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D luft : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 org = vec3(0.);
@@ -15,5 +16,5 @@ void fragment() {
 		c = vec3(.17, .17, .175) * mix(vec3(1.), m, 1.25) * hell * (.88 + .24 * n); c *= 1. - .22 * flick; c *= 1. + .12 * smoothstep(.22, .0, abs(ax - .5)); c *= 1. - .3 * smoothstep(.9, 1., ax); al = .97;
 		float wr = abr * clamp(m.g, .7, 1.2); if (t < 2.5 && t > .5) c = mix(c, vec3(.66), (1. - smoothstep(.014, .02, ax)) * step(.5, fract(rd.y / 9.)) * wr); if (t < 1.5) c = mix(c, vec3(.66), smoothstep(.925, .932, ax) * (1. - smoothstep(.955, .962, ax)) * wr); }
 	al *= (1. - smoothstep(60., 170., d)) * (1. - smoothstep(.93, 1., ax) * (1. - geh) * .7);
-	ALBEDO = c; ALPHA = al; ROUGHNESS = clamp(r.z, .55, .95); SPECULAR = .35; NORMAL = kipp(NORMAL, vec3(1., 0., 0.), vec3(0., 0., -1.), r.xy * (1. - .5 * step(.93, ax)), VIEW_MATRIX);
+	EMISSION = c * laterne(wp, vec3(0., 1., 0.)); ALBEDO = c; ALPHA = al; ROUGHNESS = clamp(r.z, .55, .95); SPECULAR = .35; NORMAL = kipp(NORMAL, vec3(1., 0., 0.), vec3(0., 0., -1.), r.xy * (1. - .5 * step(.93, ax)), VIEW_MATRIX);
 }

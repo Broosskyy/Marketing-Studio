@@ -126,10 +126,10 @@ func _wege(k: Vector2i, c: Vector3) -> void:
 func _weg_mat(k: Vector2i) -> void:
 	var t: Dictionary = teile[k]; if t.has("weg"): for i: int in t.weg.mesh.get_surface_count(): t.weg.set_surface_override_material(i, mat(weg, k, t.tex, 0 if t.weg.mesh.surface_get_name(i) == "geh" else 1))
 func _lampen(g: Node3D, L: Array) -> Node3D: # Eintrag: Lichtpunkt; der Mast steht 1,1 m daneben zum Strassenrand
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = lampe; mm.instance_count = L.size(); var li := []; var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.mesh = schein; sm.instance_count = L.size()
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = lampe; mm.instance_count = L.size(); var li := []; var licht := PackedVector3Array(); var sm := MultiMesh.new(); sm.transform_format = MultiMesh.TRANSFORM_3D; sm.mesh = schein; sm.instance_count = L.size()
 	for i in L.size():
-		var x: float = L[i][0]; var z: float = L[i][1]; var a: float = L[i][2] if L[i].size() > 2 else 0.0; var d := Vector3(cos(a), 0, -sin(a)); var m := Vector3(x, 0, z) - d * 1.1; m.y = Geo.ground(m.x, m.z); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), m)); li.append([m + d * 1.1 + Vector3(0, 5.48, 0), Color(1, 0.64, 0.33), 0.0]); sm.set_instance_transform(i, Transform3D(Basis(), Vector3(x + d.x * 0.7, m.y, z + d.z * 0.7)))
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = lampen_mat; g.add_child(o); var n := Node3D.new(); g.add_child(n); var s := MultiMeshInstance3D.new(); s.multimesh = sm; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.extra_cull_margin = 40; n.add_child(s); n.add_child(Bau.birnen(li, 1.1)); n.visible = nacht > 0.05; return n
+		var x: float = L[i][0]; var z: float = L[i][1]; var a: float = L[i][2] if L[i].size() > 2 else 0.0; var d := Vector3(cos(a), 0, -sin(a)); var m := Vector3(x, 0, z) - d * 1.1; m.y = Geo.ground(m.x, m.z); mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), m)); licht.append(m + d * 1.1 + Vector3(0, 5.3, 0)); li.append([m + d * 1.1 + Vector3(0, 5.48, 0), Color(1, 0.64, 0.33), 0.0]); sm.set_instance_transform(i, Transform3D(Basis(), Vector3(x + d.x * 0.7, m.y, z + d.z * 0.7)))
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = lampen_mat; g.add_child(o); var n := Node3D.new(); g.add_child(n); var s := MultiMeshInstance3D.new(); s.multimesh = sm; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.extra_cull_margin = 40; n.add_child(s); n.add_child(Bau.birnen(li, 1.1)); n.set_meta("licht", licht); n.visible = nacht > 0.05; return n
 func bild(k: Vector2i) -> void: # Luftbild der Kachel, sobald es da ist
 	var f := "res://data/%s/%s.bin" % ["a" if fein and stufe == 2 else "b", name_of(k)]; if fein and not FileAccess.file_exists(f): f = "res://data/b/%s.bin" % name_of(k)
 	if not luft or not FileAccess.file_exists(f): return
@@ -147,7 +147,17 @@ func feiner() -> void: # drittes Paket: Luftbilder in voller Aufloesung
 func nachgeladen() -> void: # zweites Paket ist da: Luecken neu bauen
 	luft = true
 	for k: Vector2i in teile.keys(): if teile[k].get("fehlt", false): teile[k].g.queue_free(); teile.erase(k); weg_damit.emit(k)
+var lam_bild := Image.create_empty(16, 1, false, Image.FORMAT_RGBAF); var lam_tex: ImageTexture; var lam_zeit := 0
+func _laternen(p: Vector3) -> void: # die naechsten Laternen fuer laterne.gdshaderinc; am Rand der Auswahl weich ausgeblendet
+	lam_zeit -= 1; if lam_zeit > 0 and lam_tex: return
+	lam_zeit = 6; var A := []; var n: int = [6, 11, 16][stufe]
+	if nacht > 0.05: for k: Vector2i in teile: for o: Node3D in teile[k].get("nacht", []): if o.has_meta("licht"): for l: Vector3 in o.get_meta("licht"): var d := Vector2(l.x - p.x, l.z - p.z).length(); if d < 95: A.append([d, l, o.get_meta("kraft", 1.0)])
+	A.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var rand: float = minf(95, A[n][0]) if A.size() > n else 95.0; lam_bild.fill(Color(0, 0, 0, 0))
+	for i in mini(n, A.size()): var l: Vector3 = A[i][1]; lam_bild.set_pixel(i, 0, Color(l.x, l.y, l.z, maxf(0.0001, clampf((rand - A[i][0]) / 14, 0, 1) * A[i][2])))
+	if lam_tex: lam_tex.update(lam_bild)
+	else: lam_tex = ImageTexture.create_from_image(lam_bild); RenderingServer.global_shader_parameter_set("laternen", lam_tex)
 func update(p: Vector3, max := 1) -> int:
+	_laternen(p)
 	lichte -= 1; if lichte < 0: lichte = 40; _lichten(p)
 	var rad: int = [1, 2, 3][stufe]; var c := Vector2i(floori(p.x / 256), floori(p.z / 256)); var want := []; RenderingServer.global_shader_parameter_set("g_pl", Vector4(p.x, 0, p.z, (rad + 0.1) * 256))
 	for i in range(-rad - 1, rad + 2):
