@@ -6,6 +6,9 @@ vec3 laterne(vec3 p, vec3 n) {
 	if (night < .05) return s;
 	for (int i = 0; i < 16; i++) { vec4 l = texelFetch(laternen, ivec2(i, 0), 0); if (l.w <= 0.) break; vec3 d = l.xyz - p; float q = dot(d, d); if (q > 800.) continue; float r = sqrt(q); s += texelFetch(laternen, ivec2(i, 1), 0).rgb * l.w * max(0., .25 + .75 * dot(n, d / r)) * (1. - q / 800.) / (1. + q * .035) * smoothstep(-.9, .5, d.y / r) * 5.2 * min(night, 1.); }
 	return s; }
+// Scanner: Welle und Raster in der Welt
+global uniform vec4 scan;
+vec3 scannen(vec3 p, vec3 n) { if (scan.w < .01) return vec3(0.); float d = distance(p.xz, scan.xy), w = fwidth(p.x) + fwidth(p.z) + fwidth(p.y); vec3 g = abs(fract(p / vec3(3., 1.5, 3.)) - .5); float l = abs(n.y) > .5 ? max(g.x, g.z) : g.y; l = smoothstep(.485 - w * .3, .5, l) * (1. - smoothstep(25., 90., d)); return (vec3(.1, .9, 1.) * smoothstep(5., 0., scan.z - d) * step(d, scan.z) * 1.6 + mix(vec3(.05, .7, .9), vec3(.9, .1, .7), smoothstep(10., 70., d)) * l * .5 * step(d, scan.z)) * scan.w; }
 // Nasser Boden: x Naesse, y Pfuetze
 vec2 nass(vec2 p) { if (wetter.x < .01) return vec2(0.); float a = n3(vec3(p * .23, 21.)) * .7 + n3(vec3(p * .9, 5.)) * .3; return vec2(wetter.x, smoothstep(.62 - .14 * wetter.x, .68 - .12 * wetter.x, a) * smoothstep(.25, .8, wetter.x)); }
 // Lichter spiegeln sich als lange Streifen; v: Kamera zum Punkt

@@ -69,6 +69,6 @@ void fragment() {
 	if (vH > -.5) { int i = int(vH + .5); vec2 q = vW.xz - ha[i].xy; if (hb[i].z > 0. && dot(q, ha[i].zw) > hb[i].x - 3. && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].z && vW.y < hc[i] + hb[i].w) discard; }
 	float ro = .88, me = 0., gl = 0., bmp = 0.; vec2 re = vec2(0.); vec3 em = vec3(0.), bc = lin(COLOR.rgb), T = normalize(vec3(-vWn.z, 0., vWn.x) + vec3(1e-4, 0., 0.)), B = normalize(cross(vWn, T)); if (B.y < 0.) B = -B;
 	ALBEDO = vWin.z > 90. ? roof(bc, VERTEX, ro, bmp, re) : vWin.z > 80. ? bc : facade(bc, VERTEX, CAMERA_POSITION_WORLD, ro, me, gl, bmp, em, re);
-	ROUGHNESS = mix(ro, .08, gl); METALLIC = me; EMISSION = em + ALBEDO * laterne(vW, vWn); SPECULAR = mix(.3, .5, gl);
+	ROUGHNESS = mix(ro, .08, gl); METALLIC = me; EMISSION = em + ALBEDO * laterne(vW, vWn) + scannen(vW, vWn); SPECULAR = mix(.3, .5, gl);
 	NORMAL = kipp(NORMAL, T, B, re * bmp * .9, VIEW_MATRIX);
 }

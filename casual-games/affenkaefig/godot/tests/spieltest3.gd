@@ -20,6 +20,7 @@ func _ready() -> void:
 	stell(k, 1.6); k.taste("tritt"); await warte(0.7); ok("Tritt trifft", G.call().hp < G.call().max)
 	stell(k, 1.5); s.springen(); await warte(0.15); ok("Sprung", P.call().y > 0.3, "%.1f m" % P.call().y); s.feuer(); await warte(0.5); ok("Sprungtritt trifft", G.call().hp < G.call().max)
 	stell(k, 1.4); G.call().block = true; s.feuer(); await warte(0.4); var b: float = G.call().max - G.call().hp; ok("Block haelt ab", b > 0 and b < 2, "%.1f" % b)
+	stell(k, 1.4); P.call().kraft = 0.0; G.call().block = true; var gx: float = G.call().x; ok("Wurf wird angeboten", s.tat() == "Wurf"); s.benutzen(); await warte(0.9); ok("Wurf geht durch den Block und nach hinten", G.call().max - G.call().hp > 12 and G.call().x < gx - 1, [G.call().max - G.call().hp, gx, G.call().x])
 	stell(k, 5.0); P.call().kraft = 0.0; s.benutzen(); await warte(0.4); ok("Spezial nur mit Kraft", P.call().tat == ""); P.call().kraft = 100.0; ok("Spezial wird angeboten", s.tat() == "Spezial"); s.benutzen(); await warte(1.4); ok("Energiestrahl trifft weit", G.call().max - G.call().hp > 25 and P.call().kraft < 60, "%.0f" % (G.call().max - G.call().hp))
 	# Laufen, Rand, Durchdringen
 	stell(k, 4.0); ui.knueppel = {an = true, id = 5, start = Vector2.ZERO, jetzt = Vector2(90, 0)}; await warte(2.5); ok("Nicht durch den Gegner", P.call().x < G.call().x and absf(P.call().x - G.call().x) > 0.9 and G.call().x <= Kaefig.RAND, "%.1f / %.1f" % [P.call().x, G.call().x]); ui.knueppel.jetzt = Vector2(-90, 0); await warte(3); ok("Am Kaefigrand ist Schluss", P.call().x >= -Kaefig.RAND, "%.1f" % P.call().x); ui.knueppel.an = false
@@ -30,7 +31,7 @@ func _ready() -> void:
 	while k.an and bilder < 9000:
 		stufen[k.stufe] = true; if k.phase == "kampf": k.K[0].hp = k.K[0].max; k.K[1].hp = 0.0
 		await get_tree().process_frame; bilder += 1
-	ok("Alle vier Gegner geschlagen", stufen.size() == 4 and not k.an, stufen.size()); ok("Belohnung", s.bananen >= geld + 200, s.bananen - geld); await warte(0.3); ok("Wieder draussen", s.affe.visible and s.einsatz.an == "" and s._p().distance_to(Kaefig.ORT) > 9, s.einsatz.an); ok("Karte wieder da", ui.mini.visible)
+	ok("Alle sechs Gegner geschlagen", stufen.size() == 6 and not k.an, stufen.size()); ok("Belohnung", s.bananen >= geld + 200, s.bananen - geld); await warte(0.3); ok("Wieder draussen", s.affe.visible and s.einsatz.an == "" and s._p().distance_to(Kaefig.ORT) > 9, s.einsatz.an); ok("Karte wieder da", ui.mini.visible)
 	# Niederlage
 	s.einsatz.starte("kaefig"); bilder = 0
 	while k.an and bilder < 3000:

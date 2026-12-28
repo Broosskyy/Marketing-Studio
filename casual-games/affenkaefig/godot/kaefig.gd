@@ -1,9 +1,9 @@
 class_name Kaefig extends Node3D
-# Kaefigkampf: eins gegen eins im Achteck, Seitenansicht, zwei Gewinnrunden, vier Gegner
+# Kaefigkampf: eins gegen eins im Achteck, Seitenansicht, zwei Gewinnrunden, sechs Gegner
 const ORT := Vector2(-138, 88); const RAND := 6.2
-const GEGNER := [{n = "Banden-Benno", look = "bucket", hp = 90.0, mut = 0.35}, {n = "Neon-Nele", look = "cyber", hp = 105.0, mut = 0.5}, {n = "Zirkus-Zarko", look = "circus", hp = 120.0, mut = 0.62}, {n = "Käfigmeister", look = "storm", hp = 150.0, mut = 0.78}]
+const GEGNER := [{n = "Banden-Benno", look = "bucket", hp = 90.0, mut = 0.35}, {n = "Neon-Nele", look = "cyber", hp = 105.0, mut = 0.5}, {n = "Zirkus-Zarko", look = "circus", hp = 120.0, mut = 0.62}, {n = "Basalt-Bruno", look = "tactic", hp = 132.0, mut = 0.7, zug = ["kopfstoss"]}, {n = "Käfigmeister", look = "storm", hp = 150.0, mut = 0.78, zug = ["feger"]}, {n = "Goldener Großvater", look = "gold", hp = 175.0, mut = 0.88, gold = 1.0, zug = ["feger", "kopfstoss"]}]
 # dauer, Treffermoment, Reichweite, Schaden, Rueckstoss, Hub
-const ZUG := {"schlag": [0.30, 0.10, 1.75, 6.0, 2.5, 0.0], "schlag2": [0.30, 0.10, 1.8, 7.0, 3.0, 0.0], "haken": [0.46, 0.18, 1.8, 13.0, 5.5, 5.0], "tritt": [0.52, 0.22, 2.2, 11.0, 7.0, 0.0], "sprungtritt": [0.5, 0.12, 2.1, 12.0, 7.0, 2.0], "spezial": [1.0, 0.55, 14.0, 30.0, 9.0, 5.0]}
+const ZUG := {"schlag": [0.30, 0.10, 1.75, 6.0, 2.5, 0.0], "schlag2": [0.30, 0.10, 1.8, 7.0, 3.0, 0.0], "haken": [0.46, 0.18, 1.8, 13.0, 5.5, 5.0], "tritt": [0.52, 0.22, 2.2, 11.0, 7.0, 0.0], "sprungtritt": [0.5, 0.12, 2.1, 12.0, 7.0, 2.0], "wurf": [0.95, 0.22, 1.4, 17.0, 7.5, 7.0], "feger": [0.62, 0.3, 2.1, 9.0, 2.0, 4.2], "kopfstoss": [0.6, 0.34, 1.7, 15.0, 8.0, 0.0], "spezial": [1.0, 0.55, 14.0, 30.0, 9.0, 5.0]}
 var s: Node; var an := false; var K: Array[Dictionary] = []; var runde := 0; var siege := [0, 0]; var stufe := 0; var phase := ""; var t := 0.0; var zeit := 60.0; var strahl: MeshInstance3D; var st := 0.0; var y0 := 0.0; var druck := {}; var lichter: Array[OmniLight3D] = []; var schein: Array[MeshInstance3D] = []
 func _init(spiel: Node) -> void:
 	s = spiel; y0 = -99; for i in 8: y0 = maxf(y0, Geo.ground(ORT.x + sin(i * 0.785) * 9, ORT.y + cos(i * 0.785) * 9))
@@ -32,7 +32,8 @@ func los() -> void: an = true; stufe = 0; s.affe.visible = false; s.auto = null;
 func _paarung() -> void: siege = [0, 0]; runde = 0; _runde()
 func _runde() -> void:
 	for k in K: k.o.queue_free()
-	K.clear(); var g: Dictionary = GEGNER[stufe]; K.append(_neu("Du", s.look, -1.9, 100.0 + 4 * (s.stufe_xp() - 1))); K.append(_neu(g.n, g.look, 1.9, g.hp)); runde += 1; phase = "ansage"; t = 1.6; zeit = 60; st = 0; s.ui.gross_text("RUNDE %d" % runde, "Du gegen %s" % g.n); s.ton.fx("beat")
+	K.clear(); var g: Dictionary = GEGNER[stufe]; K.append(_neu("Du", s.look, -1.9, 100.0 + 4 * (s.stufe_xp() - 1))); K.append(_neu(g.n, g.look, 1.9, g.hp)); if g.has("gold"): (K[1].o as Affe).fell.set_instance_shader_parameter("gold", 1.0); K[1].o.scale = Vector3.ONE * 1.08
+	runde += 1; phase = "ansage"; t = 1.6; zeit = 60; st = 0; s.ui.gross_text("RUNDE %d" % runde, "Du gegen %s" % g.n); s.ton.fx("beat")
 func ende(gut: bool) -> void:
 	an = false; for k in K: k.o.queue_free()
 	K.clear(); strahl.visible = false; s.hin(ORT.x, ORT.y - 15, 0.0); s.einsatz.ende(gut, "Komm wieder, wenn du dich traust")
@@ -43,18 +44,25 @@ func _start(k: Dictionary, a: String) -> void:
 		if k.y <= 0 and k.tat == "": k.vy = 8.4; k.y = 0.02; s.ton.fx("jump")
 		return
 	if k.tat != "" and not (k.tat in ["schlag", "schlag2"] and k.traf and k.tt > 0.16): return
+	if a == "spezial" and k.kraft < 100: a = "wurf" # nah dran: packen und werfen, dagegen hilft kein Block
+	if a == "wurf" and (k.y > 0 or absf(K[0].x - K[1].x) > 2.2): return
 	if a == "spezial":
-		if k.kraft < 100 or k.y > 0: return
+		if k.y > 0: return
 		k.kraft = 0.0; s.ton.fx("super")
 	elif a == "schlag": a = k.folge if k.kt > 0.65 and k.folge != "" else "schlag"; if k.y > 0.1: a = "sprungtritt"
 	elif a == "tritt" and k.y > 0.1: a = "sprungtritt"
 	k.tat = a; k.tt = 0.0; k.traf = false
+	if a == "wurf": s.ton.fx("tick"); return
 	if a != "spezial": s.ton.fx("tick"); var z: Dictionary = K[1] if k == K[0] else K[0]; if absf(z.x - k.x) > 1.15: k.vx = signf(z.x - k.x) * 4.5 # Schritt nach vorn
 func _treffer(k: Dictionary, z: Dictionary) -> void:
 	var g: Array = ZUG[k.tat]; k.traf = true; var d: float = signf(z.x - k.x); if d == 0: d = 1.0
 	if absf(z.x - k.x) > g[2] or absf(z.y - k.y) > 1.5 or z.boden > 0: k.kombo = 0; return
 	var p := position + Vector3(z.x - d * 0.35, 1.35 + z.y, 0.3); var n: float = g[3]
-	if z.block and z.y <= 0: n *= 0.15; z.vx = d * g[4] * 0.5; z.starr = 0.12; s.ton.fx("tick"); s.splitter.los(p, 4, 3, [Bau.WEISS]); z.kraft = minf(100, z.kraft + 6)
+	if k.tat == "wurf":
+		if z.y > 0.1: return
+		if z.tat == "wurf" and z.tt < 0.35: k.vx = -d * 7; z.vx = d * 7; k.tat = ""; z.tat = ""; s.ton.fx("smash"); s.splitter.los(p, 10, 4, [Bau.WEISS]); s.ui.zahl(p, 0); return # beide packen zu: abgewehrt
+		z.x = clampf(k.x - d * 0.9, -RAND, RAND); z.block = false; d = -d; s.ui.plus("WURF")
+	if z.block and z.y <= 0 and not (k.tat in ["wurf", "feger"]): n *= 0.15; z.vx = d * g[4] * 0.5; z.starr = 0.12; s.ton.fx("tick"); s.splitter.los(p, 4, 3, [Bau.WEISS]); z.kraft = minf(100, z.kraft + 6)
 	else:
 		k.kombo += 1; k.kt = 1.3; k.folge = {"schlag": "schlag2", "schlag2": "haken"}.get(k.tat, ""); n *= 1.0 + 0.08 * minf(5, k.kombo - 1); z.vx = d * g[4]; z.starr = 0.3; z.tat = ""; if g[5] > 0: z.vy = g[5]; z.y = 0.02; z.boden = 0.75
 		s.ton.fx("smash" if n > 9 else "hurt"); s.splitter.los(p, int(5 + n), 3 + n * 0.25, [Bau.GELB, Bau.ROT, Bau.WEISS]); st = 0.06 + n * 0.004; s.beben = maxf(s.beben, n * 0.022); s.ui.zahl(p + Vector3(0, 0.5, 0), roundi(n)); k.kraft = minf(100, k.kraft + n * 1.5); z.kraft = minf(100, z.kraft + n * 0.9)
@@ -67,6 +75,8 @@ func _denke(k: Dictionary, z: Dictionary, dt: float) -> void: # Gegner
 		elif l > 1.6:
 			k.will = signf(z.x - k.x) * (1.0 if randf() < 0.55 + mut * 0.4 else -0.5)
 			if l < 3.4 and randf() < 0.14: _start(k, "sprung")
+		elif z.block and randf() < mut * 0.7 or randf() < mut * 0.07: _start(k, "wurf")
+		elif GEGNER[stufe].has("zug") and randf() < 0.2: _start(k, GEGNER[stufe].zug.pick_random())
 		elif randf() < mut + 0.1: _start(k, "tritt" if randf() < 0.35 else "schlag")
 		else: k.will = -signf(z.x - k.x)
 		if k.kraft >= 100 and l > 2 and randf() < mut * 0.5: _start(k, "spezial")
@@ -98,6 +108,9 @@ func _pose(k: Dictionary, z: Dictionary) -> void:
 		"haken": o.r(Affe.ARMR, -0.3 - 2.3 * u, 0, -0.45); o.sk.set_bone_pose_rotation(Affe.FORER, Quaternion(o.AR, 1.2)); o.r(Affe.CHEST, -0.25 * u, -0.8 * u); o.sk.position.y = 0.25 * u
 		"tritt": o.r(Affe.LEGR, -1.75 * u); o.r(Affe.SHINR, 0.9 * (1 - u)); o.r(Affe.CHEST, -0.35 * u); o.sk.rotation.x = -0.25 * u
 		"sprungtritt": o.r(Affe.LEGR, -1.5); o.r(Affe.SHINR, 0.1); o.r(Affe.LEGL, -0.4); o.r(Affe.SHINL, 1.6); o.sk.rotation.x = -0.35
+		"wurf": o.arms(-1.5 - 1.3 * u, 0.35, -1.5 - 1.3 * u, 0.35); o.elbow(0.4, 0.4); o.r(Affe.CHEST, -0.5 * u)
+		"feger": o.r(Affe.LEGR, -1.35, 0, 0.2); o.r(Affe.SHINR, 0.05); o.r(Affe.LEGL, -1.5); o.r(Affe.SHINL, 2.2); o.sk.position.y = -0.45; o.rotation.y += -1.1 + 2.0 * u
+		"kopfstoss": o.r(Affe.CHEST, -0.55 + 1.35 * u); o.r(Affe.HEAD, 0.4 * u); o.arms(0.6, 0.5, 0.6, 0.5)
 		"spezial": o.arms(-1.5, 0.75, -1.5, 0.75); o.elbow(0.15, 0.15); o.r(Affe.CHEST, 0.12)
 func tick(dt: float) -> void:
 	for i in lichter.size(): lichter[i].light_energy = 1.8 + pow(1 - fposmod(s.beat + i * 0.5, 1), 2) * 2.5

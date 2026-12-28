@@ -9,7 +9,7 @@ var me := {x = 0.0, y = 0.0, z = 0.0, vx = 0.0, vy = 0.0, vz = 0.0, a = 0.0, ph 
 var auto: Auto; var autos: Array[Auto] = []; var verkehr: Array[Auto] = []; var polizei: Array[Auto] = []; var leute: Array[Dictionary] = []; var spots := {}
 var blick := Vector2(0, 0.28); var ruhe := 9.0; var alarm := 0.0; var gefasst := 0.0; var beat := 0.0; var nah: Auto; var takt := 0.0; var strasse := 0.0; var karteT := 0.0; var pfadT := 0.0; var stoss := 0.0; var beben := 0.0; var gleiten := 0.0
 var ziel = null; var pfad := PackedVector2Array(); var auge := Vector3.INF; var kd := 6.0; var hoch := 0.0
-var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var mit_wo: Node3D; var gleit := false; var xp := 0; var marken: Marken; var rennen: Rennen; var laden: Laden; var netz: Netz; var gassen: Gassen; var kaefig: Kaefig; var schwebt := false; var aura: MeshInstance3D; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0; var wetter: Wetter
+var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var mit_wo: Node3D; var gleit := false; var xp := 0; var marken: Marken; var rennen: Rennen; var laden: Laden; var netz: Netz; var gassen: Gassen; var kaefig: Kaefig; var schwebt := false; var aura: MeshInstance3D; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0; var wetter: Wetter; var macht: Macht; var beute: Beute; var welt: Welt; var cyber: Cyber; var dienst: Dienst
 var bananen := 0; var gesamt := 0; var fruechte: Array[Dictionary] = []; var stand := ConfigFile.new(); var look := "classic"; var fps := 60.0; var fpsT := 0.0; var skala := 1.0
 
 func _ready() -> void:
@@ -28,9 +28,9 @@ func _ready() -> void:
 	fest.bunt = func(p: Vector3) -> void:
 		for k in 3: splitter.los(p + Vector3(k * 7 - 7, 0, 0), 26, 9, [Bau.GELB, Bau.ROT, Bau.WEISS, Color("#40c0ff"), Color("#ff60c0")])
 		ton.fern_fx("konfetti", cam.position.distance_to(p), -2.0); ton.fern_fx("jubel", cam.position.distance_to(p), -6.0)
-	add_child(splitter); add_child(bau); bahn = Bahn.new(); add_child(bahn); orte = Orte.new(); add_child(orte); add_child(Hallen.new()); kampf = Kampf.new(self); add_child(kampf); einsatz = Einsatz.new(self); add_child(einsatz); keller = Keller.new(self); add_child(keller); schirm = Flieger.gleiter(); schirm.visible = false; add_child(schirm); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
+	add_child(splitter); add_child(bau); bahn = Bahn.new(); add_child(bahn); orte = Orte.new(); add_child(orte); add_child(Hallen.new()); beute = Beute.new(self); add_child(beute); macht = Macht.new(self); add_child(macht); kampf = Kampf.new(self); add_child(kampf); cyber = Cyber.new(self); add_child(cyber); einsatz = Einsatz.new(self); add_child(einsatz); keller = Keller.new(self); add_child(keller); schirm = Flieger.gleiter(); schirm.visible = false; add_child(schirm); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
 	ui.lade(0.75, "Rathaus und Umgebung …"); await _pause(); start(); while stadt.update(_p3(), 2) > 0: ui.lade(minf(0.98, ui.stand + 0.02), "Mendig entsteht …"); await _pause()
-	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); gassen = Gassen.new(self); add_child(gassen); wetter = Wetter.new(self); add_child(wetter); netz = Netz.new(self); add_child(netz); bau.netz = netz; var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
+	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); gassen = Gassen.new(self); add_child(gassen); welt = Welt.new(self); add_child(welt); kampf.leben = kampf.voll(); dienst = Dienst.new(self); add_child(dienst); wetter = Wetter.new(self); add_child(wetter); netz = Netz.new(self); add_child(netz); bau.netz = netz; var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
 	else:
 		_luft_da("res://../luft.pck")
 		if stufe == 2 and FileAccess.file_exists("res://data/g/stoff_farbe.bin"): Bau.foto("res://data/g/"); stadt.feiner() # in der Handy-App nicht dabei
@@ -43,7 +43,7 @@ func _luftbilder() -> void: # Weitere Pakete holt die Webseite nach dem Start se
 	if stufe == 2 and await _paket("foto") and ProjectSettings.load_resource_pack("/tmp/foto.pck"): Bau.foto("res://data/g/"); stadt.feiner(); print("Feine Texturen geladen")
 func stufe_xp() -> int: return int(sqrt(xp / 60.0)) + 1
 func erfahrung(n: int) -> void:
-	var a := stufe_xp(); xp += n; if stufe_xp() > a: ui.gross_text("LEVEL %d" % stufe_xp(), "Mehr Kraft und mehr Schutz"); ton.fx("super"); kampf.leben = 100
+	var a := stufe_xp(); xp += n; if stufe_xp() > a: ui.gross_text("LEVEL %d" % stufe_xp(), "Mehr Kraft, mehr Schutz und ein Talentpunkt"); ton.fx("super"); kampf.leben = kampf.voll()
 func _paket(n: String) -> bool:
 	JavaScriptBridge.eval("window.ladePaket&&ladePaket('%s')" % n)
 	while true:
@@ -52,7 +52,7 @@ func _paket(n: String) -> bool:
 		if r == "fehlt": push_warning("Paket fehlt: " + n); return false
 	return false
 func _luft_da(f: String) -> void: if not OS.has_feature("web") or ProjectSettings.load_resource_pack(f): stadt.nachgeladen()
-func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); stand.set_value("s", "xp", xp); stand.set_value("s", "aufgabe", aufgabe.stand); stand.set_value("s", "laeuft", aufgabe.laeuft); var hat := kampf.hat.duplicate(); hat.merge(einsatz.merk if einsatz.an in ["royale", "online"] else {}); stand.set_value("s", "waffen", hat.keys()); var p: Vector2 = _p() if Geo.tief == null else Geo.tief.vor_tuer(); stand.set_value("s", "ort", [p.x, p.y]); stand.save("user://stand.cfg")
+func sichern() -> void: stand.set_value("s", "look", look); stand.set_value("s", "bananen", bananen); stand.set_value("s", "stufe", stufe); stand.set_value("s", "xp", xp); stand.set_value("s", "aufgabe", aufgabe.stand); stand.set_value("s", "laeuft", aufgabe.laeuft); var hat: Dictionary = kampf.hat.duplicate(); hat.merge(einsatz.merk if einsatz.an in ["royale", "online"] else {}); stand.set_value("s", "waffen", hat.keys()); var p: Vector2 = _p() if Geo.tief == null else Geo.tief.vor_tuer(); stand.set_value("s", "ort", [p.x, p.y]); beute.merke(); welt.merke(); stand.save("user://stand.cfg")
 func _figur() -> void:
 	if kampf: kampf.modell = null
 	if affe:
@@ -114,12 +114,13 @@ func unter(an: bool) -> void: # Welt oben aus- oder einblenden, solange man drin
 func setz_ziel(p) -> void: ziel = p; pfad = PackedVector2Array(); pfadT = 0; saeule.visible = p != null; if p != null: saeule.position = Vector3(p.x, Geo.ground(p.x, p.y), p.y)
 func an_bahn() -> bool: var q := bahn.lokal(_p()); return absf(q.x) < 4.6 and absf(bahn.v) < 3
 func tat() -> String: # was die Taste zum Einsteigen gerade tut
-	if kaefig.an: return "Spezial" if kaefig.K[0].kraft >= 100 else ""
+	if kaefig.an: return "Spezial" if kaefig.K[0].kraft >= 100 else "Wurf" if absf(kaefig.K[0].x - kaefig.K[1].x) < 2.2 else ""
 	if auto: return "Abspringen" if auto.y > 2 else "Aussteigen"
 	if aufgabe.nahe or aufgabe.dialog.size(): return "Weiter" if aufgabe.dialog.size() else "Reden"
 	if keller.tat(): return keller.tat()
 	if laden.tat(): return laden.tat()
 	if gassen.tat(): return gassen.tat()
+	if welt.tat(): return welt.tat()
 	if mit: return "Abspringen"
 	if einsatz.nahe: return "Start"
 	if gassen.bus.naechst.size(): return "Mitfahren"
@@ -143,6 +144,7 @@ func benutzen() -> void:
 	if not auto and keller.tat(): keller.benutze(); return
 	if not auto and laden.tat(): laden.benutze(); return
 	if not auto and gassen.tat(): gassen.benutze(); return
+	if not auto and welt.tat(): welt.benutze(); return
 	if mit and mit_wo != bahn: mit = false; var ab := gassen.bus.absteigen(mit_wo); me.x = ab.x; me.z = ab.y; me.y = 1.2; return
 	if mit: mit = false; var w := bahn.wagen[1].rotation.y; me.x += cos(w) * 2.6; me.z -= sin(w) * 2.6; me.y = 3.0; return
 	if not auto and einsatz.nahe: einsatz.starte(einsatz.nahe); return
@@ -161,16 +163,17 @@ func _aussteigen() -> void:
 func springen() -> void:
 	if kaefig.an: kaefig.taste("sprung"); return
 	if schwebt: schwebt = false; gleit = me.y > stand_h + 9; return
-	if kampf.hand == "kraft" and not auto and not mit and Geo.tief == null and me.y > stand_h + 0.5: schwebt = true; gleit = false; me.vy = 4.0; me.emote = -1; ton.fx("super"); ui.toast("Kraftflug: Blick lenkt, Springen beendet"); return
+	if (kampf.hand == "kraft" or macht.an) and not auto and not mit and Geo.tief == null and me.y > stand_h + 0.5: schwebt = true; gleit = false; me.vy = 4.0; me.emote = -1; ton.fx("super"); ui.toast("Kraftflug: Blick lenkt, Springen beendet"); return
 	if mit:
 		benutzen()
 	elif not auto and me.y > stand_h + 2.5: gleit = not gleit; ton.fx("jump")
-	elif not auto and me.y < stand_h + 0.05: me.vy = 8.6; me.y = stand_h + 0.06; me.emote = -1; ton.fx("jump")
+	elif not auto and me.y < stand_h + 0.05: me.vy = 12.5 if macht.an else 8.6; me.y = stand_h + 0.06; me.emote = -1; ton.fx("jump")
 func feuer() -> void:
 	if kaefig.an: kaefig.taste("schlag"); return
 	if auto:
 		if auto.fly and auto.y > 1: kampf.abwurf()
 		else: ton.fx("horn")
+	elif macht.schlaegt(): pass
 	elif kampf.hand == "faust": me.emote = (me.emote + 1) % TANZ; ui.plus(Affe.NAMEN[me.emote])
 	else: kampf.neu_gedrueckt = true
 func drehen(d: Vector2) -> void: blick.x -= d.x * 0.0058; blick.y = clampf(blick.y + d.y * 0.004, -0.55 if kampf and kampf.bewaffnet() else -0.15, 1.1); ruhe = 0
@@ -182,14 +185,14 @@ func _process(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("beat", fposmod(beat, 4096)); var inp := ui.eingabe() if spielt else Vector2.ZERO; ruhe += dt; stoss -= dt
 	if probe.has("gas"): inp.y = -1
 	if Geo.tief == null: bahn.tick(dt); orte.tick(_p(), beat, dt)
-	aura.visible = schwebt and not auto and not mit and Geo.tief == null
+	aura.visible = schwebt and not macht.an and not auto and not mit and Geo.tief == null
 	schirm.visible = gleit and not auto and not mit; if auto: gleit = false
 	if kaefig.an: pass
 	elif auto: _fahren(dt, inp)
 	elif mit: _mitfahren()
 	else: _laufen(dt, inp if kampf.tot <= 0 else Vector2.ZERO)
 	if Geo.tief == null: rennen.tick(dt)
-	kaefig.tick(dt); kampf.tick(dt); einsatz.tick(dt); aufgabe.tick(dt); keller.tick(dt); if ui.gross == null: laden.tick(dt)
+	kaefig.tick(dt); kampf.tick(dt); macht.tick(dt); welt.tick(dt); beute.tick(dt); cyber.tick(dt); dienst.tick(dt); einsatz.tick(dt); aufgabe.tick(dt); keller.tick(dt); if ui.gross == null: laden.tick(dt)
 	gassen.tick(dt); netz.tick(dt)
 	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x + sin(blick.x) * 17, p.z + cos(blick.x) * 17)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900 and Geo.tief == null; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt)
 	rennen.visible = Geo.tief == null; marken.visible = rennen.visible; if marken.visible: marken.tick(beat * 60 / 132.0, dt, himmel.nacht)
@@ -238,7 +241,7 @@ func _fahren(dt: float, i: Vector2) -> void:
 var _vor := 0.0; var _seit := 0.0
 func _schweben(dt: float, i: Vector2) -> void: # Kraftflug: dahin, wohin man schaut
 	var n := clampf(-(blick.y - 0.22) * 1.3, -1, 1); var v := Vector3(sin(blick.x) * cos(n), sin(n), cos(blick.x) * cos(n)) * -i.y + Vector3(-cos(blick.x), 0, sin(blick.x)) * i.x; v *= 34.0; var f := minf(1, dt * 3.5); me.vx += (v.x - me.vx) * f; me.vz += (v.z - me.vz) * f; me.vy += (v.y - me.vy) * f; var y: float = Geo.ground(me.x, me.z) + me.y + me.vy * dt; me.x += me.vx * dt; me.z += me.vz * dt; me.y = clampf(y - Geo.ground(me.x, me.z), 0, 160)
-	_raus(0.6); if me.y < 0.3 and me.vy < -1 or kampf.hand != "kraft": schwebt = false; gleit = me.y > 9
+	_raus(0.6); if me.y < 0.3 and me.vy < -1 or kampf.hand != "kraft" and not macht.an: schwebt = false; gleit = me.y > 9
 	me.a += angle_difference(me.a, blick.x) * minf(1, dt * 10); var t := Vector3(me.vx, me.vy, me.vz).length() / 34; affe.visible = kampf.tot <= 0; affe.reset(0.15 + t * 1.05, sin(beat * PI / 2) * 0.08); affe.arms(0.5 * t, 0.35, 0.5 * t, 0.35); affe.elbow(0.3, 0.3); affe.legs(0.15, -0.35, 0.3, 0.9); affe.r(Affe.HEAD, -0.75 * t)
 	if kampf.halt > 0: affe.arms(-1.5, 0.75, -1.5, 0.75)
 	affe.position = Vector3(me.x, Geo.ground(me.x, me.z) + me.y, me.z); affe.rotation = Vector3(0, me.a, -i.x * 0.3); aura.position = affe.position + Vector3(0, 0.9, 0); aura.rotation = Vector3(0.15 + t * 1.05, me.a, 0); aura.rotation_order = EULER_ORDER_YXZ
@@ -247,7 +250,7 @@ var frei_da := Vector2.INF; var klemmt := 0.0
 func _laufen(dt: float, i: Vector2) -> void:
 	if schwebt: _schweben(dt, i); return
 	_vor = i.y; _seit = i.x
-	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var tempo := 17.0 if gleit else 8.4 * laden.tempo(); var wx := (s * -i.y - c * i.x) * tempo; var wz := (c * -i.y + s * i.x) * tempo; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
+	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var tempo: float = 17.0 if gleit else 8.4 * laden.tempo() * (1 + beute.wert("tempo") / 100) * (1.5 if macht.an else 1.0); var wx := (s * -i.y - c * i.x) * tempo; var wz := (c * -i.y + s * i.x) * tempo; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
 	var gr := Geo.ground(me.x, me.z); stand_h = maxf(0, bau.boden(me.x, me.z, gr + me.y) - gr) if bau.teile.size() else 0.0 # Gelaende oder gebaute Flaeche
 	if me.y > stand_h + 0.02:
 		if me.vy <= 0 and me.y - stand_h < 0.4 and stand_h > 0: me.y = stand_h; me.vy = 0.0
@@ -431,9 +434,14 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	if probe.has("zeig"): (ui.karte_auf if probe.zeig == "karte" else ui.menue).call_deferred()
 	if probe.has("show"): fest.grosse_show()
 	if probe.has("laden"): laden.hinein(probe.laden); me.x = laden.o.x + float(probe.get("lx", 5)); me.z = laden.o.y + float(probe.get("lz", 20)); blick.x = a
+	if probe.has("gold"): macht.kraft = 100.0; macht.taste(); macht.laedt = 0.05; kampf.gedrueckt = probe.gold == "2"
+	if probe.has("scan"): cyber.taste()
+	if probe.has("tasche"): beute.nimm(Beute.mach(4)); beute.nimm(Beute.mach(3)); beute.nimm(Beute.mach(2)); beute.nimm(Beute.mach(1)); ui.tasche.call_deferred()
+	if probe.has("start"): einsatz.starte(probe.start)
+	if probe.has("boss"): for i in 3: welt.zone(Vector2(me.x + 6 * (i - 1), me.z + 8 + i * 3), 4.5, 30.0 / (i + 1), 0, "ff5010")
 	if probe.has("kraft"): kampf.hat.kraft = true; kampf.nimm("kraft"); me.y = 40.0; schwebt = true; kampf.gedrueckt = probe.kraft == "2"
 	if t == "messung": add_child(load("res://tests/messung.gd").new()); return
-	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
+	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
 	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if c.fly: c.y = float(probe.get("y", 60)); c.v = 30
 	if probe.has("schau"): for i in 4: var au := Auto.new(["kombi", "sport", "van", "patrol"][i], i * 0.26 + 0.02); add_child(au); au.place(x - 4.5 + i * 3.1, z + 7, float(probe.schau)); autos.append(au)
 	if probe.has("fov"): affe.visible = false; set_meta("fov", float(probe.fov))

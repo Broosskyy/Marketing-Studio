@@ -35,7 +35,7 @@ void fragment() {
 	}
 	if (nah < 1. && weit < .5) c = mix(c, vec3(.185, .165, .085) * (.8 + .4 * n3(vec3(wp.xz * .3, 6.))), tritt(wp.xz) * (1. - nah) * .85);
 	vec2 na = nass(wp.xz) * vec2(1., max(hart_, tri_ * .9)); float fe = max(hart_, .35 + .5 * tri_) * na.x; c *= 1. - fe * mix(.36, .6, na.y); ro = mix(ro, mix(.42, .05, na.y), na.x * max(hart_, max(tri_ * .6, na.y))); re *= 1. - na.y; vec3 bl_ = buehnenlicht(wp.xz);
-	EMISSION = c * (bl_ * 1.7 + laterne(wp, vec3(0., 1., 0.))) + spiegelung(wp, normalize(wp - CAMERA_POSITION_WORLD), vec2(na.x * max(hart_, tri_ * .5), na.y)) + bl_ * na.y * .22;
+	EMISSION = c * (bl_ * 1.7 + laterne(wp, vec3(0., 1., 0.))) + spiegelung(wp, normalize(wp - CAMERA_POSITION_WORLD), vec2(na.x * max(hart_, tri_ * .5), na.y)) + bl_ * na.y * .22 + scannen(wp, vec3(0., 1., 0.));
 	ALBEDO = mix(c, vec3(.006, .024, .034), wa * .92); ROUGHNESS = mix(ro, .06, wa); SPECULAR = mix(mix(.3, .55, max(na.y, na.x * hart_)), .6, wa); vec3 N = NORMAL; if (na.y > .1 && d < 30.) N = normalize(N + (VIEW_MATRIX * vec4(ringe(wp.xz, .35 * na.y), 0.)).xyz);
 	if (wa > .1) { float t = TIME * .7; vec2 q = wp.xz * .42; float k = 1. - smoothstep(60., 500., d); vec3 b = vec3(n3(vec3(q + t, t * .4)) + .5 * n3(vec3(q * 2.7 - t, 1.)) - .75, 0., n3(vec3(q - t, 4. + t * .4)) + .5 * n3(vec3(q * 2.7 + t, 9.)) - .75) * .13 * (.15 + .85 * k); N = normalize(N + (VIEW_MATRIX * vec4(b, 0.)).xyz * wa); }
 	NORMAL = kipp(N, vec3(1., 0., 0.), vec3(0., 0., -1.), re, VIEW_MATRIX);

@@ -22,7 +22,8 @@ func _init(spiel: Node) -> void:
 	for i in 6: var m := Bau.effekt(ks, "knall", Color("#ffb030")); m.visible = false; m.set_meta("t", 0.0); knaller.append(m); add_child(m)
 	ball = Bau.effekt(ks, "kraft", Color("#40c8ff")); ball.visible = false; add_child(ball)
 	var q := SphereMesh.new(); q.radius = 0.16; q.height = 0.32; q.radial_segments = 8; q.rings = 4; blitz.mesh = q; blitz.material_override = kugel; blitz.visible = false; add_child(blitz)
-func bewaffnet() -> bool: return hand != "faust"
+func bewaffnet() -> bool: return hand != "faust" or s.macht.an
+func voll() -> float: return 100.0 if s.beute.fair() else 100.0 + s.beute.wert("leben") + 20.0 * (s.welt.geloest.size() if s.welt else 0)
 func schiesst() -> bool: return mag.has(hand)
 func nimm(w: String) -> void:
 	if not hat.has(w): return
@@ -48,6 +49,8 @@ func _modell() -> void:
 	modell = _waffe(hand); modell.position = Vector3(0.16, 1.42, 0.78); s.affe.add_child(modell)
 func halte() -> void: # nach der Laufpose: Arme an die Waffe
 	if not bewaffnet() or s.me.emote >= 0: return
+	if hand == "faust": var u: Affe = s.affe; u.arms(-1.5, 0.75, -1.5, 0.75) if s.macht.strahl > 0 else u.arms(0.25, 0.5, 0.25, 0.5); if s.macht.strahl <= 0: u.elbow(1.2, 1.2)
+	if hand == "faust": return
 	if hand != "kraft" and not is_instance_valid(modell): modell = null; _modell()
 	var a: Affe = s.affe; var w: float = -s.blick.y * 0.6 + 0.17
 	a.r(Affe.ARMR, -1.5 - w, 0, -0.62); a.sk.set_bone_pose_rotation(Affe.FORER, Quaternion(a.AR, 0.05)); a.r(Affe.ARML, -1.25 - w, 0.5, 0.62); a.sk.set_bone_pose_rotation(Affe.FOREL, Quaternion(a.AL, 0.6))
@@ -110,7 +113,7 @@ func _schuss() -> void:
 	if getroffen: treffer_t = 0.16
 func _wirkung(h: Dictionary, dmg: float) -> bool:
 	match h.get("art", ""):
-		"gegner": verletze(h.g, dmg * (2.0 if h.kopf else 1.0), h.p); return true
+		"gegner": h.g.kopf = h.kopf; verletze(h.g, dmg * (2.0 if h.kopf else 1.0), h.p); return true
 		"auto":
 			var c: Auto = h.c; c.set_meta("hp", c.get_meta("hp", 160.0) - dmg); s.splitter.los(h.p, 2, 2, [Color("#c8ccd2")]); if s.verkehr.has(c) or s.polizei.has(c): s.melde(0.08)
 			if c.get_meta("hp") <= 0: _explosion(c); return true
@@ -123,7 +126,7 @@ func _wirkung(h: Dictionary, dmg: float) -> bool:
 		"teil": if s.bau.schaden(h.k, dmg): s.splitter.los(h.p, 12, 4, [Color("#8a5a30")]); s.ton.fx("smash")
 		"boden", "haus": s.splitter.los(h.p, 2, 1.6, [Color("#8f8b84"), Color("#5a5148")])
 	return false
-func staerke() -> float: return 1.0 + 0.05 * (s.stufe_xp() - 1)
+func staerke() -> float: return (1.0 + 0.05 * (s.stufe_xp() - 1)) * (1 + s.beute.wert("kraft") / 100) * s.beute.waffe(hand) * (2.0 if s.macht.an else 1.0)
 func wirf(art: String, p: Vector3, v: Vector3, dmg: float, feind := false) -> void: # Geschoss: kokos fliegt im Bogen, kraft geradeaus, glut kommt vom Endgegner
 	var m := MeshInstance3D.new(); var k := SphereMesh.new(); k.radius = 0.26; k.height = 0.52; k.radial_segments = 12; k.rings = 6; m.mesh = k
 	if art == "kokos": var t := StandardMaterial3D.new(); t.albedo_color = Color("#4a2a12"); t.roughness = 0.9; m.material_override = t
@@ -136,7 +139,7 @@ func knall(p: Vector3, r: float, dmg: float, feind := false, farbe := Color("#ff
 	for m in knaller:
 		if not m.visible: m.visible = true; m.position = p; m.set_meta("t", 0.0); m.set_meta("r", r); m.set_instance_shader_parameter("ton", Vector3(farbe.r, farbe.g, farbe.b)); break
 	s.splitter.los(p, 26, 8, [Color("#1d1a20"), farbe, Bau.GELB]); s.ton.fx("smash"); s.beben = maxf(s.beben, clampf(1.6 - p.distance_to(s._p3_abs()) / 40, 0, 1))
-	var d: float = p.distance_to(s._p3_abs() + Vector3(0, 0.9, 0)); if d < r * (1.0 if feind else 0.55): schade(dmg * (0.3 if feind else 0.25))
+	var d: float = p.distance_to(s._p3_abs() + Vector3(0, 0.9, 0)); if d < r * (1.0 if feind else 0.55) and not (s.macht.an and not feind): schade(dmg * (0.3 if feind else 0.25))
 	if feind: return
 	for g in opfer().duplicate(): var l := (_pos(g) + Vector3(0, 1, 0)).distance_to(p) - (float(g.get("gr", 1.0)) - 1); if l < r: verletze(g, dmg * (1 - 0.6 * maxf(0, l) / r), _pos(g) + Vector3(0, 1.2, 0))
 	for c: Auto in s.alle():
@@ -173,9 +176,13 @@ func _explosion(c: Auto) -> void:
 func verletze(g: Dictionary, n: float, p: Vector3) -> void:
 	if g.hp <= 0: return
 	if g.art == "spieler": s.netz.treffer(g, n, p); return
+	if s.einsatz.an != "kaefig" and randf() < s.beute.wert("krit") / 100: n *= 2; s.splitter.los(p, 8, 5, [Bau.ROT, Bau.GELB])
+	s.macht.lade(n * 0.055)
 	g.hp -= n; g.wach = true; g.zuck = 0.12; s.splitter.los(p, 4, 2.5, [Bau.GELB, Bau.WEISS]); s.ui.zahl(p, roundi(n))
 	if g.hp > 0: return
-	abschuesse += 1; s.splitter.los(_pos(g) + Vector3(0, 0.8, 0), 26, 6, [Bau.GELB, Bau.GELB, Bau.ROT, Bau.WEISS]); s.ton.fx("super"); muni = mini(300, muni + 8); s.bananen += 3; s.gesamt += 3; s.erfahrung(int(g.max / 5)); g.o.queue_free(); gegner.erase(g)
+	abschuesse += 1; s.splitter.los(_pos(g) + Vector3(0, 0.8, 0), 26, 6, [Bau.GELB, Bau.GELB, Bau.ROT, Bau.WEISS]); s.ton.fx("super"); muni = mini(300, muni + 8); s.bananen += 3; s.gesamt += 3; s.erfahrung(int(minf(60, g.max / 5))); s.macht.lade(5); if g.art in ["taktik", "block"]: s.beute.tropfen(_pos(g), 0.2)
+	if g.art == "royal": s.beute.tropfen(_pos(g), 0.3)
+	g.o.queue_free(); gegner.erase(g)
 	if g.get("tot"): g.tot.call()
 func neuer(x: float, z: float, art := "taktik", hp := 70.0) -> Dictionary: # art: taktik schiesst, block laeuft an und schlaegt
 	var look: String = {"taktik": ["tactic", "cyber", "storm"].pick_random(), "block": "block" if Bau.D.looks.has("block") else Bau.D.looks.keys()[7], "royal": Bau.D.looks.keys().pick_random()}[art]; var o := Affe.new(look); o.scale = Vector3.ONE * 0.82; add_child(o)
@@ -193,17 +200,19 @@ func kiste(x: float, z: float) -> void:
 func oeffne(k: Dictionary) -> void:
 	k.o.queue_free(); kisten.erase(k); s.ton.fx("coin"); s.splitter.los(Vector3(k.x, Geo.ground(k.x, k.z) + 0.7, k.z), 14, 4, [Bau.GELB, Bau.WEISS]); muni = mini(300, muni + 45); stoff = mini(999, stoff + 40); var fehlt := []
 	for w: String in ["sturm", "pumpe", "fern", "werfer"]: if not hat.has(w): fehlt.append(w)
+	if s.einsatz.an == "": s.beute.tropfen(Vector3(k.x, 0, k.z), 0.7, 1.5)
 	if fehlt.size(): var w: String = fehlt.pick_random(); hat[w] = true; nimm(w); s.ui.toast("%s gefunden" % W[w].n)
 	else: schild = minf(100, schild + 50); s.ui.toast("Schild +50, Munition und Material")
 func schade(n: float) -> void:
 	if tot > 0 or n <= 0: return
-	pause = 0; var a := minf(schild, n); schild -= a; leben -= (n - a) / (1.0 + 0.06 * (s.stufe_xp() - 1)); s.ui.rot = minf(1, s.ui.rot + 0.12 + n * 0.012)
+	pause = 0; var a := minf(schild, n); schild -= a; leben -= (n - a) / (1.0 + 0.06 * (s.stufe_xp() - 1)) / (1 + s.beute.wert("schutz") / 100) * (0.5 if s.macht.an else 1.0); s.ui.rot = minf(1, s.ui.rot + 0.12 + n * 0.012)
 	if n >= 8: s.ton.fx("hurt")
 	if leben <= 0: leben = 0; tot = 2.6; s.gestorben()
 func _hieb() -> void:
 	sperre = W[hand].takt; hieb = 0.42; var z := ziel(); var fuss: Vector3 = s._p3_abs(); var voll := false
 	for g in opfer().duplicate(): var d := _pos(g) - fuss; if d.length() < W[hand].reich + (float(g.get("gr", 1.0)) - 1) * 1.5 and absf(angle_difference(s.blick.x, atan2(d.x, d.z))) < 0.9: verletze(g, W[hand].dmg * staerke(), _pos(g) + Vector3(0, 1.1, 0)); voll = true
 	if hand == "klinge": s.ton.fx("smash" if voll else "jump"); return
+	if not voll and s.welt.schlag(fuss + Vector3(sin(s.blick.x), 0, cos(s.blick.x)) * 1.2): return
 	var h := strahl(fuss + Vector3(0, 1.2, 0), Vector3(sin(s.blick.x), 0, cos(s.blick.x)), 3.4); var gut := 4
 	match h.get("art", ""):
 		"haus": gut = 12
@@ -222,14 +231,14 @@ func tick(dt: float) -> void:
 	sperre -= dt; hieb = maxf(0, hieb - dt); kreuz = maxf(0, kreuz - dt * 2.4); treffer_t -= dt; pause += dt
 	if tot > 0:
 		tot -= dt
-		if tot <= 0: leben = 100; schild = 0; s.neustart()
-	elif pause > 6 and leben < 100: leben = minf(100, leben + dt * 12)
+		if tot <= 0: leben = voll(); schild = 0; s.neustart()
+	elif pause > 6 and leben < voll(): leben = minf(voll(), leben + dt * 12)
 	if laden > 0:
 		laden -= dt
 		if laden <= 0: var n: int = mini(W[hand].mag - mag[hand], muni); mag[hand] += n; muni -= n
 	var frei: bool = s.spielt and not s.auto and tot <= 0 and not s.ui.menu and not s.ui.gross
 	_kugeln(dt)
-	if frei and W[hand].has("halten"): _halten(dt)
+	if frei and W[hand].has("halten") and not s.macht.schlaegt(): _halten(dt)
 	else: halt = 0; ball.visible = false
 	if frei and not W[hand].has("halten") and sperre <= 0 and laden <= 0 and hand != "faust" and (neu_gedrueckt or gedrueckt and W[hand].auto):
 		if hand in ["hammer", "klinge"]: _hieb()
@@ -237,7 +246,9 @@ func tick(dt: float) -> void:
 		else: _schuss()
 	neu_gedrueckt = false; s.bau.zeige(s.bau.platz(Bauen.TEILE[teil], s._p3_abs(), s._p3_abs().y, s.blick) if frei and hand == "bauen" else null)
 	for g in gegner.duplicate():
-		if g.art == "boss": s.keller.boss(g, dt)
+		if g.get("taub", 0.0) > 0 and g.art in ["taktik", "block", "royal"]: g.taub -= dt; g.o.run(0, 0); g.o.r(Affe.HEAD, 0.5, sin(g.taub * 30) * 0.3)
+		elif g.art == "geist": g.geist.call(g, dt)
+		elif g.art == "boss": s.keller.boss(g, dt)
 		else: _gegner(g, dt)
 	for k in kisten.duplicate(): if frei and Vector2(k.x - s.me.x, k.z - s.me.z).length() < 2.0 and s.me.y < 2:
 		if k.has("nr"): s.netz.runde.oeffne(k)

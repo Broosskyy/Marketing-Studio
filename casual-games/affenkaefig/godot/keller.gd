@@ -126,7 +126,7 @@ func _erwache() -> void:
 	titan = g; s.ui.gross_text("BASSTITAN", "Spring über die Bodenwellen"); s.ton.fx("drop"); s.beben = 1
 func _sieg() -> void:
 	gewonnen = true; titan = {}; for g: Dictionary in s.kampf.gegner.duplicate(): if g.hp > 0: s.kampf.verletze(g, 9999, s.kampf._pos(g))
-	s.kampf.kiste(thron.x + 3, thron.y); s.kampf.kiste(thron.x - 3, thron.y); s.erfahrung(200); s.ui.gross_text("BESIEGT", "Der Drop gehört wieder euch"); s.aufgabe.boss_tot()
+	s.kampf.kiste(thron.x + 3, thron.y); s.kampf.kiste(thron.x - 3, thron.y); s.erfahrung(200); s.beute.lege(Vector3(thron.x, 0, thron.y - 4), Beute.mach(4)); s.ui.gross_text("BESIEGT", "Der Drop gehört wieder euch"); s.aufgabe.boss_tot()
 func _welle(p: Vector2) -> void:
 	var m := TorusMesh.new(); m.inner_radius = 0.93; m.outer_radius = 1.0; m.rings = 48; m.ring_segments = 8; var o := Bau.effekt(m, "kraft", Color("#ff5010")); o.position = Vector3(p.x, TIEFE + 0.25, p.y); add_child(o); ringe.append({m = o, r = 1.0, p = p, hit = false}); s.beben = maxf(s.beben, 0.8); s.ton.fx("smash")
 func boss(g: Dictionary, dt: float) -> void: # Basstitan: Schlag mit Bodenwelle, Glutwurf, ruft bei halber Kraft Helfer
