@@ -3,7 +3,8 @@ name: Block City builds
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    # The development branch too: a workflow can only be started by hand once its file is on main.
+    branches: [main, claude/serene-tesla-m4znho]
     paths:
       - casual-games/block-city/**
       - .github/workflows/block-city-builds.yml
