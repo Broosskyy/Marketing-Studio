@@ -29,7 +29,8 @@ func _ready() -> void:
 		await warte(0.03); gross = maxf(gross, g.o.position.distance_to(alt) / maxf(0.03, (Time.get_ticks_msec() - v0) / 1000.0)); alt = g.o.position
 	ok("gleitet ohne Spruenge", gross < 14, "hoechstens %.1f m/s" % gross); ort[4] = 0.0
 	for c: String in Auto.T: ort[5] = Auto.T.keys().find(c); await warte(0.25); if g.auto == null or g.auto.art != c: ok("Fahrzeug " + c, false)
-	ok("alle Fahrzeuge sichtbar", g.auto != null and g.auto.art == "jet"); ok("im Wagen unsichtbar, Name bleibt", not g.o.sk.visible and g.tafel.is_visible_in_tree()); ort[5] = -1; for f: int in [1, 2, 8, 0]: ort[8] = f; await warte(0.25)
+	ok("alle Fahrzeuge sichtbar", g.auto != null and g.auto.art == Auto.T.keys()[-1]); ok("auf dem Motorrad sichtbar", g.o.sk.visible and g.o.position.distance_to(g.auto.position) < 1.6); ort[3] = 1.2; ort[5] = Auto.T.keys().find("mech"); await warte(0.6); ok("im Mech sichtbar, sitzt oben", g.o.sk.visible and g.o.position.y - g.auto.gy > 3); ok("dreht sich mit", absf(angle_difference(g.o.rotation.y, 1.2)) < 0.1, g.o.rotation.y); ort[3] = 0.0; ort[5] = Auto.T.keys().find("kombi"); await warte(0.6)
+	ok("im Wagen unsichtbar, Name bleibt", not g.o.sk.visible and g.tafel.is_visible_in_tree()); ort[5] = -1; for f: int in [1, 2, 8, 0]: ort[8] = f; await warte(0.25)
 	ok("steigt wieder aus", g.auto == null); for h in Kampf.REIHE.size(): ort[7] = h; await warte(0.2)
 	ort[7] = 1; ok("Waffen in der Hand", g.hat == "bauen", g.hat); ort[0] = s.me.x; ort[2] = s.me.z + 9; ort[8] = 4; await warte(0.5); ok("ohne mein Duell kein Ziel", z.ziele.is_empty())
 	z.schalte_duell(); await warte(3.2); ok("im Duell anvisierbar", z.ziele.size() == 1 and s.kampf.opfer().size() == s.kampf.gegner.size() + 1); s.kampf.nimm("blaster"); s.blick = Vector2(0, 0.1); await warte(0.4)

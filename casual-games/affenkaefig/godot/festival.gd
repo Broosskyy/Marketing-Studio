@@ -7,7 +7,7 @@ static var fan := {}
 func _init(st: int) -> void:
 	stufe = st; _riesenrad(); _gelaende()
 	for id: String in SZENEN: _szene(id)
-	_feuerwerk()
+	_feuerwerk(); _riese()
 static func rahmen(id: String) -> Transform3D:
 	if id == "hangar": return Hallen.rahmen(10)
 	var s: Array = SZENEN[id]; var y := -99.0; var b := Basis(Vector3.UP, s[1])
@@ -16,6 +16,22 @@ static func rahmen(id: String) -> Transform3D:
 static func block(t: Transform3D, x0: float, x1: float, z0: float, z1: float, h: float) -> void: # festes Rechteck
 	var P := []; for q: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]: var p := t * Vector3(q.x, 0, q.y); P.append(Vector2(p.x, p.z))
 	var m := t * Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2); Geo.koerper(Vector2(m.x, m.z), h, t.origin.y, P)
+var riese: Koloss; var maulfeuer: Array[MeshInstance3D] = []; var augen: Array[MeshInstance3D] = []; var rauch_t := 0.0
+func _riese() -> void: # 52 Meter hoher Affe aus Stahl hinter der Hauptbuehne, tanzt im Takt
+	var y := Geo.ground(0, -118); riese = Koloss.new("stahl"); riese.scale = Vector3.ONE * 5.2; riese.position = Vector3(0, y, -118); add_child(riese); var q := Quader.new()
+	for r: Array in [[1.02, 1.42, "17171b", 0.0], [0.86, 1.46, "2a2a30", 0.0], [0.6, 1.5, "ff3018", -4.0], [0.36, 1.54, "ffb80a", -5.0]]: q.rohr(Vector3(0, 1.0, r[1] - 0.2), Vector3(0, 1.0, r[1] + 0.4), r[0], r[0] * 0.96, r[2], 0.35, 30, r[3])
+	for e: float in [-1.0, 1.0]: for i in 5: q.kiste(Vector3(0.16, 0.5, 0.1), Vector3(e * (0.9 + i * 0.2), 0.75 - i * 0.02, 1.35 - i * 0.16), "ffb80a", 0.3, -3.0)
+	riese.brust.add_child(q.bau(0)); block(Transform3D(Basis(), Vector3(0, y, -118)), -10, 10, -6, 7, 17)
+	for e: float in [-0.36, 0.36]: var l := Bau.strahl(Color("#40d8ff")); l.position = Vector3(e, 0.68, 1.0); l.rotation.x = PI / 2 + 0.25; l.scale = Vector3(0.5, 0.9, 0.5); riese.kopf.add_child(l); augen.append(l)
+	for i in 3: var f := QuadMesh.new(); f.size = Vector2(1.6, 4.2); var m := Bau.effekt(f, "flamme"); m.set_instance_shader_parameter("o", 50.0 + i * 9); m.position = Vector3(0, 0.12, 3.3); m.basis = Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, i * PI / 3); riese.kopf.add_child(m); maulfeuer.append(m)
+func _tanz(b: float, nacht: float, k: float) -> void:
+	var o := riese; var ph := fposmod(b, 64); var s := sin(b * PI / 2); var h := 1 - k; o.steh(0, 0); o.beuge(0.3 + 0.22 * k); o.huefte.rotation = Vector3(0, s * 0.1, s * 0.035); o.brust.rotation = Vector3(0.12 + 0.14 * k, -s * 0.16, -s * 0.05); o.kopf.rotation = Vector3(-0.1 + 0.42 * k, s * 0.12, 0)
+	if finale > 0 or ph < 16: for i in 2: o.arme(i, 2.75 + 0.2 * h, 0.35 + 0.22 * s * (1 if i else -1), 0.25 + 0.3 * k) # Haende hoch
+	elif ph < 32: for i in 2: var p := k if (floori(b) + i) % 2 == 0 else 0.0; o.arme(i, 1.7 + 1.1 * p, 0.25, 1.5 - 1.2 * p) # Faeuste abwechselnd
+	elif ph < 48: for i in 2: var p := pow(1 - fposmod(b * 2 + i * 0.5, 1), 2.0); o.arme(i, 0.75, 0.55, 1.9 + 0.35 * p); o.elle[i].rotation.y = (1 if i else -1) * -0.95 # Brust trommeln
+	else: o.arme(0, 1.2 + 0.5 * h, 0.9, 0.7); o.arme(1, 2.6 + 0.3 * k, 0.15, 0.4)
+	var q := b - knall; var p := clampf(minf(q * 2.0, (3.2 - q) * 1.2), 0, 1) if q > 0 else 0.0; o.maul(maxf(0.2 * k, p)); for m in maulfeuer: m.visible = p > 0.02; m.set_instance_shader_parameter("p", p)
+	for l in augen: l.visible = nacht > 0.3; l.set_instance_shader_parameter("a", 0.25 + 0.35 * k)
 func _licht(s: Dictionary, p: Vector3, c: Color, vorn: bool, lang := 1.0) -> void: (s.vorn if vorn else s.hinten).append([p, Vector3(0.8, lang, 0.8), Bau.lin(c)])
 func _laser(s: Dictionary, p: Vector3, n: int, c: Color, breit: float, tief: float, ab: int) -> void:
 	s.laser.append([p, n, breit, tief, ab, Bau.lin(c)])
@@ -286,5 +302,6 @@ func tick(b: float, nacht: float, nah: bool) -> void:
 			var q: Array = s.laser[j]; var B: float = b + j * 2; var sw := 0.35 + 0.65 * absf(sin(B * PI / 8)); var n: int = q[1]; var a: float = (0.22 + k * 0.7) * hell if ph >= q[4] else 0.0
 			for i in n: var D := Basis.from_euler(Vector3(q[3] + sin(B * 0.7 + (i % 2) * 1.5) * 0.1, ((i + 0.5) / n - 0.5) * q[2] * sw + sin(B * 0.4) * 0.25, 0)); mm.set_instance_transform(o, Transform3D(D if a > 0 else Basis.from_scale(Vector3.ZERO), q[0] + D.z * 35)); mm.set_instance_custom_data(o, Color(q[5], a)); o += 1
 		for i in s.feuer.size(): var q: float = b - knall - (i % 2) * 0.5; var p: float = pow(sin(q / 2 * PI), 0.6) if q > 0 and q < 2 else 0.0; s.feuer[i].visible = p > 0.02; s.feuer[i].set_instance_shader_parameter("p", p)
+	if riese.visible and kp.distance_to(Vector2(0, -113)) < 750: _tanz(b, nacht, k)
 	if not nah: return
 	rad.rotation.z = b * 0.03; for c in kabinen: c.rotation.z = -rad.rotation.z

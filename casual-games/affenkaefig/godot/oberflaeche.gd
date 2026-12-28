@@ -38,7 +38,7 @@ func zeige() -> void:
 	var a: Auto = spiel.auto; texte.links.text = "%d km/h" % roundi(absf(a.v) * 3.6) if a else "%d Bananen  ·  Level %d" % [spiel.bananen, spiel.stufe_xp()]; texte.alarm.text = "Alarm " + "★".repeat(ceili(spiel.alarm)) if spiel.alarm > 0 else ""; hinweis -= get_process_delta_time(); texte.toast.visible = hinweis > 0 and not menu; texte.toast.position.y = size.y * (0.26 if anzeige.gross[2] <= 0 or size.y > size.x else 0.46)
 	if spiel.ziel != null: var d: float = spiel.ziel.distance_to(spiel._p()); texte.ziel.text = ("%.1f km" % (d / 1000)).replace(".", ",") if d > 950 else "%d m" % d
 	else: texte.ziel.text = ""
-	var tat: String = spiel.tat(); knopf.nutzen.visible = tat != "" and not menu; knopf.nutzen.setze(tat); knopf.nutzen.farbe = Color("#ffb80a") if tat == "Start" else Color("#f6efe4"); knopf.hupe.setze("Abwurf" if a and a.fly else "Hupe"); knopf.sprung.setze(("Hoch" if a.art == "heli" else "Gas") if a else ("Gleiter" if spiel.me.y > 3 else "Springen")); knopf.feuer.setze(("Runter" if a.art == "heli" else "Bremse") if a else {"faust": "Tanzen", "hammer": "Schlag", "klinge": "Schlag", "kraft": "Laden", "fern": "Zielen", "bauen": "Setzen"}.get(spiel.kampf.hand, "Feuer")); anzeige.queue_redraw(); knopf.hupe.visible = touch and (a != null or spiel.kaefig.an) and not menu
+	var tat: String = spiel.tat(); knopf.nutzen.visible = tat != "" and not menu; knopf.nutzen.setze(tat); knopf.nutzen.farbe = Color("#ffb80a") if tat == "Start" else Color("#f6efe4"); knopf.hupe.setze("Abwurf" if a and a.fly else "Hupe"); knopf.sprung.setze(("Hoch" if a.art == "heli" else "Düsen" if a.art == "mech" else "Gas") if a else ("Gleiter" if spiel.me.y > 3 else "Springen")); knopf.feuer.setze(("Runter" if a.art == "heli" else "Raketen" if a.art == "mech" else "Bremse") if a else {"faust": "Tanzen", "hammer": "Schlag", "klinge": "Schlag", "kraft": "Laden", "fern": "Zielen", "bauen": "Setzen"}.get(spiel.kampf.hand, "Feuer")); anzeige.queue_redraw(); knopf.hupe.visible = touch and (a != null and a.art != "mech" or spiel.kaefig.an) and not menu
 	texte.strasse.text = "\n".join([ort_text, spiel.netz.zeile()].filter(func(t: String) -> bool: return t != "")) # unter der Minikarte
 	if spiel.kaefig.an: knopf.hupe.setze("Tritt"); knopf.feuer.setze("Schlag"); knopf.sprung.setze("Springen")
 	elif spiel.schwebt: knopf.sprung.setze("Landen")
@@ -75,6 +75,7 @@ func funk() -> void: # feste Saetze statt freiem Chat, dazu der Duellschalter
 func _hilfe(a: Auto) -> String:
 	if spiel.kaefig.an: return "A D bewegen, weg vom Gegner = Block  ·  F oder Maus Schlag (3x = Kombo)  ·  R Tritt  ·  Leertaste springen  ·  E Wurf, bei voller Kraft Spezial"
 	var m := "Maus schauen" if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else "Maus ziehen: umsehen"
+	if a and a.art == "mech": return "WASD stapfen  ·  Maus zielt  ·  Klick oder F halten: Raketen  ·  Leertaste halten: Düsen, von oben stampfen  ·  E aussteigen  ·  %s" % m
 	if a and a.art == "heli": return "Leertaste hoch  ·  C runter  ·  W A S D fliegen  ·  F Kokosnuss abwerfen  ·  E abspringen  ·  %s" % m
 	if a and a.fly: return "W Gas und steigen  ·  S sinken  ·  A D lenken  ·  Leertaste bremsen  ·  E abspringen  ·  %s" % m
 	if a: return "W Gas  ·  S Bremse/rückwärts  ·  A D lenken  ·  Leertaste Drift  ·  F Hupe  ·  E aussteigen  ·  %s" % m
@@ -90,6 +91,7 @@ func eingabe() -> Vector2:
 func _knueppel() -> Vector2: # Tote Zone in der Mitte, danach sanft ansteigend
 	var d: Vector2 = (knueppel.jetzt - knueppel.start) / HUB; var l := minf(1, d.length())
 	return d.normalized() * smoothstep(0.1, 0.85, l) if l > 0.1 else Vector2.ZERO
+func hoch_an() -> bool: return not menu and not gross and (Input.is_key_pressed(KEY_SPACE) or touch and knopf.sprung.finger != LEER or pad and Input.is_joy_button_pressed(0, JOY_BUTTON_A)) # Duesen: Sprungtaste halten
 func fahren() -> Vector3: # x lenken, y Gas (minus = Bremse/rueckwaerts), z steigen
 	var i := eingabe()
 	if menu or gross: return Vector3.ZERO
@@ -154,7 +156,7 @@ func _input(e: InputEvent) -> void:
 			var d: Vector2 = e.position - knueppel.start
 			if d.length() > HUB * 1.25: knueppel.start = e.position - d.limit_length(HUB * 1.25)
 			knueppel.jetzt = e.position; queue_redraw()
-		elif blick_an and e.index == blickId or e.index == knopf.feuer.finger and not spiel.auto: spiel.drehen(e.relative * (0.55 if spiel.kampf.schiesst() else 0.8))
+		elif blick_an and e.index == blickId or e.index == knopf.feuer.finger and (not spiel.auto or spiel.mech()): spiel.drehen(e.relative * (0.55 if spiel.kampf.schiesst() else 0.8))
 	elif e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION: _maus(e)
 	elif e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION:
 		var d: Vector2 = e.screen_relative; var l := d.length(); var t := Time.get_ticks_msec(); var frisch: bool = t - maus_still > 400; maus_still = t
@@ -166,7 +168,7 @@ func _input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_E: spiel.benutzen()
 			KEY_SPACE: spiel.springen()
-			KEY_F: spiel.feuer(); spiel.kampf.druck(spiel.macht.schlaegt() and not spiel.auto)
+			KEY_F: spiel.feuer(); spiel.kampf.druck(spiel.macht.schlaegt() and not spiel.auto or spiel.mech())
 			KEY_G: spiel.macht.taste()
 			KEY_V: spiel.cyber.taste()
 			KEY_I, KEY_TAB: get_viewport().set_input_as_handled(); tasche()
@@ -191,7 +193,7 @@ func _pad(b: int) -> void: # Gamepad: A springen, X nutzen, B Aktion, Y naechste
 		match b:
 			JOY_BUTTON_A: spiel.springen()
 			JOY_BUTTON_X: spiel.benutzen()
-			JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER: spiel.feuer(); spiel.kampf.druck(spiel.macht.schlaegt() and not spiel.auto)
+			JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER: spiel.feuer(); spiel.kampf.druck(spiel.macht.schlaegt() and not spiel.auto or spiel.mech())
 			JOY_BUTTON_DPAD_UP: spiel.macht.taste()
 			JOY_BUTTON_DPAD_DOWN: spiel.cyber.taste()
 			JOY_BUTTON_DPAD_RIGHT: spiel.welt.stelle_pilz()
@@ -220,7 +222,7 @@ func _finger_weg(id: int) -> void:
 func _maus(e: InputEventMouseButton) -> void:
 	if spiel.kaefig.an and e.pressed and knopf.pause.mitte.distance_to(e.position) > knopf.pause.r * 1.2: spiel.kaefig.taste("schlag" if e.button_index == MOUSE_BUTTON_LEFT else "tritt"); return
 	# Ohne Maussperre (eingebettete Seite) dreht Ziehen die Kamera
-	var waffe: bool = spiel.kampf.bewaffnet() and not spiel.auto
+	var waffe: bool = spiel.kampf.bewaffnet() and not spiel.auto or spiel.mech()
 	if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: anzeige.weiter(1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1); return
 	if not e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT: spiel.kampf.druck(false); spiel.kampf.neu_gedrueckt = false
@@ -250,7 +252,7 @@ func menue() -> void:
 	var t := text("AFFENKÄFIG", int(minf(76, br / 7.4)), Color("#ffb80a"), true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); t = text("Mendig, 11. und 12. Juni 2027", 26); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); v.add_child(taste("Weiter" if spiel.spielt else "Los geht's", los, 38))
 	_online(v, br)
 	v.add_child(text("Direkt hin", 22)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); v.add_child(g)
-	for id: String in ["fest", "camp", "bahnhof", "bahn", "rathaus", "keller", "halle", "platz", "drift", "kaefig", "koloss", "waechter", "trommel", "himmel", "ziel", "taxi", "getraenke", "bananen", "abtei", "see", "wand"]: var b := taste({"fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt", "koloss": "Basaltkoloss", "waechter": "Kristallwächter", "trommel": "Klangschrein", "himmel": "Himmelsduell", "ziel": "Zielbahn", "taxi": "Affentaxi"}.get(id, Geo.ORTE[id][0] if Geo.ORTE.has(id) else id), func() -> void: spiel.reise(id); los(), 22, Color("#2b2229")); b.custom_minimum_size.x = br / 2 - 6; g.add_child(b)
+	for id: String in ["fest", "camp", "bahnhof", "bahn", "rathaus", "keller", "halle", "platz", "drift", "kaefig", "koloss", "waechter", "trommel", "himmel", "ziel", "taxi", "getraenke", "bananen", "abtei", "see", "wand", "vulkan"]: var b := taste({"vulkan": "Der Berg erwacht", "fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt", "koloss": "Basaltkoloss", "waechter": "Kristallwächter", "trommel": "Klangschrein", "himmel": "Himmelsduell", "ziel": "Zielbahn", "taxi": "Affentaxi"}.get(id, Geo.ORTE[id][0] if Geo.ORTE.has(id) else id), func() -> void: spiel.reise(id); los(), 22, Color("#2b2229")); b.custom_minimum_size.x = br / 2 - 6; g.add_child(b)
 	v.add_child(text("Deine Figur", 22)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 10); f.add_theme_constant_override("v_separation", 10); v.add_child(f); for id: String in Bau.D.looks: var i: Dictionary = Bau.D.looks[id].info; f.add_child(taste(i.name, func() -> void: spiel.neuer_look(id); los(), 17, Color("#ffb80a") if id == spiel.look else Color("#2b2229")))
 	var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 12); v.add_child(z); var to := taste("Ton: an" if spiel.ton.an else "Ton: aus", func() -> void: pass, 20, Color("#2b2229")); to.pressed.connect(func() -> void: spiel.ton.stumm(spiel.ton.an); to.text = "Ton: an" if spiel.ton.an else "Ton: aus"); z.add_child(to)
 	var gr := taste("Grafik: " + ["sparsam", "mittel", "hoch"][spiel.stufe], func() -> void: spiel.stufe = (spiel.stufe + 1) % 3; spiel.sichern(); get_tree().reload_current_scene(), 20, Color("#2b2229")); z.add_child(gr)
@@ -375,7 +377,11 @@ class Anzeige extends Control: # Leben, Waffen, Fadenkreuz, Einsatztext
 		if ko.size(): # Einkaufskorb
 			var r := Rect2(size.x - 330, 150 if not hoch else 380, 310, 54 + ko.size() * 26); draw_style_box(Oberflaeche.kasten(Color(0.06, 0.035, 0.05, 0.85), 14), r); draw_string(ui.schrift, r.position + Vector2(18, 32), "Korb: %d" % s.laden.preis(), 0, -1, 22, Bau.GELB)
 			for i in ko.size(): var w: Dictionary = Laden.WARE[ko[i]]; draw_string(f, r.position + Vector2(18, 60 + i * 26), w.n, 0, 230, 18, Color("#" + w.f).lightened(0.4)); draw_string(f, r.position + Vector2(262, 60 + i * 26), str(w.p), 0, -1, 18)
+		if s.mech(): # Fadenkreuz und Treibstoff
+			var m := size / 2; for i in 4: draw_arc(m, 24, i * PI / 2 + 0.25, (i + 1) * PI / 2 - 0.25, 10, Color("#40d8ff"), 3)
+			draw_circle(m, 2.5, Color.WHITE); draw_rect(Rect2(m.x - 60, m.y + 44, 120, 7), Color(0, 0, 0, 0.5)); draw_rect(Rect2(m.x - 60, m.y + 44, 120 * s.auto.treib, 7), Color("#40d8ff")); var fr: int = 12 - s.salve % 12; for i in 12: draw_rect(Rect2(m.x - 60 + i * 10.2, m.y + 56, 7, 9), Color("#ffb80a") if i < fr and k.sperre < 0.5 else Color(0, 0, 0, 0.5))
 		if s.auto or s.mit: return
+		if s.rucksack.tank < 1 and s.rucksack.da: var m := size / 2; draw_rect(Rect2(m.x - 60, m.y + 120, 120, 8), Color(0, 0, 0, 0.5)); draw_rect(Rect2(m.x - 60, m.y + 120, 120 * s.rucksack.tank, 8), Color("#40c8ff"))
 		var l := waffen()
 		for i in l.size():
 			var r := platz(i, l.size()); var an: bool = l[i] == k.hand; draw_rect(r, Color(1, 0.72, 0.04, 0.92) if an else Color(0.08, 0.05, 0.08, 0.66)); draw_rect(r, Color(1, 1, 1, 0.55 if an else 0.2), false, 2); var t: String = Kampf.W[l[i]].sym; var g := 17 if r.size.x > 66 else 13; var w := f.get_string_size(t, 0, -1, g).x; draw_string(f, r.position + Vector2((r.size.x - w) / 2, r.size.x / 2 + (6 if l[i] == "faust" or l[i] == "hammer" else -2)), t, 0, -1, g, Color("#1d1a20") if an else Color.WHITE)

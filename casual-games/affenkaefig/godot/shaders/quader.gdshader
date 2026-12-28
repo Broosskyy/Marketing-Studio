@@ -29,6 +29,6 @@ void fragment() {
 	else if (art == 8.) { vec2 u = abs(wn.y) > .6 ? lp.xz : vec2(dot(lp.xz, vec2(wn.z, -wn.x)), lp.y); vec3 ma = stoff(STEIN, u / 1.3); c *= mix(vec3(1.), ma, .9) * (.8 + .5 * v); re = rel(STEIN, u / 1.3).xy; ro = .92; me = 0.; }
 	else c *= .88 + .2 * v;
 	if (abs(rl.y) > .01) em = c * (rl.y < 0. ? -rl.y * (.25 + beatk(beat)) : rl.y);
-	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), rf = reflect(vw, normalize(wn)); float fr = pow(1. - clamp(dot(n, VIEW), 0., 1.), 5.), gl = (1. - ro) * (1. - ro) * (art == 2. ? .12 : 1.); em += mix(vec3(.08), mix(vec3(.6, .66, .72), vec3(.2, .35, .6), smoothstep(.0, .7, rf.y)), smoothstep(-.05, .1, rf.y)) * max(.04, 1. - night) * gl * (.05 + .6 * fr + me * c * 1.5);
+	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), rf = reflect(vw, normalize(wn)); float fr = pow(max(1. - clamp(dot(n, VIEW), 0., 1.), 0.), 5.), gl = (1. - ro) * (1. - ro) * (art == 2. ? .12 : 1.); em += mix(vec3(.08), mix(vec3(.6, .66, .72), vec3(.2, .35, .6), smoothstep(.0, .7, rf.y)), smoothstep(-.05, .1, rf.y)) * max(.04, 1. - night) * gl * (.05 + .6 * fr + me * c * 1.5);
 	ALBEDO = c; ROUGHNESS = clamp(ro + (f - .5) * .15, .05, 1.); METALLIC = me; SPECULAR = .4; EMISSION = em + c * abend(n, VERTEX, INV_VIEW_MATRIX) * 1.2; NORMAL = kipp(n, T, B, re, VIEW_MATRIX);
 }

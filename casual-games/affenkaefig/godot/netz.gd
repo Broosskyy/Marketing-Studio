@@ -153,10 +153,9 @@ func _bewege(g: Dictionary, dt: float) -> void:
 	var im_duell: bool = runde.feind(g) or not runde.dabei and not runde.lebt.has(g.id) and duell and g.fl & 4 and not g.aus; if g.get("rot", false) != im_duell: g.rot = im_duell; g.tafel.modulate = Color("#ff6a5a") if im_duell else Color.WHITE
 	var gleitet: bool = g.fl & 1 and art == ""; if gleitet and g.schirm == null: g.schirm = Flieger.gleiter(); add_child(g.schirm)
 	if g.schirm: g.schirm.visible = gleitet
-	o.visible = not g.aus; o.sk.visible = g.auto == null or art in ["kart", "trecker", "plane"]; o.position = _ort(g) # in geschlossenen Wagen sieht man niemanden, der Name bleibt; o.rotation = Vector3(0, g.a, 0)
+	o.visible = not g.aus; o.sk.visible = g.auto == null or g.auto.offen(); o.position = _ort(g); o.rotation = Vector3(0, g.a, 0) # in geschlossenen Wagen sieht man niemanden, der Name bleibt
 	if g.auto:
-		var c: Auto = g.auto; c.x = g.x; c.y = g.y; c.z = g.z; c.a = g.a; c.v = g.v; c.on = true; c.sync(dt); o.sit(); if c.art == "kart": o.kart(0)
-		var b := -0.28 if c.art == "kart" else -0.35 if c.fly else -0.7; o.position = Vector3(c.x + sin(c.a) * b, c.gy + (-0.12 if c.art == "kart" else 0.95 if c.fly else 1.0), c.z + cos(c.a) * b); return
+		var c: Auto = g.auto; c.x = g.x; c.y = g.y; c.z = g.z; c.a = g.a; c.v = g.v; c.on = true; c.vy = 0.0 if g.y > 0.3 else -9.0; c.sync(dt); c.fahrer(o); return
 	if g.fl & 8: o.sit(); return
 	g.ph += dt * g.v * 1.75
 	if g.fl & 2: var t := minf(1, g.v / 34.0); o.reset(0.15 + t * 1.05); o.arms(0.5 * t, 0.35, 0.5 * t, 0.35); o.elbow(0.3, 0.3); o.legs(0.15, -0.35, 0.3, 0.9)

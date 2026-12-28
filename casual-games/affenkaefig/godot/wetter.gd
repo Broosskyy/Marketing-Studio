@@ -28,7 +28,7 @@ func tick(dt: float) -> void:
 	if regen > 0.7:
 		bt -= dt
 		if bt < 0: bt = randf_range(9, 24); blitz = 1.0; _donner()
-	var drin: bool = Geo.tief != null; tropfen.visible = regen > 0.02 and not drin; s.himmel.regen = 0.0 if drin else regen; s.himmel.blitz = blitz * blitz * (0.6 + 0.4 * sin(blitz * 40)); RenderingServer.global_shader_parameter_set("wetter", Vector4(nass, regen, s.himmel.blitz, 0))
+	var drin: bool = Geo.tief != null; tropfen.visible = regen > 0.02 and not drin; s.himmel.regen = 0.0 if drin else regen; s.himmel.nass = nass; s.himmel.blitz = blitz * blitz * (0.6 + 0.4 * sin(blitz * 40)); RenderingServer.global_shader_parameter_set("wetter", Vector4(nass, regen, s.himmel.blitz, 0))
 	s.ton.regen.volume_db = linear_to_db(maxf(0.0005, regen * (0.12 if drin else 0.5)))
 	for g in holos: var d: float = s._p3().distance_to(g.position); g.visible = not drin and d < 900; var n: bool = s.himmel.nacht > 0.45; g.get_meta("figur").visible = n; g.get_meta("strahl").visible = n
 func _donner() -> void: await get_tree().create_timer(randf_range(0.4, 2.2)).timeout; s.ton.fx("donner", randf_range(-9, -2), randf_range(0.8, 1.1))

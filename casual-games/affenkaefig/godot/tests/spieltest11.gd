@@ -1,0 +1,42 @@
+extends Node
+# Elfter Teil: Mech, Monstertruck, Motorrad, Jetpack, Vulkanausbruch, Magmor, Riesenaffe. probe=test11
+var s: Node; var n := 0; var schlecht := 0
+func ok(t: String, v: bool, d = "") -> void: n += 1; schlecht += 0 if v else 1; print(("ok   " if v else "FEHLT "), t, "  ", d)
+func warte(sek: float) -> void: for i in int(sek * 60): await get_tree().process_frame
+func halte(sek: float) -> void: for i in int(sek * 60): s.kampf.leben = s.kampf.voll(); await get_tree().process_frame
+func taste(k: Key, an: bool) -> void: var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = an; Input.parse_input_event(e); Input.flush_buffered_events()
+func _ready() -> void:
+	s = get_parent(); s.himmel.uhr = 60; await warte(0.5); s.ui.los(); seed(5); var nur: String = s.probe.get("nur", ""); s.beute.an = {}; s.vulkan.naechste = 1e9
+	for t: String in ["mech", "rad", "rucksack", "ausbruch", "magmor"]: if nur == "" or t in nur.split("_"): await call("_" + t)
+	print("FERTIG %d/%d" % [n - schlecht, n]); get_tree().quit()
+func _mech() -> void:
+	var k: Kampf = s.kampf; k.raeume(); var c: Auto = s.neu("mech", -640, -30, 0.0); s.hin(-637, -30, 0.0); await warte(0.4); ok("Mech: Einsteigen", s.tat() == "Einsteigen", s.tat()); s.benutzen(); await warte(0.3); ok("sitzt im Mech", s.auto == c and s.mech() and s.affe.visible); ok("Affe sitzt oben", s.affe.position.y - c.gy > 3.0, s.affe.position.y - c.gy)
+	s.blick = Vector2(0, 0.1); var p: Vector2 = c.pos(); taste(KEY_W, true); await warte(1.5); taste(KEY_W, false); ok("laeuft nach vorn", c.z - p.y > 8 and absf(c.x - p.x) < 2, c.pos() - p); taste(KEY_SPACE, true); await warte(1.6); var h := c.y; ok("Duesen heben ab", h > 8 and c.treib < 0.6, [h, c.treib]); taste(KEY_SPACE, false)
+	var g: Dictionary = k.neuer(c.x + 3, c.z + 2, "block", 60.0); g.art = "geist"; g.geist = func(_g: Dictionary, _d: float) -> void: pass
+	await halte(3.0); ok("Stampfer raeumt auf", c.y < 0.1 and g.hp <= 0, g.hp); s.blick = Vector2(0, 0.32); g = k.neuer(c.x, c.z + 45, "block", 9000.0); g.art = "geist"; g.gr = 4.0; g.geist = func(_g: Dictionary, _d: float) -> void: pass
+	k.druck(true); await halte(2.0); k.druck(false); ok("Raketen fliegen", s.salve >= 6 or k.kugeln.size() > 0, s.salve); await halte(1.0); ok("Rakete trifft", g.hp < 9000, 9000 - g.hp); k.raeume()
+	var o: Auto = s.neu("kombi", c.x, c.z + 6, 0.0); s.alarm = 0; taste(KEY_W, true); await halte(1.4); taste(KEY_W, false); ok("Auto wird platt", is_instance_valid(o) and o.platt < 1, o.platt); k.leben = 100; k.schild = 0; s.stand.set_value("t", "x", 1); var l0 := k.leben; k.schade(20); var a := l0 - k.leben; s.alarm = 0; s.benutzen(); await warte(0.3); ok("ausgestiegen", s.auto == null and s.me.y < 1); k.leben = 100; k.schade(20); ok("Mech schuetzt", a < (100 - k.leben) * 0.5, [a, 100 - k.leben]); k.leben = 100; s._ruhe()
+func _rad() -> void:
+	var m: Auto = s.neu("motorrad", -590, 40, 0.0); s._einsteigen(m); s.probe["gas"] = "1"; await halte(3.0); ok("Motorrad ist schnell", m.v > 25, m.v); ok("Fahrer sitzt drauf", s.affe.visible and s.affe.position.distance_to(m.position) < 1.6, s.affe.position.distance_to(m.position)); taste(KEY_D, true); await halte(0.8); ok("legt sich in die Kurve", m.tilt > 0.25, m.tilt); taste(KEY_D, false); s.probe.erase("gas"); s._aussteigen(); s._ruhe()
+	var c: Auto = s.neu("monster", -640, -60, 0.0); var o: Auto = s.neu("kombi", -640, -30, 1.2); s._einsteigen(c); s.probe["gas"] = "1"; await halte(3.2); s.probe.erase("gas"); ok("Monstertruck faehrt drueber", o.platt < 1 and c.z > -28, [o.platt, c.z]); s.alarm = 0; s._aussteigen(); s._ruhe(); await warte(0.2)
+	for t: String in ["mech", "monster", "motorrad"]: ok("%s steht in der Welt" % t, s.autos.filter(func(q: Auto) -> bool: return q.art == t and not Geo.solid(q.x, q.z, 0.3)).size() >= 2)
+func _rucksack() -> void:
+	var r: Rucksack = s.rucksack; s.stand.set_value("s", "rucksack", false); r.da = false; r.queue_free(); s.rucksack = Rucksack.new(s); r = s.rucksack; s.add_child(r); ok("Jetpack liegt an vier Orten", r.liegt.size() == 4 and r.liegt.all(func(g: Node3D) -> bool: return not Geo.solid(g.position.x, g.position.z, 0.3))); var p: Vector3 = r.liegt[0].position; s.hin(p.x + 8, p.z, 0); await warte(0.2)
+	s.springen(); taste(KEY_SPACE, true); await warte(1.2); taste(KEY_SPACE, false); var ohne: float = s.me.y; await warte(1.5); s.hin(p.x, p.z, 0); await warte(0.3); ok("aufgehoben", r.da and s.stand.get_value("s", "rucksack") and r.liegt.is_empty()); s.springen(); taste(KEY_SPACE, true); await warte(1.8); ok("Jetpack hebt", s.me.y > ohne + 6 and r.an, [ohne, s.me.y]); ok("Tank wird leerer", r.tank < 0.8, r.tank); await warte(3.0); ok("Tank ist irgendwann leer", r.tank <= 0.01 and not r.an, r.tank); taste(KEY_SPACE, false); await warte(14); ok("gelandet und geladen", s.me.y < 1 and r.tank > 0.8, [s.me.y, r.tank])
+	s.einsatz.an = "royale"; ok("im Royale aus", not r.geht()); s.einsatz.an = ""; s.neuer_look("shades"); await warte(0.2); ok("neue Figur behaelt ihn", r.modell.get_parent() == s.affe)
+func _ausbruch() -> void:
+	var v: Vulkan = s.vulkan; s.hin(-342, -232, 0.0); var w: Dictionary = s.probe; v.naechste = 0.2; var p0: Dictionary = w.duplicate(); s.probe = {}; await halte(1.0); s.probe = p0; ok("bricht von selbst aus", v.an and v.k > 0, v.k); v.bt = 0.1; await halte(1.0); ok("Lavabombe mit Warnkreis", s.welt.zonen.size() > 0, s.welt.zonen.size()); await halte(12.0); ok("Himmel verdunkelt", s.himmel.asche > 0.9 and v.saeule.visible and v.flocken.visible, s.himmel.asche); ok("es brennt am Boden", v.brand.any(func(b: Dictionary) -> bool: return b.t > 0)); v.t = 1e6; await halte(11.0); ok("wieder ruhig", not v.an and v.k == 0 and not v.saeule.visible and v.naechste > 600, [v.k, v.naechste])
+func _punkt(art: String) -> Dictionary:
+	for g: Dictionary in s.vulkan.punkte: if g.teil == art and g.hp > 0: return g
+	return {}
+func _magmor() -> void:
+	var v: Vulkan = s.vulkan; var k: Kampf = s.kampf; s.reise("vulkan"); await warte(0.4); ok("Lichtsaeule am Flugplatz", s.einsatz.nahe == "vulkan", s.einsatz.nahe); s.benutzen(); await halte(1.0); ok("Magmor steigt auf", s.einsatz.an == "vulkan" and v.titan != null and v.phase == "auf"); await halte(5.5); ok("vier Kristalle", v.phase == "geht" and v.punkte.size() == 4, v.punkte.size()); ok("Balken voll", absf(v.balken().hp / v.balken().max - 1) < 0.01, v.balken())
+	var g := _punkt("knie"); var u: Vector3 = k._pos(g) + Vector3(0, g.gr, 0); var von: Vector3 = s._p3_abs() + Vector3(0, 1.4, 0); var h := k.strahl(von, (u - von).normalized(), 320); ok("Schuss trifft den Kristall", h.get("art", "") == "gegner", h.get("art", "nichts")); var gab := {}; var tr := 0.0; var wellen := 0
+	for i in 60 * 45: # kaempft von allein: Angriffe zaehlen
+		var l0: float = k.leben; await get_tree().process_frame; tr += maxf(0, l0 - k.leben); k.leben = k.voll(); k.tot = 0; gab[v.tat] = true; if v.welle.r > 0: wellen += 1
+		if gab.size() >= 5 and tr > 30 and wellen > 60: break
+	ok("alle Angriffe", gab.size() >= 5, gab.keys()); ok("teilt aus", tr > 20, tr); ok("Druckwelle laeuft", wellen > 60, wellen); ok("bleibt auf dem Feld", Vector2(v.x, v.z).distance_to(Vulkan.START) < 175)
+	k.verletze(_punkt("faust"), 1e6, u); await halte(0.2); ok("Faust weg", v._zahl("faust") == 1); for i in 2: k.verletze(_punkt("knie"), 1e6, u); await halte(0.3)
+	await halte(2.2); ok("faellt, Herz liegt frei", v.phase == "knie" and v._zahl("herz") == 1, v.phase); ok("Balken unter der Haelfte", v.balken().hp / v.balken().max < 0.65, v.balken()); var hz := _punkt("herz"); ok("Herz erreichbar", hz.y < 45 and hz.y > 3, hz.y); await halte(5.0); var b0: int = s.bananen; s.beute.liegt.clear(); k.verletze(_punkt("herz"), 1e6, u); await halte(7.5); ok("besiegt mit Belohnung", s.einsatz.an == "" and v.titan == null and s.bananen >= b0 + 500 and s.beute.liegt.size() >= 5, [s.einsatz.an, s.bananen - b0, s.beute.liegt.size()])
+	await halte(10.0); ok("Himmel wieder klar", s.himmel.asche == 0, s.himmel.asche); s.einsatz.starte("vulkan"); await halte(7.0); k.schade(1e5); await warte(3.5); ok("Niederlage raeumt auf", s.einsatz.an == "" and v.titan == null and k.gegner.filter(func(q: Dictionary) -> bool: return q.has("teil")).is_empty() and k.tot <= 0, s.einsatz.an)
+	s.fest.grosse_show(); s.hin(0, 40, PI); await warte(0.5); var y0: float = s.fest.riese.kopf.global_position.y; ok("Riesenaffe ueberragt die Buehne", y0 - Geo.ground(0, -82) > 30, y0); ok("Riesenaffe tanzt", s.fest.riese.arm[0].rotation.x < -1.5, s.fest.riese.arm[0].rotation.x)

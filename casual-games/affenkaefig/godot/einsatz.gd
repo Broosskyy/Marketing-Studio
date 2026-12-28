@@ -12,6 +12,7 @@ const ORTE := {
 	"himmel": {n = "Himmelsduell", ort = Vector2(248, 138), text = "Hoch über dem Flugplatz: Fliege gegen Donner-Dieter und schieß ihn vom Himmel", lohn = 220},
 	"taxi": {n = "Affentaxi", ort = Vector2(-2169, -984), text = "Drei Fahrgäste quer durch Mendig, je sanfter, desto mehr Trinkgeld", lohn = 80},
 	"ziel": {n = "Zielbahn", ort = Vector2(-342, -242), text = "60 Sekunden Klappscheiben am Rollfeld, Kopftreffer zählen doppelt", lohn = 120},
+	"vulkan": {n = "Der Berg erwacht", ort = Vector2(-478, -78), text = "Der Laacher See bricht aus und Magmor steigt aus dem Boden: 60 Meter Lava. Nimm den Mech", lohn = 500},
 	"fahrt": {n = "Drop-Fahrt", ort = Vector2(-1420, -655), text = "Bring den DJ vom Bahnhof zum Festival, bevor der Drop kommt", lohn = 120}}
 var s: Node; var an := ""; var phase := 0; var zeit := 0.0; var text := ""; var nahe := ""; var saeulen := {}; var P0 := Vector2.ZERO; var fort := 0.0; var welle := 0; var kreis := {c = Vector2.ZERO, r = 0.0, zr = 0.0}; var sturm: MeshInstance3D; var box: Node3D; var wagen: Auto; var uebrig := 0; var platz := 0; var stat := 0.0; var merk := {}
 func _init(spiel: Node) -> void:
@@ -37,6 +38,7 @@ func starte(id: String) -> void:
 		"block":
 			s.himmel.uhr = 545; s.kampf.stoff = maxi(s.kampf.stoff, 300); s.kampf.hat.pumpe = true; s.hin(112, 66, PI / 2); s.kampf.nimm("bauen"); zeit = 40; s.ui.gross_text("BLOCKNACHT", "40 Sekunden zum Bauen")
 		"himmel": s.ui.gross_text("HIMMELSDUELL", "Blick lenkt, Schlag halten und loslassen feuert Kraftkugeln"); s.hin(248, 148, 0.0); s.welt.duell()
+		"vulkan": s.hin(-486, -72, -PI / 2); s.kampf.hat.sturm = true; s.kampf.nimm("sturm"); s.kampf.muni = maxi(s.kampf.muni, 200); s.kampf.schild = 50; s.vulkan.kampf_los()
 		"taxi": s.dienst.taxi_los()
 		"ziel": s.dienst.ziel_los()
 		"kaefig": s.kaefig.los()
@@ -60,7 +62,7 @@ func ende(gut: bool, grund := "") -> void:
 	var id := an; an = ""; text = ""; s.kampf.raeume(); sturm.visible = false; s.alarm = 0; s._ruhe(); s.setz_ziel(null)
 	if box: box.queue_free(); box = null
 	if id in ["halle", "platz", "drift"]: s.rennen.ende()
-	s.dienst.ende(); s.welt.duell_ende()
+	s.dienst.ende(); s.welt.duell_ende(); s.vulkan.ende()
 	if id in ["royale", "online"]: merk.merge(s.kampf.hat); s.kampf.hat = merk
 	if gut: var l: int = ORTE[id].lohn if ORTE.has(id) else 250; s.bananen += l; s.gesamt += l; s.erfahrung(l); s.sichern(); s.ton.fx("super"); s.ui.gross_text("GESCHAFFT", "+%d Bananen" % l)
 	else: s.ton.fx("hurt"); s.ui.gross_text("VORBEI", grund if grund else "Nochmal an der Lichtsäule")
@@ -78,13 +80,15 @@ func tick(dt: float) -> void:
 		"block": _block(P, dt)
 		"halle", "platz", "drift": s.rennen._rennen(dt)
 		"himmel": text = "Donner-Dieter in der Luft  ·  %d m" % int(s._p3_abs().distance_to(s.kampf._pos(s.welt.rivale))) if s.welt.rivale.size() else ""
+		"vulkan":
+			text = s.vulkan.text(); if P.distance_to(P0) > 520: ende(false, "Magmor stampft davon")
 		"einkauf": _einkauf(P, dt)
 		"fahrt":
 			zeit -= dt; text = "DJ zum Festival  ·  %s" % mmss(zeit)
 			if zeit < 135 and s.alarm < 0.9: s.alarm = 1.4 if zeit > 60 else 2.4
 			if P.length() < 85 or P.distance_to(Vector2(0, 76)) < 16: ende(true)
 			elif zeit <= 0: ende(false, "Der Drop kam ohne DJ")
-	if an != "" and an != "royale" and an != "online" and an != "fahrt" and not an in ["kaefig", "einkauf", "taxi"] and P.distance_to(P0) > 330: ende(false, "Du hast den Einsatz verlassen")
+	if an != "" and an != "royale" and an != "online" and an != "fahrt" and not an in ["kaefig", "einkauf", "taxi", "vulkan"] and P.distance_to(P0) > 330: ende(false, "Du hast den Einsatz verlassen")
 const ZETTEL := ["mate", "wurst", "obst", "holz", "feuer"]
 func _einkauf(P: Vector2, dt: float) -> void:
 	zeit -= dt; var fehlt := []

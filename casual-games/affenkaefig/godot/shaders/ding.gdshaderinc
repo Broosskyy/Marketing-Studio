@@ -2,7 +2,7 @@
 #include "platz.gdshaderinc"
 #include "laterne.gdshaderinc"
 varying vec4 sf; varying vec3 lp;
-void rand(vec3 n, vec3 v, float k, inout vec3 em) { em += rimc.rgb * pow(1. - clamp(dot(n, v), 0., 1.), 3.) * k; }
+void rand(vec3 n, vec3 v, float k, inout vec3 em) { em += rimc.rgb * pow(max(1. - clamp(dot(n, v), 0., 1.), 0.), 3.) * k; }
 
 // Nachts: Buehnenlicht von vorn und weiches Fuelllicht, damit Figuren nicht im Schwarz versinken
 vec3 abend(vec3 n, vec3 v, mat4 inv) { vec3 w = (inv * vec4(v, 1.)).xyz, wn = (inv * vec4(n, 0.)).xyz, d = vec3(0., 7., -30.) - w; float l = length(d), k = min(night, 1.);

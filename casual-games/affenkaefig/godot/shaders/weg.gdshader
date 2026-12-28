@@ -10,7 +10,7 @@ varying vec3 rd; varying vec3 wp;
 void vertex() { rd = CUSTOM0.xyz; vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; w.y = hgt(w.xz) + .03; NORMAL = hnor(w.xz, 4.); wp = w; w = mix(w, CAMERA_POSITION_WORLD, .006); VERTEX = w - MODEL_MATRIX[3].xyz; }
 void fragment() {
 	float t = floor(rd.z + .5), ax = abs(rd.x), d = length(VERTEX), geh = step(8.5, t), n = n3(vec3(wp.xz * .13, 2.)), al; vec2 u = wp.xz / mix(4., 2.2, geh); float l = mix(ASPHALT, GEHWEG, geh);
-	vec3 av = photo(org.z > .5 ? textureLod(luft, (wp.xz - org.xy) / 256., 5.).rgb : texture(karte, (wp.xz - BX.xy) / BX.zw).rgb), m = stoff2(l, u, n * (1. - geh)), r = rel(l, u), c; float hell = clamp(pow(dot(av, vec3(.3, .59, .11)) / .12, .3), .8, 1.2);
+	vec3 av = photo(org.z > .5 ? textureLod(luft, (wp.xz - org.xy) / 256., 5.).rgb : texture(karte, (wp.xz - BX.xy) / BX.zw).rgb), m = stoff2(l, u, n * (1. - geh)), r = rel(l, u), c; float hell = clamp(pow(max(dot(av, vec3(.3, .59, .11)) / .12, 0.), .3), .8, 1.2);
 	if (geh > .5) { c = vec3(.27, .255, .235) * m * hell; c = mix(c, vec3(.36, .35, .33) * mix(vec3(1.), stoff(PUTZ, wp.xz), .8), step(.93, ax)); c *= 1. - .45 * smoothstep(.918, .93, ax) * (1. - smoothstep(.93, .942, ax)); al = .97; }
 	else { float flick = step(.86, h21(floor(vec2(rd.y / 6., rd.x * 1.5 + 2.)))) * step(ax, .88) * (1. - smoothstep(30., 60., d)), abr = .8 + .2 * smoothstep(.35, .6, n3(vec3(wp.xz * 2.3, 5.)));
 		c = vec3(.17, .17, .175) * mix(vec3(1.), m, 1.25) * hell * (.88 + .24 * n); c *= 1. - .22 * flick; c *= 1. + .12 * smoothstep(.22, .0, abs(ax - .5)); c *= 1. - .3 * smoothstep(.9, 1., ax); al = .97;

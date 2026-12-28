@@ -49,6 +49,21 @@ func hecke(l: float, h: float, br: float, f: String, saat: int, locker: bool) ->
 				V.append(T * Vector3(p.x, p.y, z + (0.05 * (1 if e else -1) if kappe else 0.0))); N.append((T.basis * N0).normalized()); C.append(c); U.append(Vector2(z, p.y)); Z.append(Vector2(1.0 if lage else 0.95, 0))
 		for j in n + 2: for i in m - 1: var k := o + j * m + i; I.append_array([k, k + 1, k + m, k + 1, k + m + 1, k + m])
 	return self
+static var ico: Array
+func brocken(p: Vector3, gr: Vector3, dreh: Basis, f: String, Z: RandomNumberGenerator) -> Quader: # Felsbrocken: einmal geteilter Zwanzigflaechner, verbeult, kantig
+	if ico.is_empty():
+		var g := (1 + sqrt(5.0)) / 2; var K := [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0), Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g), Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)].map(func(v: Vector3) -> Vector3: return v.normalized())
+		for d: Array in [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]:
+			var a: Vector3 = K[d[0]]; var b: Vector3 = K[d[1]]; var c: Vector3 = K[d[2]]; var ab := (a + b).normalized(); var bc := (b + c).normalized(); var ca := (c + a).normalized(); ico.append_array([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca])
+	var o := Vector3(Z.randf(), Z.randf(), Z.randf()) * 40; var X := T * Transform3D(dreh * Basis.from_scale(gr), p); var c := Color(f); c.a = 1.0; var P: Array[Vector3] = []
+	for v: Vector3 in ico: P.append(X * (v * (1 + 0.2 * sin(v.x * 3.1 + o.x) + 0.17 * sin(v.y * 4.3 + o.y) + 0.14 * sin(v.z * 5.7 + v.x * 2 + o.z))))
+	for i in range(0, P.size(), 3):
+		var n := (P[i + 2] - P[i]).cross(P[i + 1] - P[i]).normalized(); var k := V.size(); if n.dot(X.basis * (ico[i] + ico[i + 1] + ico[i + 2])) < 0: n = -n
+		var h := c.lightened(0.08 * sin(i * 1.7 + o.x) + 0.08); h.a = 1.0
+		for j in 3: V.append(P[i + j]); N.append(n); C.append(h); U.append(Vector2.ZERO); self.Z.append(Vector2(0.92, 0))
+		if (P[i + 1] - P[i]).cross(P[i + 2] - P[i]).dot(n) > 0: I.append_array([k, k + 2, k + 1])
+		else: I.append_array([k, k + 1, k + 2])
+	return self
 func platte(P: Array, d: float, f: String, rauh := 0.4) -> Quader: # duenne Flaeche aus vier Ecken, etwa ein Fluegel
 	var n := ((P[1] - P[0]) as Vector3).cross(P[3] - P[0]).normalized() * d / 2; var c := Color(f); c.a = 0
 	for e: Array in [[P[0] + n, P[1] + n, P[2] + n, P[3] + n], [P[3] - n, P[2] - n, P[1] - n, P[0] - n], [P[1] + n, P[0] + n, P[0] - n, P[1] - n], [P[2] + n, P[1] + n, P[1] - n, P[2] - n], [P[3] + n, P[2] + n, P[2] - n, P[3] - n], [P[0] + n, P[3] + n, P[3] - n, P[0] - n]]:

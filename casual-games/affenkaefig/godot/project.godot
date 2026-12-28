@@ -25,6 +25,9 @@ pointing/emulate_touch_from_mouse=false
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.windows="forward_plus"
+renderer/rendering_method.linuxbsd="forward_plus"
+rendering_device/fallback_to_opengl3=true
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.078, 0.047, 0.07, 1)

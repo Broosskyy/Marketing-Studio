@@ -62,7 +62,7 @@ func ziel() -> Array: # Kamerastrahl; am Handy hilft das Zielen etwas mit
 	var c: Camera3D = s.cam; var o := c.global_position; var d := -c.global_basis.z; var grenze := 0.065 if s.ui.touch else 0.012; var best := 0.0; var p := Vector3.ZERO
 	for g in opfer():
 		if g.hp <= 0: continue
-		var m: Vector3 = _pos(g) + Vector3(0, 1.15, 0); var r := m - o; var l := r.length(); var w := r.normalized().angle_to(d); if l > 95 or w > grenze + 0.55 / l or l < 3: continue
+		var m: Vector3 = _pos(g) + Vector3(0, 1.15 * float(g.get("gr", 1.0)), 0); var r := m - o; var l := r.length(); var w := r.normalized().angle_to(d); if l > 95 or w > grenze + 0.55 / l or l < 3: continue
 		var wert := 1 / (w + 0.01) / l; if wert > best: best = wert; p = m
 	if best > 0 and s.ui.touch: d = (p - o).normalized()
 	return [o, d]
@@ -126,10 +126,13 @@ func _wirkung(h: Dictionary, dmg: float) -> bool:
 		"teil": if s.bau.schaden(h.k, dmg): s.splitter.los(h.p, 12, 4, [Color("#8a5a30")]); s.ton.fx("smash")
 		"boden", "haus": s.splitter.los(h.p, 2, 1.6, [Color("#8f8b84"), Color("#5a5148")])
 	return false
+var rakete_netz: Mesh
 func staerke() -> float: return (1.0 + 0.05 * (s.stufe_xp() - 1)) * (1 + s.beute.wert("kraft") / 100) * s.beute.waffe(hand) * (2.0 if s.macht.an else 1.0)
 func wirf(art: String, p: Vector3, v: Vector3, dmg: float, feind := false) -> void: # Geschoss: kokos fliegt im Bogen, kraft geradeaus, glut kommt vom Endgegner
 	var m := MeshInstance3D.new(); var k := SphereMesh.new(); k.radius = 0.26; k.height = 0.52; k.radial_segments = 12; k.rings = 6; m.mesh = k
-	if art == "kokos": var t := StandardMaterial3D.new(); t.albedo_color = Color("#4a2a12"); t.roughness = 0.9; m.material_override = t
+	if art == "rakete": if not rakete_netz: rakete_netz = Bau.rohr(0.2, 0.02, 2.2, 10)
+	if art == "rakete": m = Bau.effekt(rakete_netz, "kraft", Color("#ff8a20")); var y := -v.normalized(); var x_ := (Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).cross(y).normalized(); m.basis = Basis(x_, y, x_.cross(y))
+	elif art == "kokos": var t := StandardMaterial3D.new(); t.albedo_color = Color("#4a2a12"); t.roughness = 0.9; m.material_override = t
 	else: m = Bau.effekt(ball.mesh, "kraft", Color("#40c8ff") if art == "kraft" else Color("#ff5010")); m.scale = Vector3.ONE * (0.35 + dmg * 0.003)
 	add_child(m); m.position = p; kugeln.append({m = m, v = v, art = art, dmg = dmg, t = 5.0, feind = feind}); s.ton.fx("shot")
 func abwurf() -> void: # Kokosnuss aus Hubschrauber oder Jet
@@ -152,7 +155,7 @@ func _kugeln(dt: float) -> void:
 	for m in knaller:
 		if m.visible: var t: float = m.get_meta("t") + dt; m.set_meta("t", t); m.visible = t < 0.55; m.scale = Vector3.ONE * m.get_meta("r") * (0.25 + 0.75 * sqrt(t / 0.55)); m.set_instance_shader_parameter("k", t / 0.55)
 	for q in kugeln.duplicate():
-		q.t -= dt; if q.art != "kraft": q.v.y -= (16 if q.art == "kokos" else 9) * dt
+		q.t -= dt; if not q.art in ["kraft", "rakete"]: q.v.y -= (16 if q.art == "kokos" else 9) * dt
 		var a: Vector3 = q.m.position; var w: float = q.v.length() * dt; var h := {}; var d: Vector3 = q.v.normalized()
 		if q.feind: # trifft nur den Spieler, Waende und Boden
 			var e := a + d * w; if e.distance_to(s._p3_abs() + Vector3(0, 1, 0)) < 1.1 or e.y < Geo.ground(e.x, e.z) + 0.1 or Geo.solid(e.x, e.z, e.y - Geo.ground(e.x, e.z)): h = {art = "da", p = e}
@@ -205,7 +208,7 @@ func oeffne(k: Dictionary) -> void:
 	else: schild = minf(100, schild + 50); s.ui.toast("Schild +50, Munition und Material")
 func schade(n: float) -> void:
 	if tot > 0 or n <= 0: return
-	pause = 0; var a := minf(schild, n); schild -= a; leben -= (n - a) / (1.0 + 0.06 * (s.stufe_xp() - 1)) / (1 + s.beute.wert("schutz") / 100) * (0.5 if s.macht.an else 1.0); s.ui.rot = minf(1, s.ui.rot + 0.12 + n * 0.012)
+	pause = 0; var a := minf(schild, n); schild -= a; leben -= (n - a) / (1.0 + 0.06 * (s.stufe_xp() - 1)) / (1 + s.beute.wert("schutz") / 100) * (0.5 if s.macht.an else 1.0) * (0.35 if s.mech() else 1.0); s.ui.rot = minf(1, s.ui.rot + 0.12 + n * 0.012)
 	if n >= 8: s.ton.fx("hurt")
 	if leben <= 0: leben = 0; tot = 2.6; s.gestorben()
 func _hieb() -> void:

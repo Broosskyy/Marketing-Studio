@@ -40,7 +40,7 @@ void fragment() {
 	float sw = sch * max(vo, hi); c = mix(c, vec3(.82), sw); c = mix(c, vec3(.03), sw * nr * step(.35, fract(ax * 17.)) * step(abs(p.y - (art == 2. ? .52 : .47)), .028) * step(ax, .2)); ro = mix(ro, .5, sw);
 	// Glas: dunkler Innenraum, Himmel spiegelt sich
 	c = mix(c, vec3(.012, .015, .018), gl); ro = mix(ro, .04, gl); me *= 1. - max(gl, max(dun, sw));
-	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz), rf = reflect(vw, nw); float fr = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 4.), hz = smoothstep(-.04, .1, rf.y + .05 * n3(vec3(rf.xz * 5., 1.)));
+	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz), rf = reflect(vw, nw); float fr = pow(max(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 0.), 4.), hz = smoothstep(-.04, .1, rf.y + .05 * n3(vec3(rf.xz * 5., 1.)));
 	vec3 sp = mix(vec3(.05, .048, .045), mix(vec3(.72, .78, .84), vec3(.2, .36, .62), smoothstep(.05, .7, rf.y)), hz) * max(.03, 1. - night); em += sp * mix(.03 + .45 * fr, .14 + .7 * fr, gl) * (1. - dun) * (1. - sw);
 	ALBEDO = c; ROUGHNESS = ro; METALLIC = me; SPECULAR = .5; EMISSION = em + c * laterne((INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz, nw) * .7;
 }

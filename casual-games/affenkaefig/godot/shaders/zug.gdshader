@@ -13,6 +13,6 @@ void fragment() {
 	else gl = kasten(q, vec2(.72, .47), .1, e) * seite;
 	gl *= 1. - nase; gl = max(gl, smoothstep(.25, .3, UV.y) * smoothstep(1.95, 1.95 + e, lp.y) * (1. - smoothstep(2.9, 2.9 + e, lp.y)));
 	vec3 em = vec3(1., .85, .6) * gl * min(night, 1.) * .9 * seite; c = mix(c, vec3(.015, .02, .025), gl);
-	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz), rf = reflect(vw, nw); float fr = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 4.);
+	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz), rf = reflect(vw, nw); float fr = pow(max(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 0.), 4.);
 	em += mix(vec3(.07, .065, .06), mix(vec3(.7, .76, .82), vec3(.2, .36, .62), smoothstep(.05, .7, rf.y)), smoothstep(-.04, .1, rf.y)) * max(.03, 1. - night) * mix(.03 + .3 * fr, .14 + .6 * fr, gl); ALBEDO = c; ROUGHNESS = mix(.35, .05, gl); SPECULAR = .5; EMISSION = em;
 }

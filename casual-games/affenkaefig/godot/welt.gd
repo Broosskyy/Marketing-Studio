@@ -199,7 +199,7 @@ func _rivale(g: Dictionary, dt: float) -> void:
 	g.v += (soll - g.v) * minf(1, dt * (9.0 if g.tat == "ansturm" else 2.4)); M += g.v * dt; g.x = M.x; g.z = M.z; g.y = clampf(M.y - Geo.ground(g.x, g.z), 3, 90); var t := clampf(g.v.length() / 34, 0, 1)
 	g.a = atan2(d.x, d.z); o.reset(0.1 + t * 0.7); o.arms(-1.5 if g.tat == "salve" else 0.4 * t, 0.75 if g.tat == "salve" else 0.35, -1.5 if g.tat == "salve" else 0.4 * t, 0.75 if g.tat == "salve" else 0.35); o.elbow(0.3, 0.3); o.legs(0.15, -0.35, 0.3, 0.9); o.position = s.kampf._pos(g); o.rotation.y = g.a
 func duell_ende() -> void: rivale = {}
-func balken() -> Dictionary: return rivale if rivale.size() else boss if boss.size() and boss.wach else {}
+func balken() -> Dictionary: return s.vulkan.balken() if s.vulkan.titan else rivale if rivale.size() else boss if boss.size() and boss.wach else {}
 func tick(dt: float) -> void:
 	visible = Geo.tief == null; if not visible: return
 	var P: Vector2 = s._p(); _schreine(dt, P); _sammeln(dt, s._p3_abs()); _bosse(dt, P); _zonen(dt)
