@@ -46,7 +46,7 @@ footer a{padding:9px 0}
 footer p{flex-basis:100%;font-size:14px;margin-top:4px}
 
 @media(max-width:820px){
-	.city{position:sticky;top:0;z-index:2;inset:auto;height:52vh;height:52svh}
+	.city{position:sticky;inset:0 auto auto;z-index:2;height:52vh;height:52svh}
 	.post{width:auto;min-height:48vh;padding:18px 18px 22px}
 	.post .logo{position:fixed;z-index:3;left:14px;top:12px;width:112px;margin:0}
 	.post{z-index:auto}
