@@ -34,7 +34,7 @@ def skins():
 
 def run():
     """4: a whole run from the first bite to the boss, the middle at four times the speed."""
-    r = Reel(L("4_gameplay_ein_lauf", "4_gameplay_full_run"), "battle", ["build", "build", "build", "fill"] + ["drop"] * 4 + ["break", "fill"] + ["drop"] * 4 + ["break", "fill"] + ["drop"] * 6 + ["break", "drop", "drop"], .50)
+    r = Reel(L("9_gameplay_ein_lauf", "9_gameplay_full_run"), "battle", ["build", "build", "build", "fill"] + ["drop"] * 4 + ["break", "fill"] + ["drop"] * 4 + ["break", "fill"] + ["drop"] * 6 + ["break", "drop", "drop"], .50)
     r.frames("full", 0.0, 525, gain=1.1)
     r.frames("full", 17.5, 270, gain=.4, speed=4)
     r.frames("full", 53.5, 444, gain=1.1)

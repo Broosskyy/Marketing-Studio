@@ -11,7 +11,10 @@ SRC = R / "src"
 LANG = os.environ.get("REEL_LANG", "de")
 OUT = R / "out" if LANG == "de" else R / "out" / LANG
 def L(de, en): return de if LANG == "de" else en
-def raw(name, kind): return R / f"raw/{name if LANG == 'de' else name + '_' + LANG}.{kind}"  # recordings show words of the game
+FILM = lambda name: name.startswith("f_")   # film camera: no words in the picture, one recording for all languages, a wide one of its own
+def raw(name, kind):
+    if FILM(name): return R / f"raw/{'w_' if WIDE else ''}{name}.{kind}"
+    return R / f"raw/{name if LANG == 'de' else name + '_' + LANG}.{kind}"  # recordings show words of the game
 WIDE = os.environ.get("REEL_SHAPE", "tall") == "wide"  # 1920x1080 for YouTube and the store, from the same tall recordings
 W, H = (1920, 1080) if WIDE else (1080, 1920)
 PW, PH = 1080, 1920  # size of the recordings
@@ -143,15 +146,16 @@ def widen(f, top=420):
 class Clip:
     """Reads a recording picture by picture."""
     def __init__(self, name, start, speed=1, top=420):
+        self.size = (H, W) if FILM(name) else (PH, PW); self.film = FILM(name)
         self.top = top; self.speed = speed; self.want = 0.0; self.read = 0
         self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(raw(name, "mp4")), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=PW * PH * 3)
         self.last = None
     def next(self):
         while self.read <= int(self.want):
             data = self.p.stdout.read(PW * PH * 3); self.read += 1
-            if len(data) == PW * PH * 3: self.last = np.frombuffer(data, np.uint8).reshape(PH, PW, 3)
+            if len(data) == PW * PH * 3: self.last = np.frombuffer(data, np.uint8).reshape(*self.size, 3)
         self.want += self.speed
-        return widen(self.last, self.top) if WIDE else self.last.copy()
+        return widen(self.last, self.top) if WIDE and not self.film else self.last.copy()
     def close(self):
         self.p.stdout.close(); self.p.kill(); self.p.wait()
 
@@ -212,6 +216,39 @@ class EndCard:
         s, a = slam(n - round(4 * b), total - n + 9); put(f, self.l2, W / 2, 1452, s * (1 + .03 * pulse), a)
         return f, round(b)
 
+class LiveEnd:
+    """End card over a running scene: logo, button, link. Short, the last picture stays readable."""
+    def __init__(self, beat, clip, start, cta=L("JETZT KOSTENLOS SPIELEN", "PLAY FREE NOW"), line=L("Im Browser. Ohne Installation.", "In your browser. No install."), line2="LINK IN BIO"):
+        self.beat, self.clip, self.start, self.p = beat, clip, start, None
+        self.cta = button(cta, size=70); self.l1 = word(line, 54, WHITE, 0, face=NUNITO, edge=6); self.l2 = word(line2, 100, GOLD, 0)
+        yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / H
+        self.shade = (.72 - .42 * np.clip(np.abs(yy - .5) * 2, 0, 1) ** 1.5)[..., None]
+    def draw(self, n, total):
+        self.p = self.p or Clip(self.clip, self.start)
+        f = (cv2.LUT(self.p.next(), GRADE) * self.shade).astype(np.uint8)
+        b = self.beat; pulse = math.exp(-((n % b) / b) * 4); left = total - n + 9
+        y = (330, 700, 830, 940) if WIDE else (560, 1150, 1290, 1420)
+        s, a = slam(n - 1, left, 7); put(f, art("logo"), W / 2, y[0], s * (1.0 if WIDE else 1.12), a)
+        s, a = slam(n - round(b), left); put(f, self.cta, W / 2, y[1], s * (1 + .04 * pulse), a)
+        s, a = slam(n - round(2 * b), left); put(f, self.l1, W / 2, y[2], s, a)
+        if not WIDE: s, a = slam(n - round(3 * b), left); put(f, self.l2, W / 2, y[3], s * (1 + .03 * pulse), a)
+        return f, round(b)
+
+class Phones:
+    """Three recordings with all displays side by side (wide pictures only)."""
+    def __init__(self, names, start): self.names, self.start, self.p = names, start, None
+    def draw(self, n, total):
+        self.p = self.p or [Clip(x, self.start) for x in self.names]
+        f = np.full((H, W, 3), (34, 18, 12), np.uint8)
+        for i, c in enumerate(self.p):
+            while c.read <= int(c.want):
+                data = c.p.stdout.read(PW * PH * 3); c.read += 1
+                if len(data) == PW * PH * 3: c.last = np.frombuffer(data, np.uint8).reshape(PH, PW, 3)
+            c.want += 1
+            k = max(0, 1 - (n - i * 3) / 7) ** 3; h = 1000; w = round(h * 9 / 16); x = 960 + (i - 1) * (w + 42) - w // 2; y = 40 + round(k * H)
+            if y < H: im = cv2.resize(c.last, (w, h), interpolation=cv2.INTER_AREA); f[y:min(H, y + h), x:x + w] = im[:H - y]
+        return f, 0
+
 # ---------------------------------------------------------------- sound
 def load(path):
     data = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], stdout=subprocess.PIPE, check=True).stdout
@@ -250,6 +287,11 @@ class Reel:
         self.sound("boom", self.n + round(self.beat), .9); self.n += n
     def card(self, picture, until):
         end = self.at(until); self.cuts.append(dict(clip=None, a=self.n, b=end, card=StillCard(self.beat, picture), gain=0, flash=.9, punch=0, shake=0, grade=False)); self.sound("boom", self.n, .8); self.n = end
+    def live_end(self, beats, clip, start, **kw):
+        n = round(beats * self.beat); self.cuts.append(dict(clip=None, a=self.n, b=self.n + n, card=LiveEnd(self.beat, clip, start, **kw), gain=0, flash=.9, punch=0, shake=0, grade=False))
+        self.sound("boom", self.n, .95); self.n += n
+    def phones(self, names, start, until):
+        end = self.at(until); self.cuts.append(dict(clip=None, a=self.n, b=end, card=Phones(names, start), gain=0, flash=.5, punch=0, shake=0, grade=False)); self.n = end
     def text(self, a, b, text, **kw): self.texts.append(Text(self.at(a), self.at(b), text, **kw))
     def textf(self, a, b, text, **kw): self.texts.append(Text(a, b, text, **kw))
     def plate(self, a, b, text, y, **kw): self.texts.append(Plate(self.at(a), self.at(b), text, y, **kw))

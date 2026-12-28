@@ -13,6 +13,17 @@ tools/reels/reels.sh render grow boss trailer run skins bosses defense arena wid
 tools/reels/reels.sh check /tmp/destroy-reels/out/*.mp4
 ```
 
+**Trailer und Teaser (1 bis 6)** kommen aus der 3D-Arena, gefilmt mit einer eigenen Kamera (`film.gd`, `film_arena.gd`). Der Kampf, die
+Modelle und die Effekte sind die des Spiels, nur die Kamera ist nicht die der Spieler. Hochformat und Querformat werden getrennt aufgenommen:
+
+```bash
+tools/reels/reels.sh film tall; tools/reels/reels.sh film wide          # Szenen aus film_jobs.txt, etwa 40 Minuten auf 4 Kernen
+tools/reels/reels.sh cinema tall trailer arrive bigger six looks last_hit
+tools/reels/reels.sh cinema wide trailer arrive six last_hit
+```
+
+Der Schnitt steht in `cinema.py`. Die Filmszenen enthalten keine Wörter und gelten für beide Sprachen.
+
 **Englische Fassung:** `REEL_LANG=en` vor `record`, `covers` und `render` setzen. Auch die Szenen ohne Anzeigen müssen neu
 aufgenommen werden, weil auf dem Spielfeld kleine Wörter stehen (WARNUNG, KÜHLRELAIS). Gleicher Lauf, gleicher Schnitt; die Dateien
 liegen in `out/en`. Neue Wörter im Schnitt immer als `L("deutsch", "englisch")` eintragen.

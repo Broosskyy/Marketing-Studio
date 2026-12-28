@@ -24,103 +24,116 @@ BIO
 
 
 ==================================================
-1 | TEASER: TINY TO GIANT
+1 | TRAILER (am besten oben im Profil anheften)
 ==================================================
-Video:     1_teaser_tiny_to_giant.mp4
+Video:     1_trailer.mp4
 Titelbild: 1_cover.png
+Querformat: 1_trailer_wide.mp4 (1920 x 1080, YouTube)
 
-10 seconds. From tiny mech to absolute giant. 🤖💥
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
 
-In Destroy Everything you eat whatever is smaller than you. And every bite makes you bigger.
+Hear that? That is not the wind. 💥
 
-How big will you get? 👇
-🎮 Play free in your browser, link in bio
+Start small, eat everything, become a giant. Then pick a fight with six bosses that are even bigger.
 
-#destroyeverything #indiegame #mech #mobilegame #gamedev
+🌍 6 worlds
+👹 6 bosses
+🎨 Skins to earn
+
+No ads. No purchases. Just play.
+👉 Link in bio
+
+#destroyeverything #gametrailer #indiegame #mech #mobilegame
 
 
 ==================================================
-2 | TEASER: BOSS
+2 | TEASER: ARRIVAL
 ==================================================
-Video:     2_teaser_boss.mp4
+Video:     2_teaser_arrival.mp4
 Titelbild: 2_cover.png
+Querformat: 2_teaser_arrival_wide.mp4 (1920 x 1080, YouTube)
 
-It has three phases. You have one mech. 🔥
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
 
-The Magma Titan is waiting in the Magma Forge. Can you beat it?
+You might want to turn around. 👀
 
-Tag someone who can't 😏
-🎮 Play free in your browser, link in bio
+The Magma Titan is here. And not to talk. 🔥
+
+Tag someone who would run 😏
+🎮 Free in your browser, link in bio
 
 #destroyeverything #bossfight #indiegame #mech #mobilegame
 
 
 ==================================================
-3 | TRAILER (am besten oben im Profil anheften)
+3 | TEASER: SMALL TO GIANT
 ==================================================
-Video:     3_trailer.mp4
+Video:     3_teaser_small_to_giant.mp4
 Titelbild: 3_cover.png
 
-DESTROY EVERYTHING. The trailer. 💥
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
 
-🤖 Start small and become a giant
-🌍 6 worlds: Scrapyard, Reactor, Harbor, Frost Foundry, Magma Forge, Neon City
-👹 6 bosses, each with its own attacks
-🏰 Tower defense, dungeons and a weekly boss
-🎨 Skins to unlock
+One take. The camera stays where it is. You do not. 🤖📈
 
-No download. No sign-up. Just play.
-👉 Link in bio
+Every bite makes you bigger. And then someone even bigger shows up.
 
-#destroyeverything #indiegame #gametrailer #mobilegame #gamedev
+How big will you get? 👇
+🎮 Free in your browser, link in bio
+
+#destroyeverything #indiegame #mech #mobilegame #gamedev
 
 
 ==================================================
-4 | GAMEPLAY: ONE FULL RUN
+4 | COMMENT: SIX BOSSES
 ==================================================
-Video:     4_gameplay_full_run.mp4
+Video:     4_teaser_six_bosses.mp4
 Titelbild: 4_cover.png
+Querformat: 4_teaser_six_bosses_wide.mp4 (1920 x 1080, YouTube)
 
-One full run in 45 seconds, from the first bite to the boss. ⏱️
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
 
-Eat, grow, pick upgrades, beat the boss. This is exactly how Destroy Everything plays. (The middle part runs at 4x speed.)
+1, 2, 3, 4, 5 or 6? 👹
 
-Which upgrade would you have picked? 💬
-🎮 Play free in your browser, link in bio
+Which boss breaks you? Comment the number 👇
 
-#destroyeverything #gameplay #indiegame #mobilegame #mech
+Iron Colossus, Harbor Leviathan, Reactor Sentinel, Frost Warden, Glitch Tyrant, Magma Titan.
+🎮 Free in your browser, link in bio
+
+#destroyeverything #bossfight #indiegame #mech #mobilegame
 
 
 ==================================================
-5 | MITMACHEN: WHICH SKIN?
+5 | COMMENT: WHICH SKIN?
 ==================================================
-Video:     5_which_skin.mp4
+Video:     5_teaser_skins.mp4
 Titelbild: 5_cover.png
 
-1, 2, 3, 4 or 5? 🤔
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
 
-Drop your number in the comments 👇
-All five are free in the game: you start with Original and unlock the others by playing.
+Same fight, five looks. Which one is yours? 🎨
 
+Comment your number 👇
+Original is yours right away, the others you earn by playing.
 🎮 Link in bio
 
 #destroyeverything #skins #indiegame #mech #mobilegame
 
 
 ==================================================
-6 | GAMEPLAY: THREE BOSSES, ONE MECH
+6 | TEASER: LAST HIT
 ==================================================
-Video:     6_gameplay_three_bosses.mp4
+Video:     6_teaser_last_hit.mp4
 Titelbild: 6_cover.png
+Querformat: 6_teaser_last_hit_wide.mp4 (1920 x 1080, YouTube)
 
-Three bosses. One mech. 🔥
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
 
-Iron Colossus, Reactor Sentinel, Frost Warden. Each one has three phases and its own attacks.
+That one moment when it falls apart. 😮‍💨💥
 
-Which one would you fight first? 1, 2 or 3? 💬
-🎮 Play free in your browser, link in bio
+Next, please.
+🎮 Free in your browser, link in bio
 
-#destroyeverything #bossfight #gameplay #indiegame #mech
+#destroyeverything #satisfying #bossfight #indiegame #mech
 
 
 ==================================================
@@ -137,29 +150,6 @@ Team Laser or Team Tesla? 💬
 🎮 Play free in your browser, link in bio
 
 #destroyeverything #towerdefense #indiegame #strategygame #mobilegame
-
-
-==================================================
-SO POSTEST DU (JEDES MAL GLEICH)
-==================================================
-
-1. Video und Titelbild aufs Handy laden.
-2. Instagram > Plus > Reel > Video auswählen > Weiter.
-3. "Titelbild bearbeiten" > "Aus Galerie hinzufügen" > passendes Titelbild.
-4. Englischen Text von oben einfügen, dann teilen.
-
-VORSCHLAG FÜR DIE REIHENFOLGE (alle zwei Tage ein Reel)
-Tag 1:  1 Tiny to giant
-Tag 3:  2 Boss-Teaser
-Tag 5:  3 Trailer (danach im Profil anheften)
-Tag 7:  5 Which skin? (auf Kommentare antworten)
-Tag 9:  4 One full run
-Tag 11: 6 Three bosses
-Tag 13: 7 Tower defense
-Tag 15: 8 3D-Arena (erst nach dem Update auf beta.5)
-
-MUSIK
-Musik und Geräusche stammen aus dem Spiel selbst, es ist kein fremdes Lied dabei.
 
 
 ==================================================
@@ -181,12 +171,52 @@ Left thumb walks, right thumb turns the camera. And suddenly the Magma Titan is 
 
 
 ==================================================
+9 | GAMEPLAY: ONE FULL RUN
+==================================================
+Video:     9_gameplay_full_run.mp4
+Titelbild: 9_cover.png
+
+One full run in 45 seconds, from the first bite to the boss. ⏱️
+
+Eat, grow, pick upgrades, beat the boss. This is exactly how Destroy Everything plays. (The middle part runs at 4x speed.)
+
+Which upgrade would you have picked? 💬
+🎮 Play free in your browser, link in bio
+
+#destroyeverything #gameplay #indiegame #mobilegame #mech
+
+
+==================================================
 WIDE TRAILER (YouTube, later Google Play)
 ==================================================
-Video: trailer_wide.mp4 (1920 x 1080)
+Video: 1_trailer_wide.mp4 (1920 x 1080)
 
 Title: Destroy Everything – Trailer
 
 Description:
 Start small, eat everything smaller than you and become a giant. 6 worlds, 6 bosses, tower defense, dungeons and skins to earn. No ads, no purchases.
 Free in your browser: https://broosskyy.github.io/Marketing-Studio/
+
+
+==================================================
+SO POSTEST DU (JEDES MAL GLEICH)
+==================================================
+
+1. Video und Titelbild aufs Handy laden.
+2. Instagram > Plus > Reel > Video auswählen > Weiter.
+3. "Titelbild bearbeiten" > "Aus Galerie hinzufügen" > passendes Titelbild.
+4. Englischen Text von oben einfügen, dann teilen.
+
+VORSCHLAG FÜR DIE REIHENFOLGE (alle zwei Tage ein Reel, ab dem Update auf beta.5)
+Tag 1:  1 Trailer (danach im Profil anheften)
+Tag 3:  2 Die Ankunft
+Tag 5:  4 Sechs Bosse (auf Kommentare antworten)
+Tag 7:  3 Klein zu riesig
+Tag 9:  8 Gameplay 3D-Arena
+Tag 11: 5 Welcher Skin? (auf Kommentare antworten)
+Tag 13: 6 Der letzte Treffer
+Tag 15: 7 Tower Defense
+Tag 17: 9 Ein ganzer Lauf
+
+MUSIK
+Musik und Geräusche stammen aus dem Spiel selbst, es ist kein fremdes Lied dabei.
