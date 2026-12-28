@@ -34,6 +34,8 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 **Steuerung Handy:** Links laufen, rechts umsehen, auch vom Knopf aus. Stick ganz durchdrücken = rennen, weit nach oben ziehen = von allein weiterlaufen, zwei Finger = Kamera näher oder weiter. Tipp auf die Waffe in der Hand lädt nach. Größe, Deckkraft, Linkshänder, Vibration, Zielhilfe und Tempo stehen im Menü unter Steuerung.
 
 **Dateien:** `oberflaeche.gd` Eingabe und Anzeige, `menue.gd` Menü, `einstellung.gd` Einstellungen und Tasten, `zeichen.gd` eigene Symbole. Prüfung: `probe=test12`.
+
+**Hangar 5:** `hangar.gd` baut Bühne, Theke, Lounge und Einlass, `pult.gd` ist das DJ-Set, der Track kommt aus `tools/film_musik.py hangar`.
 **Mech:** Leertaste halten für die Düsen, Klick oder F halten für Raketen. **Jetpack:** springen, dann Leertaste in der Luft halten.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
 **Gamepad:** erst einen Knopf drücken, dann linker Stick laufen, rechter Stick umsehen, A springen, X benutzen, B Aktion, Y Waffe, Steuerkreuz hoch Goldmodus, runter Scan, Start Menü. Nicht mit echtem Gerät geprüft.
@@ -41,7 +43,7 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 ```
 GODOT=/pfad/zu/godot tools/godot.sh      # baut die Browserfassung
 cd godot
-godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 sowie test10 und test11 (6 = Kamera und Eingabe, 7 = Stadt, 10 = Goldmodus, Beute, Bosse, Scanner, Taxi, 11 = Mech, Jetpack, Ausbruch, Magmor)
+godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 sowie test10, test11 und test13 (6 = Kamera und Eingabe, 7 = Stadt, 10 = Goldmodus, Beute, Bosse, Scanner, Taxi, 11 = Mech, Jetpack, Ausbruch, Magmor, 13 = Hangar 5 mit DJ-Set)
 godot --headless --path . --fixed-fps 60 -- probe=messung q=1 fahrt=1   # Ruckler beim Nachladen
 node ../tests/godot-touch.cjs bilder/    # Touch-Bedienung im echten Browser
 ```

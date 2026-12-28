@@ -1,9 +1,9 @@
-# Musik und Geraeusche fuer Teaser und Trailer, komplett berechnet: python3 tools/film_musik.py trailer|teaser <ziel.wav>
+# Musik und Geraeusche fuer Teaser und Trailer, komplett berechnet: python3 tools/film_musik.py trailer|teaser|hangar <ziel.wav>; hangar ist die Schleife fuer die Halle im Spiel (64 Schlaege)
 import sys, wave, numpy as np
 from pathlib import Path
 from scipy.signal import butter, sosfilt, fftconvolve
 R = 44100; BPM = 132; B = 60 / BPM; rng = np.random.default_rng(5); T = Path(__file__).resolve().parent.parent / 'godot/ton'
-art, ziel = sys.argv[1:3]; ENDE = 152 if art == 'trailer' else 48; N = int((ENDE * B + .6) * R)
+art, ziel = sys.argv[1:3]; ENDE = {'trailer': 152, 'teaser': 48, 'hangar': 72}[art]; N = int((ENDE * B + .6) * R)
 spur = {k: np.zeros((N, 2)) for k in ('kick', 'bass', 'synth', 'drum', 'fx')}
 def an(k, s, beat, g=1.0, pan=0.0):
     a = int(beat * B * R)
@@ -68,6 +68,15 @@ if art == 'trailer':
     an('kick', stoss(12), 140, 1.2); flaeche(140, 11, (0, 7, 12), 2400, 140, .14)
     for b in (36, 40, 44, 48, 52, 56, 60, 68, 72, 78, 84, 88, 92, 96, 100): schnitt(b)
     for a in [('jubel', 32, .3), ('jubel', 40, .3), ('konfetti', 32, .4), ('motor', 48, .3, 1.6), ('horn', 47.5, .2), ('smash', 53.6, .7), ('smash', 55, .7), ('motor', 56, .35, 2.2), ('kart', 60, .3, 1.5), ('regen', 48, .25), ('rakete', 64, .3, .7), ('jump', 68, .4), *[('shot', 72 + i * .25, .3, 1, .2 * (-1) ** i) for i in range(14)], *[('smash', 78.4 + i * .8, .55) for i in range(4)], ('strahl', 82, .6), ('laden', 84, .7), ('super', 87, .7), ('donner', 87, .7), ('strahl', 90, .7), ('smash', 95, .8), ('drop', 98, .5), ('donner', 104, .9, .5), ('donner', 109, .6, .7), ('donner', 113, .9, .45), ('smash', 116, .7, .5), *[('rakete', 121 + i * .5, .3, 1.3) for i in range(6)], ('smash', 126.5, 1, .45), ('jubel', 128, .45), ('jubel', 134, .4), *[('boeller', 128.5 + i * 1.6, .35, 1 + .1 * (i % 3), .5 * (-1) ** i) for i in range(8)], ('donner', 140, .6, .6), ('boeller', 142, .3), ('jubel', 141, .25)]: g(*a)
+elif art == 'hangar':
+    N64 = int(64 * B * R); STICH = [(0, 0), (.75, 0), (1.5, 3), (2.5, 0), (3.25, -2)]
+    for b in range(0, 64, 16): an('kick', stoss(5), b, .45); schnitt(b, .3)
+    treib(0, 46, 1.1); treib(48, 14, 1.25); wirbel(60, 3.8); an('synth', anstieg(8), 40, .5); an('fx', rueck(2), 46, .8)
+    for b in range(0, 60, 4):
+        for o, n in STICH: # stumpfer Akkordstich
+            t = z(.5); u = (b % 32) / 32; c = sum(saw(f(k + n) * 4, t, 5, .008) for k in (0, 3, 7)); an('synth', filt(c, 900 + 2600 * u) * np.exp(-t * 9) * np.minimum(1, t / .003), b + o, .13, .35); an('synth', filt(c, 700 + 1500 * u) * np.exp(-t * 11), b + o + .75, .045, -.6)
+    acid(16, 30, .12, 500, 3600); acid(48, 14, .13, 2600, 4600)
+    for b in range(8, 64, 16): g('jubel', b, .1)
 else:
     # affe 4 | vulkan 4 | magmor 6 | Sprung bei 14: buehne 4, strasse 2, monster 2, kampf 3, gold 3, jet 2, koloss 2, mech 4 | augen 4 | Schluss 8
     flaeche(0, 13, (0, 1, 7), 180, 3200, .15); an('kick', stoss(4), 0, .9); an('kick', stoss(4), 4, 1.1); an('kick', stoss(5), 8, 1)
@@ -84,6 +93,7 @@ for x in e[::H]: v = max(x, v * d); q.append(v)
 duck = 1 - .72 * np.clip(np.interp(np.arange(N), np.arange(len(q)) * H, q), 0, 1); spur['bass'] = filt(spur['bass'], 32, 'high')
 t = np.arange(int(2.2 * R)) / R; hall = np.stack([rng.standard_normal(len(t)), rng.standard_normal(len(t))], 1) * np.exp(-t * 3.2)[:, None]; hall = filt(filt(hall, 320, 'high'), 6500); hall /= np.sqrt((hall ** 2).sum(0))
 nass = spur['synth'] * .5 + spur['drum'] * .16 + spur['fx'] * .22; nass = np.stack([fftconvolve(nass[:, c], hall[:, c])[:N] for c in (0, 1)], 1)
-m = spur['kick'] * .85 + duck[:, None] * (spur['bass'] * .8 + spur['synth'] + nass * .55) + spur['drum'] * .7 * (.5 + .5 * duck[:, None]) + spur['fx'] * .55; m = filt(m, 28, 'high'); m = np.tanh(m / np.percentile(np.abs(m), 99.5) * 1.05); u = np.minimum(1, (N - np.arange(N)) / (1.6 * R)); m *= u[:, None] * .93
+m = spur['kick'] * .85 + duck[:, None] * (spur['bass'] * .8 + spur['synth'] + nass * .55) + spur['drum'] * .7 * (.5 + .5 * duck[:, None]) + spur['fx'] * .55; m = filt(m, 28, 'high'); m = np.tanh(m / np.percentile(np.abs(m), 99.5) * 1.05); u = np.minimum(1, (N - np.arange(N)) / (1.6 * R)); m *= u[:, None] * .93 if art != 'hangar' else .93
+if art == 'hangar': m[:N - N64] += m[N64:]; m = np.tanh(m[:N64]); N = N64  # Ausklang vorn wieder einblenden, damit die Schleife nahtlos ist
 with wave.open(ziel, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((m * 32767).astype('<i2').tobytes())
 print(ziel, round(N / R, 2), 's', {k: round(float(np.sqrt((v ** 2).mean())), 3) for k, v in spur.items()})

@@ -9,7 +9,7 @@ var me := {x = 0.0, y = 0.0, z = 0.0, vx = 0.0, vy = 0.0, vz = 0.0, a = 0.0, ph 
 var auto: Auto; var autos: Array[Auto] = []; var verkehr: Array[Auto] = []; var polizei: Array[Auto] = []; var leute: Array[Dictionary] = []; var spots := {}
 var blick := Vector2(0, 0.28); var ruhe := 9.0; var alarm := 0.0; var gefasst := 0.0; var beat := 0.0; var nah: Auto; var takt := 0.0; var strasse := 0.0; var karteT := 0.0; var pfadT := 0.0; var stoss := 0.0; var beben := 0.0; var gleiten := 0.0
 var ziel = null; var pfad := PackedVector2Array(); var auge := Vector3.INF; var kd := 6.0; var hoch := 0.0
-var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var mit_wo: Node3D; var gleit := false; var xp := 0; var marken: Marken; var rennen: Rennen; var laden: Laden; var netz: Netz; var gassen: Gassen; var kaefig: Kaefig; var schwebt := false; var aura: MeshInstance3D; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0; var wetter: Wetter; var macht: Macht; var beute: Beute; var welt: Welt; var cyber: Cyber; var dienst: Dienst; var vulkan: Vulkan; var rucksack: Rucksack
+var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var einsatz: Einsatz; var mit := false; var mit_wo: Node3D; var gleit := false; var xp := 0; var marken: Marken; var rennen: Rennen; var laden: Laden; var netz: Netz; var gassen: Gassen; var kaefig: Kaefig; var schwebt := false; var aura: MeshInstance3D; var keller: Keller; var aufgabe: Aufgabe; var schirm: Node3D; var stand_h := 0.0; var schulter := 0.0; var wetter: Wetter; var macht: Macht; var beute: Beute; var welt: Welt; var cyber: Cyber; var dienst: Dienst; var vulkan: Vulkan; var rucksack: Rucksack; var pult: Pult
 var bananen := 0; var gesamt := 0; var fruechte: Array[Dictionary] = []; var stand := ConfigFile.new(); var look := "classic"; var fps := 60.0; var fpsT := 0.0; var skala := 1.0
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _ready() -> void:
 		ton.fern_fx("konfetti", cam.position.distance_to(p), -2.0); ton.fern_fx("jubel", cam.position.distance_to(p), -6.0)
 	add_child(splitter); add_child(bau); bahn = Bahn.new(); add_child(bahn); orte = Orte.new(); add_child(orte); add_child(Hallen.new()); beute = Beute.new(self); add_child(beute); macht = Macht.new(self); add_child(macht); kampf = Kampf.new(self); add_child(kampf); cyber = Cyber.new(self); add_child(cyber); einsatz = Einsatz.new(self); add_child(einsatz); keller = Keller.new(self); add_child(keller); schirm = Flieger.gleiter(); schirm.visible = false; add_child(schirm); kopf.light_color = Color(1, 0.9, 0.75); kopf.spot_range = 60; kopf.spot_angle = 34; kopf.light_energy = 0; add_child(kopf); saeule = Bau.effekt(Bau.rohr(1.6, 1.6, 90), "saeule"); (saeule.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 90, 4)); saeule.visible = false; add_child(saeule); _figur(); _schilder()
 	ui.lade(0.75, "Rathaus und Umgebung …"); await _pause(); start(); while stadt.update(_p3(), 2) > 0: ui.lade(minf(0.98, ui.stand + 0.02), "Mendig entsteht …"); await _pause()
-	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); gassen = Gassen.new(self); add_child(gassen); welt = Welt.new(self); add_child(welt); kampf.leben = kampf.voll(); dienst = Dienst.new(self); add_child(dienst); wetter = Wetter.new(self); add_child(wetter); netz = Netz.new(self); add_child(netz); vulkan = Vulkan.new(self); add_child(vulkan); rucksack = Rucksack.new(self); add_child(rucksack); bau.netz = netz; var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
+	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); gassen = Gassen.new(self); add_child(gassen); welt = Welt.new(self); add_child(welt); kampf.leben = kampf.voll(); dienst = Dienst.new(self); add_child(dienst); wetter = Wetter.new(self); add_child(wetter); netz = Netz.new(self); add_child(netz); vulkan = Vulkan.new(self); add_child(vulkan); rucksack = Rucksack.new(self); add_child(rucksack); pult = Pult.new(self); add_child(pult); bau.netz = netz; var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
 	else:
 		_luft_da("res://../luft.pck")
 		if stufe == 2 and FileAccess.file_exists("res://data/g/stoff_farbe.bin"): Bau.foto("res://data/g/"); stadt.feiner() # in der Handy-App nicht dabei
@@ -84,6 +84,7 @@ func reise(id: String) -> void:
 	blick.x = me.a; auge = Vector3.INF
 func _reise(id: String) -> void:
 	if Geo.tief: Geo.tief.hinauf()
+	if pult.an: einsatz.ende(false, "Set abgebrochen")
 	if laden.tueren.has(id): var t: Dictionary = laden.tueren[id]; var v: Vector2 = t.p + t.n * 5.0; hin(v.x, v.y, t.w + PI); stadt.update(_p3(), 4); setz_ziel(null); return
 	if Welt.BOSSE.has(id): var b: Vector2 = Welt.BOSSE[id].ort; hin(b.x, b.y - 48, 0.0); stadt.update(_p3(), 4); setz_ziel(null); return
 	if Welt.SCHREINE.has(id): var b: Vector2 = Welt.SCHREINE[id].ort; hin(b.x, b.y + 10, PI); stadt.update(_p3(), 4); setz_ziel(null); return
@@ -125,6 +126,7 @@ func tat() -> String: # was die Taste zum Einsteigen gerade tut
 	if laden.tat(): return laden.tat()
 	if gassen.tat(): return gassen.tat()
 	if welt.tat(): return welt.tat()
+	if pult.tat(): return pult.tat()
 	if mit: return "Abspringen"
 	if einsatz.nahe: return "Start"
 	if gassen.bus.naechst.size(): return "Mitfahren"
@@ -149,6 +151,7 @@ func benutzen() -> void:
 	if not auto and laden.tat(): laden.benutze(); return
 	if not auto and gassen.tat(): gassen.benutze(); return
 	if not auto and welt.tat(): welt.benutze(); return
+	if not auto and pult.tat(): pult.benutze(); return
 	if mit and mit_wo != bahn: mit = false; var ab := gassen.bus.absteigen(mit_wo); me.x = ab.x; me.z = ab.y; me.y = 1.2; return
 	if mit: mit = false; var w := bahn.wagen[1].rotation.y; me.x += cos(w) * 2.6; me.z -= sin(w) * 2.6; me.y = 3.0; return
 	if not auto and einsatz.nahe: einsatz.starte(einsatz.nahe); return
@@ -194,17 +197,17 @@ func _process(dt: float) -> void:
 	if Geo.tief == null: bahn.tick(dt); orte.tick(_p(), beat, dt)
 	aura.visible = schwebt and not macht.an and not auto and not mit and Geo.tief == null
 	schirm.visible = gleit and not auto and not mit; if auto: gleit = false
-	if kaefig.an: pass
+	if kaefig.an or pult.an: pass
 	elif auto: _fahren(dt, inp)
 	elif mit: _mitfahren()
 	else: _laufen(dt, inp if kampf.tot <= 0 else Vector2.ZERO)
 	if Geo.tief == null: rennen.tick(dt)
 	kaefig.tick(dt); kampf.tick(dt); macht.tick(dt); welt.tick(dt); beute.tick(dt); cyber.tick(dt); dienst.tick(dt); rucksack.tick(dt); einsatz.tick(dt); aufgabe.tick(dt); keller.tick(dt); if ui.gross == null: laden.tick(dt)
-	gassen.tick(dt); netz.tick(dt)
+	gassen.tick(dt); netz.tick(dt); pult.tick(dt)
 	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x + sin(blick.x) * 17, p.z + cos(blick.x) * 17)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900 and Geo.tief == null; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt)
 	rennen.visible = Geo.tief == null; marken.visible = rennen.visible; if marken.visible: marken.tick(beat * 60 / 132.0, dt, himmel.nacht)
 	if Geo.tief == null: _leben(dt, Vector2(p.x, p.z), p.y); _wracks(dt); _fruechte(dt, Vector2(p.x, p.z))
-	ton.ort(fern, auto)
+	ton.ort(fern, auto, p.distance_to(Hangar.stelle(0, 0, 0)) if Geo.tief == null else 999.0)
 	nah = null
 	if not auto and not mit and Geo.tief == null: var bd := 3.6; for c in alle(): var d := c.pos().distance_to(_p()); if d < bd and c.k <= 0: bd = d; nah = c
 	if ziel != null:
@@ -215,6 +218,7 @@ func _process(dt: float) -> void:
 	ui.zeige()
 	ui.pad_blick(dt)
 	if kaefig.an: kaefig.kamera(dt); beben = maxf(0, beben - dt * 1.8)
+	elif pult.an: pult.kamera(dt)
 	else: _kamera(dt)
 	wetter.tick(dt); vulkan.tick(dt); himmel.setze(dt, cam.position); _leistung(dt)
 	if stufe and probe.is_empty(): takt += dt; if takt > 20: takt = 0; sichern()
@@ -472,7 +476,7 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	if probe.has("kraft"): kampf.hat.kraft = true; kampf.nimm("kraft"); me.y = 40.0; schwebt = true; kampf.gedrueckt = probe.kraft == "2"
 	if t == "film": add_child(load("res://tests/film.gd").new()); return
 	if t == "messung": add_child(load("res://tests/messung.gd").new()); return
-	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11", "test12"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
+	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11", "test12", "test13"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
 	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if c.fly: c.y = float(probe.get("y", 60)); c.v = 30
 	if probe.has("schau"): for i in 4: var au := Auto.new(["kombi", "sport", "van", "patrol"][i], i * 0.26 + 0.02); add_child(au); au.place(x - 4.5 + i * 3.1, z + 7, float(probe.schau)); autos.append(au)
 	if probe.has("fov"): affe.visible = false; set_meta("fov", float(probe.fov))

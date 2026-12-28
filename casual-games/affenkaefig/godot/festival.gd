@@ -108,16 +108,7 @@ func _szene(id: String) -> void:
 			_laser(s, Vector3(0, 10.9, -2), 12, Color("#18e8ff"), 2.0, 0.22, 4); for x: float in [-7, 7]: _flamme(s, Vector3(x, 1.8, 1.5), 0.8)
 			_menge(s, -17, 17, 5, 36, 0.9, Callable())
 		"hangar":
-			var h: Dictionary = Hallen.L[10]; var b: float = h.breit; var t: float = h.tief; var hinten: float = -t + 6; block(T, -13, 13, -t + 1, hinten + 2.6, 8); qq.kiste(Vector3(26, 1.3, 7), Vector3(0, 0.65, -t + 5), "121216", 0.6); _dj(s, qq, Vector3(0, 1.3, -t + 6), "rave"); _wand(s, Vector3(0, 5.2, -t + 1.3), Vector2(24, 6.6), 4.0)
-			for x: float in [-1.0, 1.0]:
-				_wand(s, Vector3(x * (b - 1.0), 3.4, 0), Vector2(t * 1.5, 2.2), 1.0, -x * PI / 2); for k in 4: for j in 3: qq.kiste(Vector3(1.5, 1.3, 1.2), Vector3(x * (14.4 + k % 2 * 1.6), 0.65 + j * 1.32, -t + 5.6 + (k / 2) * 1.3), "101013", 0.8); qq.kiste(Vector3(1.1, 1.0, 0.03), Vector3(x * (14.4 + k % 2 * 1.6), 0.65 + j * 1.32, -t + 5.6 + (k / 2) * 1.3 + 0.62), "2c2c32", 0.95)
-				block(T, x * 15.2 - 1.8, x * 15.2 + 1.8, -t + 4.8, -t + 7.6, 4)
-			for i in 9: qq.stab(Vector3(-b * 0.8 + i * b * 0.2, 7.0, -t + 9), Vector3(-b * 0.8 + i * b * 0.2, 7.0, t - 6), 0.16, "ff2010" if i % 2 else "fff0e0", 0.3, -4.0)
-			for i in 10: _licht(s, Vector3(-18 + i * 4, 7.6, -t + 9), [Bau.ROT, Bau.WEISS, Color("#4060ff")][i % 3], true, 0.42)
-			for i in 6: _licht(s, Vector3(-11 + i * 4.4, 1.4, -t + 3), Bau.ROT, false, 0.35)
-			for x: float in [-10, 0, 10]: _laser(s, Vector3(x, 6.6, -t + 3), 7, Color.RED if x else Color("#18ff9a"), 1.6, 0.12, 0)
-			for i in 3: var l := OmniLight3D.new(); l.omni_range = 26; l.light_color = Color(1, 0.12, 0.08); l.position = Vector3((i - 1) * 16, 6, 2); g.add_child(l); s.licht.append(l)
-			_menge(s, -b * 0.72, b * 0.72, -t + 10, t - 9, 0.95, func(p: Vector3) -> bool: return absf(p.x) > 2.0)
+			var h := Hangar.new(self, s, qq, T); g.add_child(h); s.halle = h
 		"jubel": # Jubilaeumsbuehne: Strahlenkranz, goldener Gorilla, runde Leinwand
 			block(T, -24, 24, -9, 6, 10); qq.kiste(Vector3(48, 1.8, 15), Vector3(0, 0.9, -1.5), "141418", 0.7); qq.kiste(Vector3(48, 1.4, 0.06), Vector3(0, 0.9, 6.04), "8a1218", 0.6, -1.0); qq.kiste(Vector3(48.4, 0.12, 15.4), Vector3(0, 1.8, -1.5), "2b2b30", 0.5)
 			for i in 25:
@@ -301,6 +292,7 @@ func tick(b: float, nacht: float, nah: bool) -> void:
 		for j in s.laser.size():
 			var q: Array = s.laser[j]; var B: float = b + j * 2; var sw := 0.35 + 0.65 * absf(sin(B * PI / 8)); var n: int = q[1]; var a: float = (0.22 + k * 0.7) * hell if ph >= q[4] else 0.0
 			for i in n: var D := Basis.from_euler(Vector3(q[3] + sin(B * 0.7 + (i % 2) * 1.5) * 0.1, ((i + 0.5) / n - 0.5) * q[2] * sw + sin(B * 0.4) * 0.25, 0)); mm.set_instance_transform(o, Transform3D(D if a > 0 else Basis.from_scale(Vector3.ZERO), q[0] + D.z * 35)); mm.set_instance_custom_data(o, Color(q[5], a)); o += 1
+		if s.has("halle"): s.halle.tick(b, k)
 		for i in s.feuer.size(): var q: float = b - knall - (i % 2) * 0.5; var p: float = pow(sin(q / 2 * PI), 0.6) if q > 0 and q < 2 else 0.0; s.feuer[i].visible = p > 0.02; s.feuer[i].set_instance_shader_parameter("p", p)
 	if riese.visible and kp.distance_to(Vector2(0, -113)) < 750: _tanz(b, nacht, k)
 	if not nah: return

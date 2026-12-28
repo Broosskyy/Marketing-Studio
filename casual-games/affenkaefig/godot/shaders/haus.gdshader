@@ -66,7 +66,8 @@ vec3 zimmer(vec2 p, vec3 r, vec2 a, vec2 b, vec2 h, float tief, out float t) {
       vec3 roof(vec3 base, vec3 vv, inout float ro, inout float bmp, inout vec2 re){vec2 p=vWin.xy;float d=length(vv),nr=1.-smoothstep(12.,60.,d);vec3 c=base;float na=1.-smoothstep(30.,140.,d);if(org.z>.5){vec2 g=(vW.xz-org.xy)/256.;c=mix(texture(luft,g).rgb,textureLod(luft,g,3.5).rgb,na*.8);}c=photo(c);
         float ly=vWn.y>.96?SCHOTTER:c.r>c.b*1.9?ZIEGEL:SCHIEFER;vec2 u=p/(ly==SCHIEFER?1.7:2.4);vec3 ma=stoff(ly,u),rr=rel(ly,u);c*=mix(vec3(1.),vec3(dot(ma,vec3(.33))),ly==SCHOTTER?.5:1.);if(ly!=SCHOTTER)c=mix(c,mix(vec3(.16,.165,.175),vec3(.34,.12,.07),step(8.5,ly))*ma,na*.45);re=rr.xy;ro=clamp(rr.z,.5,.95);bmp=1.;return c*1.05;}
 void fragment() {
-	if (vH > -.5) { int i = int(vH + .5); vec2 q = vW.xz - ha[i].xy; if (hb[i].z > 0. && dot(q, ha[i].zw) > hb[i].x - 3. && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].z && vW.y < hc[i] + hb[i].w) discard; }
+	if (vH > -.5) { int i = int(vH + .5); vec2 q = vW.xz - ha[i].xy; if (hb[i].z > 0. && dot(q, ha[i].zw) > hb[i].x - 3. && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].z && vW.y < hc[i] + hb[i].w) discard;
+		if (hb[i].z > 0. && abs(dot(q, ha[i].zw)) < hb[i].x - .9 && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].y - .9 && vW.y < hc[i] + hb[i].w + .9) discard; } // Nachbarbauten, die in die offene Halle ragen
 	float ro = .88, me = 0., gl = 0., bmp = 0.; vec2 re = vec2(0.); vec3 em = vec3(0.), bc = lin(COLOR.rgb), T = normalize(vec3(-vWn.z, 0., vWn.x) + vec3(1e-4, 0., 0.)), B = normalize(cross(vWn, T)); if (B.y < 0.) B = -B;
 	ALBEDO = vWin.z > 90. ? roof(bc, VERTEX, ro, bmp, re) : vWin.z > 80. ? bc : facade(bc, VERTEX, CAMERA_POSITION_WORLD, ro, me, gl, bmp, em, re);
 	ROUGHNESS = mix(ro, .08, gl); METALLIC = me; EMISSION = em + ALBEDO * laterne(vW, vWn) + scannen(vW, vWn); SPECULAR = mix(.3, .5, gl);

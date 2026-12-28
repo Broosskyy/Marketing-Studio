@@ -2,8 +2,8 @@ class_name Menue extends ColorRect
 # Hauptmenue mit Reitern: hochkant oben Reiter und unten der Startknopf, quer und am PC eine Leiste links
 const REITER := [["spielen", "Spielen", "start"], ["reisen", "Reisen", "reisen"], ["figur", "Figur", "figur"], ["steuerung", "Steuerung", "steuern"], ["bild", "Bild & Ton", "bild"]]
 const GRAU := Color("#332831"); const GELB := Color("#ffb80a")
-const ZIELE := [["Festival und Orte", ["fest", "camp", "bahnhof", "bahn", "rathaus", "abtei", "see", "wand"]], ["Rennen und Sport", ["halle", "platz", "drift", "ziel", "taxi"]], ["Kämpfe und Abenteuer", ["vulkan", "kaefig", "koloss", "waechter", "himmel", "keller", "trommel"]], ["Einkaufen", ["getraenke", "bananen"]]]
-const NAMEN := {"vulkan": "Der Berg erwacht", "fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt", "koloss": "Basaltkoloss", "waechter": "Kristallwächter", "trommel": "Klangschrein", "himmel": "Himmelsduell", "ziel": "Zielbahn", "taxi": "Affentaxi"}
+const ZIELE := [["Festival und Orte", ["fest", "camp", "bahnhof", "bahn", "rathaus", "abtei", "see", "wand"]], ["Musik, Rennen, Sport", ["set", "halle", "platz", "drift", "ziel", "taxi"]], ["Kämpfe und Abenteuer", ["vulkan", "kaefig", "koloss", "waechter", "himmel", "keller", "trommel"]], ["Einkaufen", ["getraenke", "bananen"]]]
+const NAMEN := {"vulkan": "Der Berg erwacht", "fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt", "koloss": "Basaltkoloss", "waechter": "Kristallwächter", "trommel": "Klangschrein", "himmel": "Himmelsduell", "ziel": "Zielbahn", "taxi": "Affentaxi", "set": "DJ-Set Hangar 5"}
 static var seite := "spielen"
 var ui: Oberflaeche; var s: Node; var inhalt: VBoxContainer; var br := 500.0; var warte := ""; var hoch := false; var rolle: ScrollContainer
 func _init(u: Oberflaeche) -> void: ui = u; s = u.spiel; color = Color(0.06, 0.035, 0.055, 0.86); set_anchors_preset(PRESET_FULL_RECT)
@@ -39,7 +39,7 @@ func name_(id: String) -> String: return NAMEN.get(id, Geo.ORTE[id][0] if Geo.OR
 func _spielen() -> void:
 	var st: int = s.stufe_xp(); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Oberflaeche.kasten(GRAU, 16, 18)); p.custom_minimum_size.x = br; inhalt.add_child(p); var v := VBoxContainer.new(); p.add_child(v); v.add_child(ui.text("Level %d  ·  %d Bananen" % [st, s.bananen], 24)); var z: String = s.aufgabe.text(); if z: var l := ui.text("Als Nächstes: " + z, 19, Color("#ffd98a")); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 	kopf_("Schnell rein"); var g := gitter(2 if hoch else 3)
-	for q: Array in [["fest", "faust"], ["vulkan", "duesen"], ["kaefig", "schlag"], ["halle", "auto"], ["himmel", "fliegen"], ["getraenke", "tasche"]]: kachel(g, name_(q[0]), hin.bind(q[0]), q[1])
+	for q: Array in [["fest", "faust"], ["vulkan", "duesen"], ["kaefig", "schlag"], ["halle", "auto"], ["himmel", "fliegen"], ["set", "faust"]]: kachel(g, name_(q[0]), hin.bind(q[0]), q[1])
 	var g2 := gitter(2); kachel(g2, "Karte", func() -> void: ui.los(); ui.karte_auf(), "karte"); kachel(g2, "Tasche", func() -> void: ui.tasche(), "tasche"); ui._online(inhalt, br)
 func _reisen() -> void:
 	for a: Array in ZIELE:

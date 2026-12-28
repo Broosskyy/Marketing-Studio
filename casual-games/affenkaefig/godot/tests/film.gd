@@ -4,7 +4,7 @@ const BPM := 132.0; const FPS := 30.0
 # Name: Laenge in Schlaegen, Uhrzeit (0-330 Tag, 330-460 Abend, 460-540 Daemmerung, 540-700 Nacht, 710-790 Morgen), Vorlauf in Sekunden
 const SHOTS := {"stadt": [8, 752, 1.0], "see": [4, 60, 1.0], "gasse": [4, 40, 3.0], "affe": [8, 432, 1.5], "platz": [8, 500, 1.0], "buehne": [8, 600, 2.0], "menge": [4, 600, 2.0], "zirkus": [4, 600, 2.0], "jubel": [4, 590, 2.0],
 	"strasse": [4, 590, 1.6], "drift": [4, 425, 8.0], "kart": [4, 60, 9.0], "bike": [4, 455, 2.0], "jet": [4, 415, 1.5], "kampf": [6, 600, 0.2], "gold": [6, 560, 0.5], "strahl": [4, 480, 2.4], "koloss": [4, 380, 1.0], "royale": [4, 200, 2.0], "feuer": [4, 60, 2.0], "keller": [4, 60, 1.5],
-	"vulkan": [8, 465, 1.0], "magmor": [8, 395, 0.2], "mech": [8, 405, 1.0], "finale": [16, 600, 3.0], "monster": [4, 418, 0.6], "tanz": [4, 600, 1.0], "augen": [4, 600, 1.0]}
+	"vulkan": [8, 465, 1.0], "magmor": [8, 395, 0.2], "mech": [8, 405, 1.0], "finale": [16, 600, 3.0], "monster": [4, 418, 0.6], "tanz": [4, 600, 1.0], "augen": [4, 600, 1.0], "tor": [4, 600, 1.5], "hangar": [8, 600, 1.5], "theke": [4, 600, 1.5], "pult": [4, 600, 1.5]}
 var s: Node; var cam := Camera3D.new(); var kam: Callable; var je := Callable(); var t := -99.0; var N := 0; var i := -1; var hk := false; var aus := ""; var stich := 0; var name_ := ""; var P := Vector3.ZERO; var L := Vector3.ZERO; var weg := []; var g := {}; var nr := 0; var von := 0; var bis := 0; var voll := 1
 func _ready() -> void:
 	s = get_parent(); s.ui.visible = false; name_ = s.probe.shot; aus = s.probe.aus; stich = int(s.probe.get("stich", 0)); var d: Array = SHOTS[name_]; s.himmel.uhr = float(d[1]); s.himmel.letzte = -99.0; s.vulkan.naechste = 1e9; s.wetter.fest_ = true; seed(int(s.probe.get("saat", 7)))
@@ -100,6 +100,19 @@ func _monster() -> void:
 	weg = [Vector2(-300, -118), Vector2(-120, -150)]; var a := atan2(180, -32); var c_: Auto = s.neu("monster", -300, -118, a); s._einsteigen(c_); g.v = 19.0; g.s = 0.0; je = folge; g.ruck = 0.12
 	for j in 5: var p := auf_weg(24 + j * 7.0); s.neu(["kombi", "van", "sport", "kombi", "patrol"][j], p.x, p.y, a + PI / 2 + (j % 2) * 0.3)
 	var M := auf_weg(34); kam = func(_t: float, u: float) -> Array: var c: Auto = s.auto; return [ab(boden(M.x, M.y), a, Vector3(7.5 - u, 1.0 + u * 0.6, 6 + u * 9)), Vector3(c.x, c.gy + 1.8, c.z), 56]
+# --- Halle "Musik die mich antreibt"
+func _tor() -> void:
+	var T := Hallen.rahmen(10); var z: float = Hallen.L[10].tief; var o := T * Vector3(0, 0, z + 8); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
+	kam = func(_t: float, u: float) -> Array: return [T * (Vector3(-13, 2.2, z + 26).lerp(Vector3(-2, 2.6, z + 3), q(u))), T * (Vector3(0, 4.6, 0).lerp(Vector3(0, 4.2, -z), q(u))), 62]
+func _hangar() -> void:
+	var T := Hallen.rahmen(10); var z: float = Hallen.L[10].tief; var o := T * Vector3(0, 0, 4); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
+	kam = func(_t: float, u: float) -> Array: return [T * (Vector3(7, 3.4, z - 4).lerp(Vector3(-3, 4.4, -z + 17), q(u))), T * Vector3(0, 3.4, -z + 4), 66]
+func _theke() -> void:
+	var T := Hallen.rahmen(10); var o := T * Vector3(-20, 0, 2); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
+	kam = func(_t: float, u: float) -> Array: return [T * Vector3(-19 + u * 2, 2.6, 10), T * Vector3(-28, 2.4, -3), 60]
+func _pult() -> void:
+	var T := Hallen.rahmen(10); var z: float = Hallen.L[10].tief; var o := T * Vector3(0, 0, 0); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
+	kam = func(_t: float, u: float) -> Array: return [T * Vector3(-6.5 + u * 3, 3.6, -z + 16 - u * 2), T * Vector3(0, 4.6, -z + 5), 55]
 # --- Kampf
 func _kampf() -> void:
 	s.einsatz.starte("kaefig"); s.kaefig.stufe = 4; s.kaefig._paarung(); s.kaefig.t = 0.05; s.kaefig.K[0].kraft = 100.0; var folge_ := ["schlag", "schlag", "schlag", "tritt", "spezial"]; var j := [0, 0.0]

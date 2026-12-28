@@ -13,6 +13,7 @@ const ORTE := {
 	"taxi": {n = "Affentaxi", ort = Vector2(-2169, -984), text = "Drei Fahrgäste quer durch Mendig, je sanfter, desto mehr Trinkgeld", lohn = 80},
 	"ziel": {n = "Zielbahn", ort = Vector2(-342, -242), text = "60 Sekunden Klappscheiben am Rollfeld, Kopftreffer zählen doppelt", lohn = 120},
 	"vulkan": {n = "Der Berg erwacht", ort = Vector2(-478, -78), text = "Der Laacher See bricht aus und Magmor steigt aus dem Boden: 60 Meter Lava. Nimm den Mech", lohn = 500},
+	"set": {n = "DJ-Set Hangar 5", ort = Vector2(-76.1, -428.0), text = "Du stehst am Pult: Triff die Farben im Takt und halte die Tanzfläche voll", lohn = 180},
 	"fahrt": {n = "Drop-Fahrt", ort = Vector2(-1420, -655), text = "Bring den DJ vom Bahnhof zum Festival, bevor der Drop kommt", lohn = 120}}
 var s: Node; var an := ""; var phase := 0; var zeit := 0.0; var text := ""; var nahe := ""; var saeulen := {}; var P0 := Vector2.ZERO; var fort := 0.0; var welle := 0; var kreis := {c = Vector2.ZERO, r = 0.0, zr = 0.0}; var sturm: MeshInstance3D; var box: Node3D; var wagen: Auto; var uebrig := 0; var platz := 0; var stat := 0.0; var merk := {}
 func _init(spiel: Node) -> void:
@@ -42,6 +43,7 @@ func starte(id: String) -> void:
 		"taxi": s.dienst.taxi_los()
 		"ziel": s.dienst.ziel_los()
 		"kaefig": s.kaefig.los()
+		"set": s.pult.los()
 		"halle", "platz", "drift": s.rennen.los(id)
 		"einkauf":
 			s.bananen += 25; merk = s.laden.gekauft.duplicate(); zeit = 360; var q := Geo.near(-1180, -345, true); wagen = s.neu("van", Geo.P[q].x, Geo.P[q].y, Geo.dir_of(q)); s.ui.gross_text("EINKAUFSZETTEL", "Carla gibt dir 25 Bananen. Los, in die Läden!")
@@ -62,7 +64,7 @@ func ende(gut: bool, grund := "") -> void:
 	var id := an; an = ""; text = ""; s.kampf.raeume(); sturm.visible = false; s.alarm = 0; s._ruhe(); s.setz_ziel(null)
 	if box: box.queue_free(); box = null
 	if id in ["halle", "platz", "drift"]: s.rennen.ende()
-	s.dienst.ende(); s.welt.duell_ende(); s.vulkan.ende()
+	s.dienst.ende(); s.welt.duell_ende(); s.vulkan.ende(); s.pult.ende()
 	if id in ["royale", "online"]: merk.merge(s.kampf.hat); s.kampf.hat = merk
 	if gut: var l: int = ORTE[id].lohn if ORTE.has(id) else 250; s.bananen += l; s.gesamt += l; s.erfahrung(l); s.sichern(); s.ton.fx("super"); s.ui.gross_text("GESCHAFFT", "+%d Bananen" % l)
 	else: s.ton.fx("hurt"); s.ui.gross_text("VORBEI", grund if grund else "Nochmal an der Lichtsäule")
@@ -71,7 +73,7 @@ func tick(dt: float) -> void:
 	var P: Vector2 = s._p(); nahe = ""
 	for id: String in saeulen:
 		var d: float = P.distance_to(ORTE[id].ort); saeulen[id][0].visible = an == "" and d < 900
-		if an == "" and d < 40: saeulen[id][1].rotation.y = s.blick.x + PI
+		if an == "" and d < 40: saeulen[id][1].rotation.y = s.blick.x + PI; saeulen[id][1].visible = d > 9 # aus der Naehe steht der Name schon unten im Bild
 		if an == "" and d < 4.5 and not (s.auto and s.auto.v > 4) and s._p3().y < 3: nahe = id
 	if an == "": return
 	match an:
