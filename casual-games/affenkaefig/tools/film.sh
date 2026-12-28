@@ -11,4 +11,4 @@ for q in $L; do n=${q%:*}; v=0-99; [ "$q" = "$n" ] || v=${q#*:}; echo "$n $v"; d
 python3 tools/film_musik.py "$A" "$Z/$A.wav" || exit 1
 for i in 0 1 2; do python3 tools/film_schnitt.py "$A" "$Z/$A" "$Z/$A.wav" "$Z/$A.$i.mp4" teil=$i/3 & done; wait
 for i in 0 1 2; do echo "file '$Z/$A.$i.mp4'"; done > "$Z/$A.txt"
-ffmpeg -v error -y -f concat -safe 0 -i "$Z/$A.txt" -i "$Z/$A.wav" -c:v copy -c:a aac -b:a 256k -shortest -movflags +faststart "$Z/$A.mp4" && rm "$Z/$A".[012].mp4 "$Z/$A.txt" && ls -la "$Z/$A.mp4"
+ffmpeg -v error -y -f concat -safe 0 -i "$Z/$A.txt" -i "$Z/$A.wav" -c:v copy -af alimiter=limit=.86:level=0 -c:a aac -b:a 256k -shortest -movflags +faststart "$Z/$A.mp4" && rm "$Z/$A".[012].mp4 "$Z/$A.txt" && ls -la "$Z/$A.mp4"
