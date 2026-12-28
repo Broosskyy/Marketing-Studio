@@ -95,10 +95,12 @@ def covers():
     """Cover pictures 2D 1 to 6: one large picture of the game and two or three words, inside the middle square."""
     import covers as cv
     def card(path, colour, size=900): f = rays(tuple(int(v * .7) for v in colour), W / 2, 830, .2); put(f, game_art(path, size, colour), W / 2, 830); return f
+    def small_and_big(): f = rays((105, 56, 178), W / 2, 830, .2); put(f, game_art("art/wave01/player/player_mk4.webp", 860, (150, 80, 255)), 660, 760); put(f, game_art("art/wave01/player/player_mk1.webp", 330, (70, 160, 200)), 210, 960); return f
+    def blast(): f = cv.still("d_magma", .47); return vivid(cv2.resize(f[720:1787, 220:820], (W, H), interpolation=cv2.INTER_CUBIC))
     v = Versus(20, *FOES["frost"][:2])
     for n, f, one, two, fill in (
-            (1, card(skin("original"), (255, 150, 30)), L("DER", "THE"), "TRAILER", GOLD), (2, card(skin("original"), (150, 80, 255)), L("WERDE", "BECOME A"), L("RIESIG!", "GIANT!"), BLUE),
+            (1, card(skin("original"), (255, 150, 30)), L("DER", "THE"), "TRAILER", GOLD), (2, small_and_big(), L("WERDE", "BECOME A"), L("RIESIG!", "GIANT!"), BLUE),
             (3, v.draw(14, 40)[0], L("WER", "WHO"), L("GEWINNT?", "WINS?"), RED), (4, card(skin("shadow"), (230, 40, 70)), L("WELCHER MECH", "WHICH MECH"), L("BIST DU?", "ARE YOU?"), GOLD),
-            (5, vivid(cv.still("d_neon", 1.6)), L("NUR", "ONLY"), L("EXPLOSIONEN", "EXPLOSIONS"), GOLD), (6, card("art/wave01/bosses/boss_colossus.webp", (60, 130, 255)), "TOWER", "DEFENSE", BLUE)):
+            (5, blast(), L("NUR", "ONLY"), L("EXPLOSIONEN", "EXPLOSIONS"), GOLD), (6, card("art/wave01/bosses/boss_colossus.webp", (60, 130, 255)), "TOWER", "DEFENSE", BLUE)):
         yy = np.mgrid[0:H, 0:W][0].astype(np.float32); f = (f * (1 - .62 * np.clip((yy - 1040) / 380, 0, 1))[..., None]).astype(np.uint8)
         put(f, word(one, 130, WHITE, -4), W / 2, 1210); put(f, word(two, 190 if len(two) < 10 else 140, fill, -4), W / 2, 1375); cv.logo(f, 1590, .36); cv.save(f"2D_{n}", f)
