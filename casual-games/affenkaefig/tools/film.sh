@@ -2,8 +2,8 @@
 # Dreht, vertont und schneidet: tools/film.sh trailer|teaser. Schon gedrehte Einstellungen bleiben liegen.
 cd "$(dirname "$0")/.." || exit 1; G=${GODOT:-godot}; A=$1; Z=$PWD/dist-film; mkdir -p "$Z/$A"
 case "$A" in
-  trailer) GR=2240x1260; L="stadt see gasse affe platz buehne menge jubel strasse monster bike kart jet tanz royale feuer kampf gold strahl koloss keller vulkan magmor mech finale:0-12";;
-  teaser) GR=1260x2240; L="affe:1-5 vulkan:1-5 magmor:2-8 buehne:2-6 strasse:0-2 monster:2-4 kampf:3-6 gold:2-5 jet:1-3 koloss:1-3 mech:3-7 augen:0-4";;
+  trailer) GR=2240x1260; L="stadt see gasse affe platz buehne jubel tor hangar:3-7 strasse monster bike kart jet tanz royale feuer kampf gold strahl koloss keller vulkan magmor mech finale:0-12";;
+  teaser) GR=1260x2240; L="affe:1-5 vulkan:1-5 magmor:2-8 buehne:2-4 hangar:5-7 strasse:0-2 monster:2-4 kampf:3-6 gold:2-5 jet:1-3 koloss:1-3 mech:3-7 augen:0-4";;
   *) echo "trailer oder teaser?"; exit 1;;
 esac
 X=; [ -n "$DISPLAY" ] || X='xvfb-run -a -s "-screen 0 2300x2300x24"'

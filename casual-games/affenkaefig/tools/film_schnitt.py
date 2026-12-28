@@ -10,10 +10,10 @@ KLEIN = next(p for p in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
 GELB, ROT, WEISS = (255, 184, 10), (225, 38, 44), (246, 239, 228)
 # Bild, Laenge in Schlaegen, Beginn im Bildmaterial, Text (gross, klein)
 PLAN = {'trailer': [('stadt', 8, 0, ('MENDIG', 'nachgebaut aus echten Geodaten')), ('see', 4, 0, None), ('gasse', 4, 0, ('13.535 GEBÄUDE', '')), ('affe', 8, 0, ('DU BIST DER AFFE', '')), ('platz', 7, 0, ('11. + 12. JUNI 2027', 'Flugplatz Mendig')), ('', 1, 0, None),
-    ('buehne', 8, 0, ('AFFENKÄFIG', 'Festival')), ('menge', 4, 0, None), ('jubel', 4, 0, None), ('strasse', 4, 0, ('FAHREN', '')), ('monster', 4, 0, ('PLÄTTEN', '')), ('bike', 4, 0, None), ('kart', 4, 0, ('DRÄNGELN', '')),
+    ('buehne', 4, 0, ('AFFENKÄFIG', 'Festival')), ('jubel', 4, 0, None), ('tor', 4, 0, ('HANGAR 5', 'Musik die mich antreibt')), ('hangar', 4, 3, None), ('strasse', 4, 0, ('FAHREN', '')), ('monster', 4, 0, ('PLÄTTEN', '')), ('bike', 4, 0, None), ('kart', 4, 0, ('DRÄNGELN', '')),
     ('jet', 4, 0, ('FLIEGEN', '')), ('tanz', 4, 0, ('FEIERN', '')), ('royale', 4, 0, ('LANDEN', '')), ('feuer', 4, 0, None), ('kampf', 6, 0, ('KÄMPFEN', '')), ('gold', 6, 0, ('AUSRASTEN', '')), ('strahl', 4, 0, None), ('koloss', 4, 0, None), ('keller', 4, 0, None),
     ('vulkan', 8, 0, ('DANN ERWACHT', 'der Vulkan')), ('magmor', 8, 0, ('MAGMOR', '60 Meter Lava')), ('mech', 8, 0, None), ('finale', 12, 0, None), ('schluss', 12, 0, None)],
-  'teaser': [('affe', 4, 1, ('DU WOLLTEST', 'nur feiern')), ('vulkan', 4, 1, ('MENDIG', 'hat andere Pläne')), ('magmor', 5, 2, None), ('', 1, 0, None), ('buehne', 4, 2, None), ('strasse', 2, 0, None), ('monster', 2, 2, None), ('kampf', 3, 3, None), ('gold', 3, 2, None), ('jet', 2, 1, None), ('koloss', 2, 1, None), ('mech', 4, 3, None), ('augen', 4, 0, None), ('schluss', 8, 0, None)]}[art]
+  'teaser': [('affe', 4, 1, ('DU WOLLTEST', 'nur feiern')), ('vulkan', 4, 1, ('MENDIG', 'hat andere Pläne')), ('magmor', 5, 2, None), ('', 1, 0, None), ('buehne', 2, 2, None), ('hangar', 2, 5, None), ('strasse', 2, 0, None), ('monster', 2, 2, None), ('kampf', 3, 3, None), ('gold', 3, 2, None), ('jet', 2, 1, None), ('koloss', 2, 1, None), ('mech', 4, 3, None), ('augen', 4, 0, None), ('schluss', 8, 0, None)]}[art]
 HART = {'trailer': range(32, 104, 4), 'teaser': range(14, 40, 2)}[art]; letzt = None
 def breite(d, t, s, ab): return sum(d.textlength(c, font=s) + ab for c in t) - ab
 def zeile(d, t, y, s, farbe, ab=0, rand=0):

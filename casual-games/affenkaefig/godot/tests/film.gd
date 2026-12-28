@@ -105,7 +105,7 @@ func _tor() -> void:
 	var T := Hallen.rahmen(10); var z: float = Hallen.L[10].tief; var o := T * Vector3(0, 0, z + 8); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
 	kam = func(_t: float, u: float) -> Array: return [T * (Vector3(-13, 2.2, z + 26).lerp(Vector3(-2, 2.6, z + 3), q(u))), T * (Vector3(0, 4.6, 0).lerp(Vector3(0, 4.2, -z), q(u))), 62]
 func _hangar() -> void:
-	var T := Hallen.rahmen(10); var z: float = Hallen.L[10].tief; var o := T * Vector3(0, 0, 4); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
+	var T := Hallen.rahmen(10); var z: float = Hallen.L[10].tief; var o := T * Vector3(0, 0, 4); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1; g.b0 = 44.0
 	kam = func(_t: float, u: float) -> Array: return [T * (Vector3(7, 3.4, z - 4).lerp(Vector3(-3, 4.4, -z + 17), q(u))), T * Vector3(0, 3.4, -z + 4), 66]
 func _theke() -> void:
 	var T := Hallen.rahmen(10); var o := T * Vector3(-20, 0, 2); s.hin(o.x, o.z, 0); versteckt(); g.frei = 1
