@@ -9,7 +9,7 @@ EINMAL EINRICHTEN: DEIN PROFIL
 ==================================================
 
 PROFILBILD
-0_profilbild.png
+Profilbild_1080.png (aus tools/social, zusammen mit Logo, Banner und Highlight-Bildern)
 
 LINK (Profil bearbeiten > Links > Externen Link hinzufügen)
 https://broosskyy.github.io/Marketing-Studio/

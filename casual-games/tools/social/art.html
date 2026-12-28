@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Profile pictures, logos, banners and highlight covers of both games. render.js opens it with ?game=de|bc&view=…&raw=FOLDER.
+     FOLDER holds hero_fly.png, hero_close.png and city_wide.png from block-city/tools/brand/pictures.gd. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Lilita;src:url("../../destroy-everything/ui/fonts/LilitaOne-Regular.ttf")}
+@font-face{font-family:Nunito;src:url("../../destroy-everything/ui/fonts/Nunito.ttf");font-weight:200 1000}
+html,body{margin:0;background:transparent}#stage{position:relative;overflow:hidden}#stage>*{position:absolute}
+.rays{inset:0}.de{font:400 100px/.9 Lilita;text-align:center;transform:rotate(-4deg);white-space:nowrap}
+.de>div{display:grid;filter:drop-shadow(0 .06em 0 #140a04) drop-shadow(0 .1em .1em #0009)}.de span{grid-area:1/1}
+.de .l1{font-size:1em;letter-spacing:.024em}.de .l2{font-size:.667em;letter-spacing:.027em;margin-top:.012em}
+.de .out{color:#140a04;-webkit-text-stroke:.145em #140a04}.de .mid{color:#ffefc2;-webkit-text-stroke:.048em #7a2a0c}
+.de .fill{background:linear-gradient(180deg,#fff6c4 0%,#ffd34a 36%,#ff9a1f 68%,#e4491a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bc{font:400 100px/.88 Lilita;color:#fff;-webkit-text-stroke:.137em #0e1830;paint-order:stroke fill;filter:drop-shadow(0 .063em 0 #060b18);transform:rotate(-4deg);white-space:nowrap}
+.bc b{font-weight:400;color:#ffc93d}
+.say{font:900 40px/1.15 Nunito;color:#fff;text-shadow:0 3px 0 #0a0f1a,0 0 18px #000c;white-space:nowrap}
+</style></head><body><div id="stage"></div><script>
+const q=new URLSearchParams(location.search),g=q.get('game'),v=q.get('view'),raw='file://'+q.get('raw')+'/',st=document.getElementById('stage');
+const A='../../destroy-everything/art/',box=(w,h)=>{st.style.width=w+'px';st.style.height=h+'px';W=w;H=h},add=h=>st.insertAdjacentHTML('beforeend',h);let W,H;
+// Sunburst: light and dark wedges, darker towards the edge.
+function rays(cx,cy,light,dark,edge,n=16){let s='';const R=W+H;for(let i=0;i<n;i++){const a=(i-.25)/n*2*Math.PI+.12,b=(i+.25)/n*2*Math.PI+.12;s+=`<path d="M${cx} ${cy}L${cx+R*Math.cos(a)} ${cy+R*Math.sin(a)}L${cx+R*Math.cos(b)} ${cy+R*Math.sin(b)}z"/>`}
+ add(`<svg class="rays" width="${W}" height="${H}"><defs><radialGradient id="e" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${Math.max(W,H)*.72}"><stop offset=".25" stop-color="${edge}" stop-opacity="0"/><stop offset="1" stop-color="${edge}"/></radialGradient></defs><rect width="100%" height="100%" fill="${dark}"/><g fill="${light}">${s}</g><rect width="100%" height="100%" fill="url(#e)"/></svg>`)}
+const glow=c=>`drop-shadow(0 0 5px #0b0810) drop-shadow(0 0 26px ${c})`;
+const img=(src,x,y,w,c,more='')=>add(`<img src="${src}" style="left:${x}px;top:${y}px;width:${w}px;filter:${glow(c)};${more}">`);
+const mech=(x,y,w,c='#ffd27a',skin)=>img(skin?`${A}skins/${skin}/player_mk4.webp`:`${A}wave01/player/player_mk4.webp`,x,y,w,c);
+const boss=(n,x,y,w,c)=>img(`${A}wave01/bosses/boss_${n}.webp`,x,y,w,c);
+const three=t=>`<span class="out">${t}</span><span class="mid">${t}</span><span class="fill">${t}</span>`;
+const logo=(x,y,size,line)=>add(g==='de'?`<div class="de" style="left:${x}px;top:${y}px;font-size:${size}px">${line?`<div class="l1">${three('DESTROY EVERYTHING')}</div>`:`<div class="l1">${three('DESTROY')}</div><div class="l2">${three('EVERYTHING')}</div>`}</div>`
+ :`<div class="bc" style="left:${x}px;top:${y}px;font-size:${size}px">BLOCK${line?' ':'<br>'}<b>CITY</b></div>`);
+const say=(x,y,size,t,c='#fff')=>add(`<div class="say" style="left:${x}px;top:${y}px;font-size:${size}px;color:${c}">${t}</div>`);
+const L=(d,e)=>q.get('lang')==='en'?e:d;
+if(v==='profile'){box(1080,1080);
+ // Round crop: everything that matters lies inside the circle, face and weapon large.
+ if(g==='de'){rays(540,520,'#ff9a1f','#d9480f','#5a1408');mech(-130,110,1350,'#ffe9a8')}
+ else{rays(540,520,'#ffd24a','#ff9d2b','#c2410c');img(raw+'hero_close.png',-610,-420,2040,'#fff6')}}
+else if(v==='logo'){box(2000,1150);logo(g==='de'?170:330,g==='de'?210:150,g==='de'?400:440)}
+else if(v==='logo_line'){box(2600,520);logo(g==='de'?130:640,130,g==='de'?235:270,1)}
+else if(v==='banner'){box(2560,1440); // YouTube: everywhere visible are only the middle 1546 x 423, on televisions the whole picture.
+ if(g==='de'){rays(1280,720,'#e8590c','#a62c0a','#2a0a10',24);boss('magma_titan',1700,330,760,'#ff7a2f');boss('frost_warden',2080,470,560,'#8fd8ff');boss('colossus',40,330,720,'#ffb070');mech(560,505,430);logo(1010,552,150);say(1040,850,42,L('6 Welten. 6 Bosse. Werde riesig.','6 worlds. 6 bosses. Become a giant.'))}
+ else{add(`<img src="${raw}city_wide.png" style="left:-740px;top:-240px;width:3300px;filter:saturate(1.25) brightness(.8)">`);add('<div style="inset:0;background:radial-gradient(circle at 34% 50%,#ffae4a88,#0000 40%),linear-gradient(90deg,#0b1428cc,#0000 25%,#0000 75%,#0b1428cc)"></div>');img(raw+'hero_fly.png',470,390,660,'#fff8','transform:scaleX(-1)');logo(1150,560,150);say(1160,850,42,L('Eine Stadt aus Blöcken. Alles geht kaputt.','A city made of blocks. Everything breaks.'))}}
+else if(v==='header'){box(1500,500);
+ if(g==='de'){rays(750,250,'#e8590c','#a62c0a','#2a0a10',24);mech(120,60,430);boss('magma_titan',1120,70,380,'#ff7a2f');logo(560,120,130);say(590,370,34,L('6 Welten. 6 Bosse. Werde riesig.','6 worlds. 6 bosses. Become a giant.'))}
+ else{add(`<img src="${raw}city_wide.png" style="left:-480px;top:-330px;width:1980px;filter:saturate(1.25) brightness(.8)">`);img(raw+'hero_fly.png',60,-60,620,'#fff8','transform:scaleX(-1)');logo(700,110,135);say(710,385,34,L('Eine Stadt aus Blöcken. Alles geht kaputt.','A city made of blocks. Everything breaks.'))}}
+else{box(1080,1920);const y=560; // Highlight covers: story format, the round crop shows the middle.
+ const C={play:['#ff9a1f','#d9480f','#5a1408'],bosses:['#ff5a36','#a3180c','#3a0606'],skins:['#b45cff','#5b1fa6','#210a45'],tower:['#3d9bff','#1450a8','#071d45'],arena:['#38d6c8','#0f7d7d','#04302f']}[v];rays(540,960,...C);
+ if(v==='play')mech(190,y+40,700);if(v==='bosses')boss('magma_titan',180,y+30,720,'#ffb070');if(v==='skins')mech(190,y+40,700,'#e6c8ff','nova');
+ if(v==='tower')boss('colossus',180,y+30,720,'#bfe0ff');if(v==='arena')boss('frost_warden',180,y+30,720,'#d8fffb')}
+Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode())]).then(()=>document.body.dataset.ready=1);
+</script></body></html>
