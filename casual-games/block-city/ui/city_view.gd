@@ -288,7 +288,7 @@ func _show_page(next: Page) -> void:
 				say("Jump twice: fly. Hold the shield: block and charge energy.","Zweimal springen: fliegen. Schild halten: blocken und Energie aufladen."),
 				say("Fists: the third blow throws. From a jump: uppercut.","Fäuste: der dritte Schlag schleudert. Aus dem Sprung: Aufwärtshaken."),
 				say("Break blocks for material, then build walls and ramps.","Blöcke abbauen bringt Material für Wände und Rampen."),
-				say("Car button next to a car: get in. You can also stop cars that drive.","Auto-Knopf neben einem Auto: einsteigen. Auch fahrende Autos kannst du anhalten.")] if touch else
+				say("Car button near a car: get in. Moving cars work too.","Auto-Knopf neben einem Auto: einsteigen. Auch fahrende.")] if touch else
 				[say("WASD walk, Shift run, Space jump, twice: fly","WASD laufen, Umschalt rennen, Leertaste springen, zweimal: fliegen"),say("Mouse look, left button fire, right button aim","Maus umsehen, linke Taste feuern, rechte Taste zielen"),
 				say("Q block and charge, E beam, X power, R reload, F car","Q blocken und aufladen, E Strahl, X Kraft, R nachladen, F Auto"),say("1 to 6 weapons, B build, V view, P pause","1 bis 6 Waffen, B bauen, V Ansicht, P Pause")]):
 				_title(line,20,Color("#c4d2e6"))

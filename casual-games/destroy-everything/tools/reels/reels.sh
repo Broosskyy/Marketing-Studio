@@ -5,7 +5,7 @@
 #   reels.sh record [NAME...]            record all scenes of jobs.txt, or only the named ones
 #   reels.sh try key=value ...           play a scene without pictures and print how the boss fight goes
 #   reels.sh still EDIT 10,200 OUT.png   single pictures of an edit
-#   reels.sh render EDIT ...             finished reels in $REEL_WORK/out (grow boss trailer run skins bosses defense; wide = trailer in 1920x1080)
+#   reels.sh render EDIT ...             finished reels in $REEL_WORK/out (grow boss trailer run skins bosses defense arena; wide = trailer in 1920x1080)
 #   reels.sh covers                      cover pictures (the profile picture comes with setup)
 #   REEL_LANG=en reels.sh ...            the same in English (recordings NAME_en, reels and covers in $REEL_WORK/out/en)
 #   reels.sh check FILE...               format, loudness, black or frozen pictures, contact sheets

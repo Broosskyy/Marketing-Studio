@@ -1,6 +1,6 @@
 # Instagram-Reels aus echtem Gameplay
 
-Erzeugt die sieben Reels, die Titelbilder und das Profilbild. Alles entsteht aus dem Spiel selbst: Ein Bot spielt nach
+Erzeugt die acht Reels, den Trailer im Querformat (`render wide`), die Titelbilder und das Profilbild. Alles entsteht aus dem Spiel selbst: Ein Bot spielt nach
 den normalen Regeln, Godot zeichnet Bild für Bild auf (nie in Echtzeit, daher immer ruckelfrei), Musik und Geräusche
 kommen aus dem Spiel. Fertige Texte stehen in `docs/social/INSTAGRAM.md` (Deutsch) und `docs/social/INSTAGRAM_EN.md` (Englisch).
 
@@ -9,7 +9,7 @@ export GODOT=/pfad/zu/godot REEL_WORK=/tmp/destroy-reels
 tools/reels/reels.sh setup                      # Kopie des Projekts, Bildebenen, Profilbild
 tools/reels/reels.sh record                     # alle Szenen aus jobs.txt (etwa 15 Minuten auf 4 Kernen)
 tools/reels/reels.sh covers                     # Titelbilder
-tools/reels/reels.sh render grow boss trailer run skins bosses defense
+tools/reels/reels.sh render grow boss trailer run skins bosses defense arena wide
 tools/reels/reels.sh check /tmp/destroy-reels/out/*.mp4
 ```
 

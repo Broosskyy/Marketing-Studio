@@ -76,6 +76,17 @@ def wide_button(image, top, bottom):
     return (rows[0] + end) / 2 / h
 
 
+def lowest_tag(image):
+    """Height of the lowest yellow tag NEW at the right edge of the menu. Where the buttons lie depends on the shape of the screen."""
+    w, h = image.size; found = None; run = 0
+    for y in range(int(h * 0.4), int(h * 0.97)):
+        line = [image.getpixel((int(w * (0.858 + 0.012 * i)), y)) for i in range(7)]
+        if sum(1 for c in line if c[0] > 200 and 150 < c[1] < 225 and c[2] < 140) >= 4: run += 1
+        else: run = 0
+        if run * 100 > h * 0.5: found = y / h
+    return found
+
+
 def running(): return shell("pidof " + APP).strip()
 
 
@@ -393,8 +404,12 @@ refused = lambda: len(re.findall(r"exceed GL_MAX|_compile_specialization|SHADER 
 known_refusals = refused()
 start(); play = None; end = time.time() + 75
 while play is None and time.time() < end: time.sleep(3); play = green_button(picture(None))
-picture("13_menu"); card = None
-if play: tap(0.78, play[1] + 0.285, 3.0); image = picture("14_minigames"); card = wide_button(image, 0.80, 0.95)
+menu = picture("13_menu"); card = None; tag = lowest_tag(menu)   # the last button of the menu
+if play and tag: tap(0.70, tag + 0.012, 3.0); drag(0.5, 0.75, 0.5, 0.35, 500); time.sleep(1.5); image = picture("14_minigames")
+# The 3D arena is the last card: its button is the lowest blue one, wherever the page ends on this screen.
+if play and tag:
+    found = wide_button(image, 0.30, 0.96)
+    while found is not None: card = found; found = wide_button(image, card + 0.03, 0.96)
 check(card is not None, "3D: the minigames show the 3D arena")
 modern = os.environ.get("MODERN_GRAPHICS") == "true"
 if card: tap(0.5, card, 12.0 if modern else 8.0)

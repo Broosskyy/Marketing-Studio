@@ -113,6 +113,17 @@ def trailer():
     r.end(12)
     return r
 
+def arena():
+    """8: the 3D arena with all displays, from the city to the boss."""
+    r = Reel(L("8_gameplay_3d_arena", "8_gameplay_3d_arena"), "boss", ["build", "drop", "drop", "drop", "drop", "drop", "drop", "drop", "drop", "break"], .5)
+    r.frames("a2", .6, 150, gain=1.0); r.frames("a1", .3, 75, gain=1.0, flash=.5)
+    boss = r.n
+    r.frames("a3", 3.0, 268, gain=1.0, flash=.6)
+    r.textf(4, 72, L("GLEICHER MECH.", "SAME MECH."), y=690, size=130, fill=WHITE); r.textf(20, 72, L("JETZT IN 3D!", "NOW IN 3D!"), y=830, size=170)
+    r.textf(boss + 8, boss + 66, L("DER BOSS AUCH.", "SO IS THE BOSS."), y=690, size=130, fill=RED)
+    r.end(9)
+    return r
+
 def wide():
     """The trailer in 1920x1080: the same recordings, their middle in full size."""
     r = Reel(L("trailer_quer", "trailer_wide"), "battle", ["build", "build", "fill"] + ["drop"] * 8 + ["break", "fill"] + ["drop"] * 3 + ["break", "break"], .64)

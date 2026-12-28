@@ -72,9 +72,13 @@ def c7():
     put(f, word("TOWER", 250, GOLD, -4), 540, 560); put(f, word("DEFENSE", 210, GOLD, -4), 540, 760)
     put(f, word(L("STECKT AUCH DRIN", "IS IN HERE TOO"), 100, WHITE, -4), 540, 925)
     put(f, art("robot"), 540, 1230, .62); logo(f, 1510, .40); save(7, f)
+def c8():
+    f = dim(still("a3", 6.4), .85, 1.2)
+    put(f, word(L("JETZT IN", "NOW IN"), 150, WHITE, -4), 540, 500); put(f, word("3D", 330, GOLD, -4), 540, 730)
+    logo(f, 1440, .42); save(8, f)
 if __name__ == "__main__":
-    for c in ((c1, c2, c3, c4, c5, c6, c7) if len(sys.argv) < 2 else [globals()["c" + x] for x in sys.argv[1:]]): c()
-    o = Image.new("RGB", (7 * 282, 500))
-    for i in range(7):
+    for c in ((c1, c2, c3, c4, c5, c6, c7, c8) if len(sys.argv) < 2 else [globals()["c" + x] for x in sys.argv[1:]]): c()
+    o = Image.new("RGB", (8 * 282, 500))
+    for i in range(8):
         if (cover(i + 1)).exists(): o.paste(Image.open(cover(i + 1)).resize((280, 498), Image.LANCZOS), (i * 282, 0))
     o.save(R / "p.png")

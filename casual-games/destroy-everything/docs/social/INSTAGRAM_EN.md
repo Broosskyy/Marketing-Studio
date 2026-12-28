@@ -156,6 +156,37 @@ Tag 7:  5 Which skin? (auf Kommentare antworten)
 Tag 9:  4 One full run
 Tag 11: 6 Three bosses
 Tag 13: 7 Tower defense
+Tag 15: 8 3D-Arena (erst nach dem Update auf beta.5)
 
 MUSIK
 Musik und Geräusche stammen aus dem Spiel selbst, es ist kein fremdes Lied dabei.
+
+
+==================================================
+8 | GAMEPLAY: 3D ARENA
+==================================================
+Video: 8_gameplay_3d_arena.mp4
+Cover: 8_cover.png
+
+IMPORTANT: post only once version 1.0.0-beta.5 is on the website. The current one does not have the 3D arena yet.
+
+Same mech, same hunger. Now in 3D. 🤖
+
+Left thumb walks, right thumb turns the camera. And suddenly the Magma Titan is really standing in front of you. 🔥
+
+2D or 3D, which one do you like more? 👇
+🎮 Free in your browser, link in bio
+
+#destroyeverything #indiegame #mech #mobilegame #gamedev
+
+
+==================================================
+WIDE TRAILER (YouTube, later Google Play)
+==================================================
+Video: trailer_wide.mp4 (1920 x 1080)
+
+Title: Destroy Everything – Trailer
+
+Description:
+Start small, eat everything smaller than you and become a giant. 6 worlds, 6 bosses, tower defense, dungeons and skins to earn. No ads, no purchases.
+Free in your browser: https://broosskyy.github.io/Marketing-Studio/
