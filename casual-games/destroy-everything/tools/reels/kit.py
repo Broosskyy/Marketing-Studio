@@ -12,7 +12,10 @@ LANG = os.environ.get("REEL_LANG", "de")
 OUT = R / "out" if LANG == "de" else R / "out" / LANG
 def L(de, en): return de if LANG == "de" else en
 def raw(name, kind): return R / f"raw/{name if LANG == 'de' else name + '_' + LANG}.{kind}"  # recordings show words of the game
-W, H, FPS, SR = 1080, 1920, 30, 48000
+WIDE = os.environ.get("REEL_SHAPE", "tall") == "wide"  # 1920x1080 for YouTube and the store, from the same tall recordings
+W, H = (1920, 1080) if WIDE else (1080, 1920)
+PW, PH = 1080, 1920  # size of the recordings
+FPS, SR = 30, 48000
 sys.path.insert(0, str(SRC / "tools"))
 import music_gen as mg
 LILITA, NUNITO = str(SRC / "ui/fonts/LilitaOne-Regular.ttf"), str(SRC / "ui/fonts/Nunito.ttf")
@@ -127,18 +130,28 @@ class Plate:
             k = min(1, (n - self.a + 1) / 5, (self.b - n) / 4)
             put(frame, self.spr, self.x, self.y + 26 * (1 - k), 1, k)
 
+SIDE = (W - PW) // 2
+FADE = np.clip(np.minimum(np.arange(PW), np.arange(PW)[::-1]) / 70.0, 0, 1).astype(np.float32)[None, :, None] ** .8
+def widen(f, top=420):
+    """The middle of a tall picture, with its own blurred colours at both sides."""
+    small = cv2.GaussianBlur(cv2.resize(f[top:top + H], (96, 54), interpolation=cv2.INTER_AREA), (0, 0), 5)
+    out = (cv2.resize(small, (W, H), interpolation=cv2.INTER_LINEAR) * .62).astype(np.uint8)
+    zone = out[:, SIDE:SIDE + PW].astype(np.float32); part = f[top:top + H].astype(np.float32)
+    out[:, SIDE:SIDE + PW] = (zone + (part - zone) * FADE).astype(np.uint8)
+    return out
+
 class Clip:
     """Reads a recording picture by picture."""
-    def __init__(self, name, start, speed=1):
-        self.speed = speed; self.want = 0.0; self.read = 0
-        self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(raw(name, "mp4")), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
+    def __init__(self, name, start, speed=1, top=420):
+        self.top = top; self.speed = speed; self.want = 0.0; self.read = 0
+        self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(raw(name, "mp4")), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=PW * PH * 3)
         self.last = None
     def next(self):
         while self.read <= int(self.want):
-            data = self.p.stdout.read(W * H * 3); self.read += 1
-            if len(data) == W * H * 3: self.last = np.frombuffer(data, np.uint8).reshape(H, W, 3)
+            data = self.p.stdout.read(PW * PH * 3); self.read += 1
+            if len(data) == PW * PH * 3: self.last = np.frombuffer(data, np.uint8).reshape(PH, PW, 3)
         self.want += self.speed
-        return self.last.copy()
+        return widen(self.last, self.top) if WIDE else self.last.copy()
     def close(self):
         self.p.stdout.close(); self.p.kill(); self.p.wait()
 
@@ -154,7 +167,7 @@ class StillCard:
     def __init__(self, beat, picture): self.beat, self.im = beat, cv2.imread(str(picture)) if not isinstance(picture, np.ndarray) else picture
     def draw(self, n, total):
         z = 1.0 + .0006 * n + .02 * math.exp(-((n % self.beat) / self.beat) * 4) + .25 * max(0, 1 - n / 6) ** 2
-        m = np.float32([[z, 0, W / 2 * (1 - z)], [0, z, 960 * (1 - z)]])
+        m = np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]])
         return cv2.warpAffine(self.im, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), 0
 
 class EndCard:
@@ -162,6 +175,8 @@ class EndCard:
     def __init__(self, beat, cta=L("JETZT KOSTENLOS SPIELEN", "PLAY FREE NOW"), line=L("Im Browser. Ohne Installation.", "In your browser. No install."), line2="LINK IN BIO"):
         self.beat = beat
         self.bg = cv2.imread(str(R / "art/bg.png"))
+        if WIDE:
+            k = W / self.bg.shape[1]; big = cv2.resize(self.bg, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); self.bg = big[1050:1050 + H]
         self.cta = button(cta, size=66)
         self.l1 = word(line, 50, WHITE, 0, face=NUNITO, edge=6)
         self.l2 = word(line2, 92, GOLD, 0)
@@ -173,11 +188,18 @@ class EndCard:
     def draw(self, n, total):
         t = n / FPS; pulse = math.exp(-((n % self.beat) / self.beat) * 4)
         z = 1.06 + .012 * t + .012 * pulse
-        m = np.float32([[z, 0, W / 2 * (1 - z)], [0, z, 900 * (1 - z)]])
+        m = np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H * .47 * (1 - z)]])
         f = cv2.warpAffine(self.bg, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         for x, y, v, r, ph in self.sparks:
             sy = (y - v * t) % (H + 60) - 30; sx = x + 26 * math.sin(ph + t * 1.7)
             put(f, self.glow, sx, sy, r / 9, .75 + .25 * math.sin(ph + t * 9))
+        if WIDE:
+            up = (1 - min(1, n / 9)) ** 3; b = self.beat; left = total - n + 9
+            put(f, art("robot"), 1410, 585 + 600 * up, .98 + .018 * pulse)
+            s, a = slam(n - round(b), left, 7); put(f, art("logo"), 560, 330, s * .92, a)
+            s, a = slam(n - round(2 * b), left); put(f, self.cta, 560, 700, s * (1 + .035 * pulse), a)
+            s, a = slam(n - round(3 * b), left); put(f, self.l1, 560, 830, s, a)
+            return f, round(b)
         rob = art("robot")
         k = min(1, n / 9); up = (1 - k) ** 3
         put(f, rob, W / 2, 858 + 760 * up, .97 + .018 * pulse, 1)
@@ -217,10 +239,10 @@ class Reel:
         self.cuts, self.texts, self.sounds, self.dips = [], [], [], []
         self.n = 0
     def at(self, beats): return round(beats * self.beat)
-    def shot(self, clip, start, until, punch=.10, flash=.55, gain=1.0, shake=0.0, grade=True, speed=1):
+    def shot(self, clip, start, until, punch=.10, flash=.55, gain=1.0, shake=0.0, grade=True, speed=1, top=420):
         """Until: beat at which this shot ends."""
         end = self.at(until) if until < 500 else until - 1000
-        self.cuts.append(dict(clip=clip, start=start, a=self.n, b=end, punch=punch, flash=flash, gain=gain, shake=shake, grade=grade, speed=speed)); self.n = end
+        self.cuts.append(dict(clip=clip, start=start, a=self.n, b=end, punch=punch, flash=flash, gain=gain, shake=shake, grade=grade, speed=speed, top=top)); self.n = end
     def frames(self, clip, start, count, **kw):
         self.cuts.append(dict(clip=clip, start=start, a=self.n, b=self.n + count, punch=kw.get("punch", .0), flash=kw.get("flash", .0), gain=kw.get("gain", 1.0), shake=0.0, grade=kw.get("grade", False), speed=kw.get("speed", 1))); self.n += count
     def end(self, beats, **kw):
@@ -239,12 +261,12 @@ class Reel:
             "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "medium", "-threads", "2", "-crf", "18", "-maxrate", "16M", "-bufsize", "24M", "-profile:v", "high", "-pix_fmt", "yuv420p", "-g", "60",
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", str(out)], stdin=subprocess.PIPE)
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-        top = np.clip(1 - np.abs(yy - 330) / 430, 0, 1) ** 1.3
+        top = np.clip(1 - np.abs(yy - (200 if WIDE else 330)) / 430, 0, 1) ** 1.3
         stills = {}
         for c in self.cuts:
             want = [n for n in (only or []) if c["a"] <= n < c["b"]]
             if only is not None and not want: continue
-            clip = Clip(c["clip"], c["start"], c["speed"]) if c["clip"] else None
+            clip = Clip(c["clip"], c["start"], c["speed"], c.get("top", 420)) if c["clip"] else None
             for n in range(c["a"], c["b"]):
                 age = n - c["a"]
                 if clip:
@@ -263,7 +285,7 @@ class Reel:
                     if only is not None and n not in want: continue
                     f, _ = c["card"].draw(age, c["b"] - c["a"])
                 live = [t for t in self.texts if t.a <= n < t.b]
-                if live and clip and any(t.y < 760 and t.hit for t in live):
+                if live and clip and any(t.y < H * .4 and t.hit for t in live):
                     k = min(1, min(min(n - t.a + 1, t.b - n) for t in live if t.hit) / 5) * .5
                     f = (f * (1 - k * top[..., None])).astype(np.uint8)
                 for t in live: t.draw(f, n)
@@ -301,6 +323,7 @@ class Reel:
         for v in env: hold = max(v, hold * .86); duck.append(1 - .32 * min(1, hold))
         m *= np.interp(np.arange(len(m)), np.arange(len(duck)) * win, duck)[:, None]
         mix[:len(m)] += m; mix = mix[:total]
+        g = int(.06 * SR); mix[:g] *= np.linspace(0, 1, g)[:, None] ** 2      # a hit in the very first picture would click
         f = min(total, int(.35 * SR)); mix[-f:] *= np.linspace(1, 0, f)[:, None]
         sound = OUT / f"{self.name}.f32"; (np.tanh(mix * .8)).astype(np.float32).tofile(sound)
         probe = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(sound), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], stderr=subprocess.PIPE, text=True).stderr

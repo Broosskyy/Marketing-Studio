@@ -386,14 +386,15 @@ def green_button(image):
 
 if in_front(): shell("input keyevent 3"); time.sleep(3)
 shell("am force-stop " + APP); time.sleep(1)
-# Two wins open the minigames; with a finished run the game starts in its menu.
-shell("run-as %s sed -i -E 's/\"eater_wins\": *[0-9.]+/\"eater_wins\":2/; s/\"runs\": *[0-9.]+/\"runs\":3/' files/progress.json" % APP)
+# Two wins and a finished run open the minigames; the game then starts in its menu. The save is one line and every
+# region counts its own runs, so all of them are replaced (g).
+shell("run-as %s sed -i -E 's/\"eater_wins\": *[0-9.]+/\"eater_wins\":2/; s/\"runs\": *[0-9.]+/\"runs\":3/g' files/progress.json" % APP)
 refused = lambda: len(re.findall(r"exceed GL_MAX|_compile_specialization|SHADER ERROR", adb("logcat", "-d", limit=60)))
 known_refusals = refused()
 start(); play = None; end = time.time() + 75
 while play is None and time.time() < end: time.sleep(3); play = green_button(picture(None))
 picture("13_menu"); card = None
-if play: tap(0.78, play[1] + 0.31, 3.0); image = picture("14_minigames"); card = wide_button(image, 0.80, 0.95)
+if play: tap(0.78, play[1] + 0.285, 3.0); image = picture("14_minigames"); card = wide_button(image, 0.80, 0.95)
 check(card is not None, "3D: the minigames show the 3D arena")
 modern = os.environ.get("MODERN_GRAPHICS") == "true"
 if card: tap(0.5, card, 12.0 if modern else 8.0)
@@ -401,16 +402,17 @@ if card: tap(0.5, card, 12.0 if modern else 8.0)
 crop = lambda image: len(image.crop((0, int(height * 0.45), width, int(height * 0.8))).resize((60, 60)).getcolors(3600))
 colors = crop(picture("15_arena_3d"))
 if modern:
-    check(colors > 400, "3D: the arena is drawn (%d colours)" % colors)
+    # The menu is colourful as well: only what follows the tap on the card counts.
+    check(card is not None and colors > 400, "3D: the arena is drawn (%d colours)" % colors)
     tap(0.5, 0.958, 3.0); drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); later = crop(picture("16_arena_3d_run"))
-    check(bool(running()) and in_front() and later > 400, "3D: a run is played in the arena (%d colours)" % later)
+    check(bool(running()) and in_front() and card is not None and later > 400, "3D: a run is played in the arena (%d colours)" % later)
     new_refusals = refused() - known_refusals
     check(new_refusals == 0, "3D: every shader is accepted by the graphics driver (%d refused)" % new_refusals)
 else:
     # The old graphics software of the emulator cannot draw any 3D of the engine, not even a plain cube.
     # The game has to notice it, say so and be back in its menu. The back key closes the message.
     shell("input keyevent 4"); time.sleep(3); again = green_button(picture("16_menu_again"))
-    back = play is not None and again is not None and abs(again[0] - play[0]) < 0.011 and abs(again[1] - play[1]) < 0.06
+    back = card is not None and play is not None and again is not None and abs(again[0] - play[0]) < 0.011 and abs(again[1] - play[1]) < 0.06
     check(bool(running()) and in_front() and back, "without 3D graphics the game is back in its menu (PLAY before %s, now %s)" % (play, again))
 shell("input keyevent 3"); time.sleep(3)
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))

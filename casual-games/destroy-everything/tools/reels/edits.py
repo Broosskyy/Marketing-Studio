@@ -113,5 +113,27 @@ def trailer():
     r.end(12)
     return r
 
+def wide():
+    """The trailer in 1920x1080: the same recordings, their middle in full size."""
+    r = Reel(L("trailer_quer", "trailer_wide"), "battle", ["build", "build", "fill"] + ["drop"] * 8 + ["break", "fill"] + ["drop"] * 3 + ["break", "break"], .64)
+    b = r.beat / FPS; y = 900
+    r.shot("grow", 0.0, 6, punch=0, flash=0); r.text(.3, 5.9, L("DU FÄNGST KLEIN AN.", "YOU START SMALL."), y=y, size=112, fill=WHITE)
+    r.shot("grow", 6.0, 12, punch=.05, flash=.3); r.text(6, 11.9, L("WERDE RIESIG.", "GO GIANT."), y=y, size=150)
+    r.shot("chain", CHAIN, 20, punch=.18, flash=.9, shake=18); r.text(12, 19.8, L("ZERSTÖRE ALLES!", "DESTROY EVERYTHING!"), y=y, size=130)
+    r.text(20, 31.8, L("6 WELTEN", "6 WORLDS"), y=540, x=212, size=150, max_width=370)
+    for k, (clip, start, name) in enumerate((("w_reactor", .9, L("REAKTOR", "REACTOR")), ("w_harbor", 1.0, L("HAFEN", "HARBOR")), ("w_frost", 4.3, L("FROSTWERK", "FROST FOUNDRY")), ("w_magma", .0, L("MAGMASCHMIEDE", "MAGMA FORGE")), ("w_neon", 1.8, L("NEON-STADT", "NEON CITY")), ("grow", 4.2, L("SCHROTTPLATZ", "SCRAPYARD")))):
+        r.shot(clip, start, 22 + 2 * k, punch=.14, flash=.6, shake=8, top=300); r.plate(20 + 2 * k, 22 + 2 * k, name, 960, size=76)
+    r.text(32, 43.8, L("6 BOSSE", "6 BOSSES"), y=540, x=212, size=150, max_width=370, fill=RED)
+    for k, (clip, start, name) in enumerate((("b_scrap", 2.2, L("EISENKOLOSS", "IRON COLOSSUS")), ("b_frost", 1.9, L("FROSTWÄCHTER", "FROST WARDEN")), ("b_harbor", 2.0, L("HAFENLEVIATHAN", "HARBOR LEVIATHAN")), ("b_reactor", 3.6, L("REAKTORWÄCHTER", "REACTOR SENTINEL")), ("b_neon", 1.7, L("GLITCH-TYRANN", "GLITCH TYRANT")), ("b_magma", 6.0, L("MAGMATITAN", "MAGMA TITAN")))):
+        r.shot(clip, start, 34 + 2 * k, punch=.16, flash=.6, shake=12, top=(380, 360, 210, 330, 90, 400)[k]); r.plate(32 + 2 * k, 34 + 2 * k, name, 960, size=76)
+    r.shot("td2", 1.0, 48, punch=.08, flash=.6); r.text(44, 47.8, "TOWER DEFENSE", y=y, size=142, fill=WHITE)
+    r.shot("dungeon", 1.2, 51, punch=.12, flash=.6, top=300); r.text(48, 50.8, "DUNGEONS", y=y, size=170, fill=PURPLE)
+    r.shot("weekly", WEEKLY, 54, punch=.12, flash=.6, top=260); r.text(51, 53.8, L("WOCHENBOSS", "WEEKLY BOSS"), y=y, size=160, fill=RED)
+    for k, clip in enumerate(("s_frost", "s_shadow", "s_gold", "s_emerald")): r.shot(clip, 1.9 + k * b, 55 + k, punch=.12, flash=.6, top=210)
+    r.text(54, 57.8, L("VIELE SKINS", "LOTS OF SKINS"), y=y, size=160, fill=BLUE)
+    r.shot("b_magma", KILL["b_magma"] - 3 * b, 62, punch=.14, flash=.6, shake=16, top=150); r.text(58, 61.9, L("WIE GROSS WIRST DU?", "HOW BIG WILL YOU GET?"), y=y, size=112, fill=WHITE)
+    r.end(11, cta=L("GRATIS. OHNE WERBUNG.", "FREE. NO ADS."), line=L("Keine Käufe. Ohne Konto spielbar.", "No purchases. No account needed."))
+    return r
+
 KILL = {"b_scrap": 15.03, "b_reactor": 18.57, "b_frost": 11.73, "b_magma": 23.6}
 CHAIN, WEEKLY = 0.0, 1.6

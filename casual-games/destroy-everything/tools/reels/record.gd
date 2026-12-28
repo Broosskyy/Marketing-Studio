@@ -3,12 +3,13 @@
 #     --fixed-fps 30 --write-movie out.avi --script res://tools/reels/record.gd -- region=0 seed=7 from=20 secs=8 clean=1
 # "clean" shows the arena alone over the whole picture, otherwise the game looks as on a phone.
 # The run follows the normal rules: a bot steers, picks upgrades and uses the three abilities.
+# three=1 plays in the 3D arena.
 # scout=1 plays without pictures (with --headless) and prints when what happens, to find good moments.
 extends SceneTree
 const Bot = preload("res://tools/balance_bot.gd")
 var opt := {"scene":"run","region":"0","stage":"0","seed":"1","from":"0","secs":"6","clean":"0","zoom":"1.0","zoom2":"","level":"1",
 	"kit":"0","mech":"mech_original","aura":"aura_original","blast":"blast_original","beam":"beam_original","lang":"de","scout":"0",
-	"gear":"-1","pick":"0.8","after":"0","words":"0","speed":"2","reach":"0.14","middle":"0.52","pull":"0.9","gap":"110","dark":"0.17","wide":"2600","side":"0.2"}
+	"gear":"-1","pick":"0.8","after":"0","words":"0","speed":"2","reach":"0.14","middle":"0.52","pull":"0.9","gap":"110","dark":"0.17","wide":"2600","side":"0.2","three":"0"}
 var game
 var view
 var bot
@@ -22,6 +23,7 @@ var began := false
 var place := Vector2.ZERO
 var boss_share := 0.0
 var td_wait := 1.0
+var turning := 0.0
 var td_plan := []
 
 # scout=2 with --headless plays exactly what would be recorded and rates it: how long the boss fight
@@ -166,7 +168,8 @@ func _dress() -> void:
 	data.eater_best = maxi(60000,int(data.get("eater_best",0)))
 
 func _begin_run() -> void:
-	game._open_eater()
+	if num("three")>0: game._open_arena_3d()
+	else: game._open_eater()
 	view = game.eater_view
 	for i in range(view.region_picker.item_count):
 		view.region_picker.set_item_disabled(i,false)
@@ -354,6 +357,15 @@ func _process(delta: float) -> bool:
 		view.pointer = 0
 		view.touch_origin = Vector2(-900,-900) if num("clean")>0 else Vector2(view.field.size.x*0.24,view.field.size.y-110.0)
 		view.stick = heading
+		if num("three")>0:
+			# In 3D the right thumb turns the view slowly towards the way, or towards a boss.
+			var toward := heading
+			for a in run.actors:
+				if int(a.kind)==2 and float(a.hp)>0.0: toward = Vector2(a.p)-run.pos
+			var off := wrapf(toward.angle()+PI*0.5-view.look_angle,-PI,PI) if toward.length()>0.3 else 0.0
+			turning = lerpf(turning,clampf(off*1.6,-1.7,1.7) if absf(off)>0.25 else 0.0,0.12)
+			view.look_angle = wrapf(view.look_angle+turning*delta,-PI,PI)
+			view.stick = heading.rotated(-view.look_angle)
 	elif num("after")>0.0:
 		# The run is over: the outro and the result card belong to it.
 		pick_wait += delta

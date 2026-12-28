@@ -297,6 +297,7 @@ class Reel:
         for v in env: hold = max(v, hold * .86); duck.append(1 - .32 * min(1, hold))
         m *= np.interp(np.arange(len(m)), np.arange(len(duck)) * win, duck)[:, None]
         mix[:len(m)] += m; mix = mix[:total]
+        g = int(.06 * SR); mix[:g] *= np.linspace(0, 1, g)[:, None] ** 2      # a hit in the very first picture would click
         f = min(total, int(.35 * SR)); mix[-f:] *= np.linspace(1, 0, f)[:, None]
         sound = OUT / f"{self.name}.f32"; (np.tanh(mix * .8)).astype(np.float32).tofile(sound)
         probe = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(sound), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], stderr=subprocess.PIPE, text=True).stderr

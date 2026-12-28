@@ -22,3 +22,6 @@ b_neon region=16 stage=6 level=24 seed=6 gear=2 from=57 secs=6 clean=1 zoom=0.95
 b_magma region=5 stage=9 level=24 gear=2 seed=16 from=54 secs=40 after=1.2 clean=1 zoom=0.95 pick=0 mech=mech_gold blast=blast_plasma beam=beam_gold wide=3300 side=0.22
 weekly region=12 seed=2951 level=20 gear=2 from=6.2 secs=6 clean=1 zoom=0.95 pick=0 mech=mech_gold beam=beam_gold blast=blast_plasma
 dungeon region=11 seed=5 level=20 gear=2 from=8 secs=5 clean=1 zoom=1.15 pick=0 mech=mech_shadow beam=beam_pink aura=aura_storm
+a1 three=1 region=0 seed=7 level=14 gear=2 from=12 secs=8 pick=0
+a2 three=1 region=16 seed=7 level=18 gear=2 from=14 secs=8 pick=0
+a3 three=1 region=5 stage=14 seed=5 level=22 gear=2 from=52 secs=12 pick=0
