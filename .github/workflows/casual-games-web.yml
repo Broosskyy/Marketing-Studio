@@ -83,6 +83,23 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log /tmp/smoke.log /tmp/export.log; then exit 1; fi
           python3 "$project/tools/finish_web_export.py" "$out" "$GITHUB_SHA" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/block-city/"
           python3 "$project/tools/privacy_page.py" "$out"
+      # The website of both games lies at /start/. Without name, address and e-mail (repository variables) it is
+      # only checked with sample details in a folder of its own and never becomes part of the published files.
+      - name: Website of both games
+        shell: bash
+        env:
+          EDITION: ${{ inputs.edition }}
+          DE_CONTROLLER: ${{ vars.DE_CONTROLLER }}
+          DE_CONTACT: ${{ vars.DE_CONTACT }}
+          DE_PHONE: ${{ vars.DE_PHONE }}
+          DE_VAT: ${{ vars.DE_VAT }}
+        run: |
+          set -euo pipefail
+          tool="$GITHUB_WORKSPACE/casual-games/tools/site/build.py"
+          python3 "$tool" --preview "$RUNNER_TEMP/site-check"
+          if [ "${EDITION:-offline}" != online ]; then
+            python3 "$tool" "$RUNNER_TEMP/casual-site/start" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/start/"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: destroy-everything-web

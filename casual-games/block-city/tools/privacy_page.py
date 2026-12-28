@@ -34,7 +34,7 @@ def markup(text):
 def page(source,controller,contact):
     german,english=(markup(fill(part,controller,contact)) for part in sections(source))
     return ('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Datenschutz – Block City</title><style>%s</style>'
-        '<main><p><a href="#english">English version below</a></p><h1>Datenschutzerklärung – Block City</h1>\n%s\n<section lang="en"><h2 id="english">Privacy policy – Block City</h2>\n%s\n</section></main></html>\n') % (STYLE,german,english)
+        '<main><p><a href="#english">English version below</a> · <a href="../start/impressum.html">Impressum</a></p><h1>Datenschutzerklärung – Block City</h1>\n%s\n<section lang="en"><h2 id="english">Privacy policy – Block City</h2>\n%s\n</section></main></html>\n') % (STYLE,german,english)
 
 def main():
     if len(sys.argv)!=2 or not os.path.isdir(sys.argv[1]): sys.exit(__doc__)
