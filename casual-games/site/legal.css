@@ -1,0 +1,11 @@
+/* Impressum and privacy page of both websites. */
+*{box-sizing:border-box}
+body{margin:0;padding:28px max(20px,5vw) 40px;background:#fff;color:#1b1d1f;font:17px/1.6 system-ui,sans-serif}
+main,footer{max-width:42em}
+h1{font-size:34px;line-height:1.2;margin:24px 0}
+h2{font-size:21px;line-height:1.3;margin:30px 0 6px}
+p{margin:0 0 12px;overflow-wrap:break-word}
+a{color:#0b4ea2}
+.sample{padding:12px 16px;background:#ffd21f}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid #bbb;font-size:15px}
+footer a{display:inline-block;padding:8px 18px 8px 0}

@@ -1,0 +1,61 @@
+/* The page is a level seen from above. The floors are the floors of the game, the writing is paint on the floor. */
+@font-face{font-family:Stencil;src:url(fonts/stencil.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark;background:#1a1530;-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:clip;color:#fff;font:500 18px/1.5 Saira,sans-serif}
+img,video{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid #ffd21f;outline-offset:3px}
+h2{margin:0 0 10px;color:#ffd21f;font:400 clamp(38px,5.4vw,76px)/.98 Stencil,Saira,sans-serif}
+p{margin:0 0 16px}
+
+.bar{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;padding:14px max(18px,3.4vw);pointer-events:none}
+.bar p{margin:0;padding:9px 0;font-weight:700;text-shadow:0 2px 3px #000a}
+.go{pointer-events:auto;display:inline-block;padding:11px 22px 10px;border:3px solid #0d2413;border-bottom-width:7px;background:#4cd471;color:#0d2413;font-weight:800;font-size:19px;line-height:1.2;text-decoration:none}
+.go:active{border-bottom-width:3px;margin-top:4px}
+
+.zone{position:relative;padding:14vh max(18px,3.4vw) 26vh;background:#34413f url(img/floor_scrapyard.svg) 0 0/320px}
+.zone+.zone{border-top:22px solid;border-image:repeating-linear-gradient(-45deg,#ffd21f 0 20px,#16181a 20px 40px) 22}
+.zone:first-child{min-height:112vh}
+.reactor{background-color:#25354c;background-image:url(img/floor_reactor.svg)}
+.harbor{background-color:#46565a;background-image:url(img/floor_harbor.svg)}
+.frost{background-color:#38536b;background-image:url(img/floor_frost.svg)}
+.magma{background-color:#43352f;background-image:url(img/floor_magma.svg)}
+.neon{background-color:#1a1530;background-image:url(img/floor_neon.svg);padding-bottom:0}
+.end{position:relative;z-index:2;margin:16vh calc(-1*max(18px,3.4vw)) 0;padding:44px max(18px,3.4vw) 30px;background:#100c20;border-top:6px solid #5ce1ff}
+.text{position:relative;z-index:2;width:min(54%,680px)}
+.zone:nth-child(even) .text{margin-left:auto}
+.text p{max-width:34em;text-wrap:pretty}
+.logo{width:min(100%,540px);height:auto;margin:0 0 18px -6px}
+h1{margin:0}
+.lead{font-size:clamp(20px,1.9vw,26px);line-height:1.4}
+/* The scenes are screens let into the floor. */
+video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b0d0f;border:7px solid #16181a;outline:2px solid #ffffff3d;outline-offset:-9px}
+
+.thing,.robot,.chip{position:absolute;pointer-events:none;will-change:transform}
+.thing{z-index:1;filter:drop-shadow(0 5px 2px #0007)}
+.thing img{width:100%;height:100%;object-fit:contain}
+.thing.gone{visibility:hidden}
+.robot{position:fixed;z-index:1;left:0;top:0;width:100px;height:100px;background:url(img/run.webp) 0 0/800% 100%}
+.chip{z-index:4;width:9px;height:9px}
+
+.last{position:relative;z-index:2;display:grid;justify-items:center;margin:26vh auto 0;text-align:center}
+.last img{width:min(84vw,560px);height:auto;filter:drop-shadow(0 14px 4px #0009)}
+.last p{max-width:25em;margin:14px 0 18px;padding:8px 16px;background:#1a1530;font-size:22px;line-height:1.35}
+.last .go{font-size:26px;padding:15px 38px 13px}
+.facts{position:relative;z-index:4;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:26px 40px;margin:0 0 44px}
+.facts h3{margin:0 0 4px;color:#ffd21f;font-size:20px;line-height:1.25}
+.facts p{margin:0;font-size:17px}
+footer{position:relative;z-index:4;display:flex;flex-wrap:wrap;gap:6px 26px;font-size:16px}
+footer a{padding:10px 0}
+footer p{flex-basis:100%;margin:6px 0 0;opacity:.75;font-size:15px}
+
+@media(max-width:760px){
+	.zone{padding-bottom:78vh;background-size:240px}
+	.zone:first-child{min-height:150vh;padding-top:96px}
+	.neon{padding-bottom:0}
+	.text{width:auto}
+	h2{font-size:clamp(38px,12vw,54px)}
+	.last{margin-top:60vh}
+}
