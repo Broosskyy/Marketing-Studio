@@ -89,7 +89,7 @@ def covers():
     import covers as cv
     for n, clip, at, one, two, fill in (
             (1, "f_hero", 2.0, L("DER", "THE"), "TRAILER", GOLD), (2, "f_arrive", 4.6, L("HÖRST DU", "HEAR"), L("DAS?", "THAT?"), RED),
-            (3, "f_grow", 12.0, L("SO GROSS", "THIS BIG"), L("IN 10 SEKUNDEN", "IN 10 SECONDS"), GOLD), (4, "f_frost", 1.5, L("WELCHER", "WHICH"), "BOSS?", RED),
+            (3, "f_grow", 12.0, L("SO GROSS", "THIS BIG"), L("IN 12 SEKUNDEN", "IN 12 SECONDS"), GOLD), (4, "f_frost", 1.5, L("WELCHER", "WHICH"), "BOSS?", RED),
             (5, "f_gold", 2.6, L("WELCHER", "WHICH"), "SKIN?", BLUE), (6, "f_frost_end", 3.6, L("LETZTER", "LAST"), L("TREFFER", "HIT"), GOLD)):
         f = cv2.LUT(cv.still(clip, at), GRADE)
         yy = np.mgrid[0:H, 0:W][0].astype(np.float32); f = (f * (1 - .62 * np.clip((yy - 1000) / 420, 0, 1))[..., None]).astype(np.uint8)
