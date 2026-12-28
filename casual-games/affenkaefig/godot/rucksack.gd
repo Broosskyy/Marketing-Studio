@@ -32,4 +32,4 @@ func tick(dt: float) -> void:
 	if an and randf() < dt * 20: s.splitter.los(s._p3_abs() + Vector3(0, 0.4, 0), 1, 2, [Color("#ff8a20"), Bau.GELB])
 func nimm() -> void:
 	da = true; for g in liegt: g.queue_free()
-	liegt.clear(); s.ton.fx("fund"); s.ui.fund("Jetpack", "Springen, dann in der Luft " + ("die Taste halten" if s.ui.touch else "Leertaste halten"), Color("#40c8ff")); s.stand.set_value("s", "rucksack", true); s.sichern()
+	liegt.clear(); s.ton.fx("fund"); s.ui.fund("Jetpack", "Springen, dann in der Luft " + ("die Taste halten" if s.ui.touch else s.ui.E.name_("sprung") + "-Taste halten"), Color("#40c8ff")); s.stand.set_value("s", "rucksack", true); s.sichern()

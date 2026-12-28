@@ -10,7 +10,7 @@ func _init(spiel: Node) -> void:
 	licht.light_color = Color(1, 0.72, 0.2); licht.omni_range = 11; licht.light_energy = 0; add_child(licht)
 func lade(n: float) -> void:
 	if an or s.einsatz.an in ["online", "kaefig"]: return
-	var v := kraft; kraft = minf(100, kraft + n); if v < 100 and kraft >= 100: s.ui.toast("Kraft voll: %s für den Goldmodus" % ("Gold" if s.ui.touch else "Taste G")); s.ton.fx("beat")
+	var v := kraft; kraft = minf(100, kraft + n); if v < 100 and kraft >= 100: s.ui.toast("Kraft voll: %s für den Goldmodus" % ("Gold" if s.ui.touch else "Taste " + s.ui.E.name_("gold"))); s.ton.fx("beat")
 func geht() -> bool: return kraft >= 100 and not an and laedt <= 0 and not s.auto and not s.mit and not s.kaefig.an and s.einsatz.an != "online" and s.kampf.tot <= 0
 func taste() -> void:
 	if geht(): laedt = 1.15; s.ton.fx("laden"); s.me.emote = -1

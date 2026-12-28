@@ -29,7 +29,11 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Museumslay, Brunnen, Statuen, Spielplätze am echten Ort | `wahrzeichen.gd` |
 | Online: gemeinsam durch Mendig, Rufe, Duell, Royale | `netz.gd`, `runde.gd`, `../server/` |
 
-**Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, G Goldmodus, V Scan und Hack, I Tasche, B Sprungpilz, M Karte.
+**Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, G Goldmodus, V Scan und Hack, I Tasche, B Sprungpilz, M Karte, Umschalt rennen, rechte Maustaste zielen, X von allein laufen. Alle Tasten lassen sich im Menü unter Steuerung neu belegen.
+
+**Steuerung Handy:** Links laufen, rechts umsehen, auch vom Knopf aus. Stick ganz durchdrücken = rennen, weit nach oben ziehen = von allein weiterlaufen, zwei Finger = Kamera näher oder weiter. Tipp auf die Waffe in der Hand lädt nach. Größe, Deckkraft, Linkshänder, Vibration, Zielhilfe und Tempo stehen im Menü unter Steuerung.
+
+**Dateien:** `oberflaeche.gd` Eingabe und Anzeige, `menue.gd` Menü, `einstellung.gd` Einstellungen und Tasten, `zeichen.gd` eigene Symbole. Prüfung: `probe=test12`.
 **Mech:** Leertaste halten für die Düsen, Klick oder F halten für Raketen. **Jetpack:** springen, dann Leertaste in der Luft halten.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
 **Gamepad:** erst einen Knopf drücken, dann linker Stick laufen, rechter Stick umsehen, A springen, X benutzen, B Aktion, Y Waffe, Steuerkreuz hoch Goldmodus, runter Scan, Start Menü. Nicht mit echtem Gerät geprüft.

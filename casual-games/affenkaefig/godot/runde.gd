@@ -24,7 +24,7 @@ func lies(m: Dictionary) -> void:
 	match m.t:
 		"rw":
 			var alt := warte.size(); warte = (m.l as Array).map(func(i: float) -> int: return int(i)); zeit = float(m.in)
-			if alt == 0 and warte.size() == 1 and not angemeldet(): s.ui.toast("Jemand will Royale spielen. Mach mit: Menü oder T" if not s.ui.touch else "Jemand will Royale spielen. Mach mit: Menü, dann „Rufen, Duell, Royale“")
+			if alt == 0 and warte.size() == 1 and not angemeldet(): s.ui.toast("Jemand will Royale spielen. Mach mit: Menü oder " + s.ui.E.name_("rufen") if not s.ui.touch else "Jemand will Royale spielen. Mach mit: Menü, dann „Rufen, Duell, Royale“")
 		"rs": _los(m)
 		"rl": laeuft = true; _setz_kreis(m.k); _wer(m.l); _wand(true)
 		"rk":

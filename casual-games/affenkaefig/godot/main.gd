@@ -152,7 +152,7 @@ func benutzen() -> void:
 	if mit and mit_wo != bahn: mit = false; var ab := gassen.bus.absteigen(mit_wo); me.x = ab.x; me.z = ab.y; me.y = 1.2; return
 	if mit: mit = false; var w := bahn.wagen[1].rotation.y; me.x += cos(w) * 2.6; me.z -= sin(w) * 2.6; me.y = 3.0; return
 	if not auto and einsatz.nahe: einsatz.starte(einsatz.nahe); return
-	if not auto and gassen.bus.naechst.size(): mit = true; mit_wo = gassen.bus.naechst.o; ui.toast("Shuttle: E oder Springen zum Aussteigen" if not ui.touch else "Shuttle: Springen zum Aussteigen"); return
+	if not auto and gassen.bus.naechst.size(): mit = true; mit_wo = gassen.bus.naechst.o; ui.toast("Shuttle: %s oder Springen zum Aussteigen" % ui.E.name_("nutzen") if not ui.touch else "Shuttle: Springen zum Aussteigen"); return
 	if not auto and not nah and an_bahn(): mit = true; mit_wo = bahn; ui.toast("Affenkäfig Express, Abfahrt!"); return
 	if auto: _aussteigen()
 	elif nah: _einsteigen(nah)
@@ -274,7 +274,7 @@ var frei_da := Vector2.INF; var klemmt := 0.0
 func _laufen(dt: float, i: Vector2) -> void:
 	if schwebt: _schweben(dt, i); return
 	_vor = i.y; _seit = i.x
-	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var tempo: float = 17.0 if gleit else 8.4 * laden.tempo() * (1 + beute.wert("tempo") / 100) * (1.5 if macht.an else 1.0); var wx := (s * -i.y - c * i.x) * tempo; var wz := (c * -i.y + s * i.x) * tempo; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
+	kopf.light_energy = 0; affe.visible = true; var s := sin(blick.x); var c := cos(blick.x); var tempo: float = 17.0 if gleit else 8.4 * laden.tempo() * (1 + beute.wert("tempo") / 100) * (1.5 if macht.an else 1.0) * (1.5 if ui.rennt() else 0.6 if ui.zielt else 1.0); var wx := (s * -i.y - c * i.x) * tempo; var wz := (c * -i.y + s * i.x) * tempo; me.vx += (wx - me.vx) * minf(1, dt * 10); me.vz += (wz - me.vz) * minf(1, dt * 10); me.x += me.vx * dt; me.z += me.vz * dt
 	var gr := Geo.ground(me.x, me.z); stand_h = maxf(0, bau.boden(me.x, me.z, gr + me.y) - gr) if bau.teile.size() else 0.0 # Gelaende oder gebaute Flaeche
 	rucksack.schub(dt)
 	if me.y > stand_h + 0.02:
@@ -312,7 +312,7 @@ func _sicht(w: float, dist: float) -> float: # wie weit die Kamera bei Neigung w
 	return dist
 func _kamera(dt: float) -> void: # klebt waagerecht fest an der Figur, nur Hoehe, Abstand und Neigung laufen weich nach
 	beben = maxf(0, beben - dt * 1.8); beb_t += dt; var gr := get_viewport().get_visible_rect().size; var hk := gr.x / gr.y < 0.8; var sp := absf(auto.v) if auto else 0.0; var p := _p3()
-	var dist := ((12.0 if auto.fly else 17.0 if auto.art == "mech" else 10.5 if auto.art == "monster" else 5.4 if auto.art == "motorrad" else 4.6 if auto.art == "kart" else 7.4) + sp * 0.05 if auto else 11.0 if mit else 5.4) * (1.22 if hk else 1.0); var soll := Vector3(p.x, (auto.gy + (1.0 if auto.art == "kart" else 5.2 if auto.art == "mech" else 2.6 if auto.art == "monster" else 1.5)) if auto else Geo.alt(p.x, p.z, p.y) + 1.7, p.z)
+	var dist: float = ((12.0 if auto.fly else 17.0 if auto.art == "mech" else 10.5 if auto.art == "monster" else 5.4 if auto.art == "motorrad" else 4.6 if auto.art == "kart" else 7.4) + sp * 0.05 if auto else 11.0 if mit else 5.4) * (1.22 if hk else 1.0) * ui.E.w.weite * (0.72 if ui.zielt else 1.0); var soll := Vector3(p.x, (auto.gy + (1.0 if auto.art == "kart" else 5.2 if auto.art == "mech" else 2.6 if auto.art == "monster" else 1.5)) if auto else Geo.alt(p.x, p.z, p.y) + 1.7, p.z)
 	if auge == Vector3.INF or zuletzt.distance_to(soll) > 30: auge = soll; zuletzt = soll; versatz = Vector3.ZERO; hoch = 0.0; hochziel = 0.0
 	var ruck := Vector3(soll.x - zuletzt.x, 0, soll.z - zuletzt.z); if ruck.length() > maxf(sp, 36.0 if schwebt or gleit or mit else 14.0) * dt * 1.6 + 0.12: versatz -= ruck # wurde die Figur verschoben, zieht die Kamera sanft nach
 	versatz *= exp(-dt * 7); zuletzt = soll; schulter += ((1.0 if kampf.bewaffnet() and not auto and not mit or mech() else 0.0) - schulter) * (1 - exp(-dt * 7)); var sm := smoothstep(0.0, 1.0, schulter)
@@ -333,7 +333,7 @@ func _kamera(dt: float) -> void: # klebt waagerecht fest an der Figur, nur Hoehe
 	var w := minf(1.1, blick.y + hoch); var vor := Vector3(sin(blick.x), 0, cos(blick.x)); var k := auge + (vor * -cos(w) + Vector3(0, sin(w), 0)) * kd
 	k += Vector3(sin(beb_t * 61) + sin(beb_t * 37), 0.6 * sin(beb_t * 53), cos(beb_t * 47)) * 0.06 * beben; k.y = maxf(k.y, Geo.ground(k.x, k.z) + 0.45); cam.position = k
 	var a := (auge + vor * 3 * (1 - hoch) + Vector3(0, 0.25 - (blick.y - 0.28) * 1.2, 0) - k).normalized(); var b := (auge + vor * 14 - Vector3(0, tan(clampf(blick.y - 0.22, -1.2, 1.1)) * 14.0, 0) - k).normalized(); cam.look_at(k + a.lerp(b, sm)); auge = Vector3(auge.x, fest_y, auge.z)
-	cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov += (lerpf((66.0 if hk else 56.0) + sp * 0.28, 17.0, kampf.zoom()) - cam.fov) * (1 - exp(-dt * (12 if kampf.zoom() > 0 else 4))); if gleit: cam.fov += (68 - cam.fov) * minf(1, dt * 3)
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov += (lerpf((66.0 if hk else 56.0) * (0.68 if ui.zielt else 1.0) + sp * 0.28 + (5.0 if ui.rennt() and not auto and Vector2(me.vx, me.vz).length() > 9 else 0.0), 17.0, kampf.zoom()) - cam.fov) * (1 - exp(-dt * (12 if kampf.zoom() > 0 or ui.zielt else 4))); if gleit: cam.fov += (68 - cam.fov) * minf(1, dt * 3)
 func _wracks(dt: float) -> void:
 	for o in alle():
 		if o.k > 0:
@@ -456,6 +456,10 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	ui.los(); himmel.uhr = float(probe.get("uhr", 60)); var x := float(probe.get("x", me.x)); var z := float(probe.get("z", me.z)); var a := float(probe.get("a", me.a)); hin(x, z, a); var t := str(probe.probe)
 	if probe.has("kampf"): einsatz.starte("kaefig"); kaefig.stufe = int(probe.kampf); kaefig._paarung(); kaefig.t = 0.1
 	if probe.has("rennen"): einsatz.starte(probe.rennen); rennen.selbst = true
+	if probe.has("seite"): Menue.seite = probe.seite
+	if probe.has("tipp"): ui.tipp_t = 1.0
+	if probe.has("alle"): for w: String in Kampf.REIHE: kampf.hat[w] = true
+	if probe.has("lh"): ui.E.w.links = true; ui._ordnen()
 	if probe.has("zeig"): (ui.karte_auf if probe.zeig == "karte" else ui.menue).call_deferred()
 	if probe.has("show"): fest.grosse_show()
 	if probe.has("laden"): laden.hinein(probe.laden); me.x = laden.o.x + float(probe.get("lx", 5)); me.z = laden.o.y + float(probe.get("lz", 20)); blick.x = a
@@ -467,7 +471,7 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	if probe.has("boss"): for i in 3: welt.zone(Vector2(me.x + 6 * (i - 1), me.z + 8 + i * 3), 4.5, 30.0 / (i + 1), 0, "ff5010")
 	if probe.has("kraft"): kampf.hat.kraft = true; kampf.nimm("kraft"); me.y = 40.0; schwebt = true; kampf.gedrueckt = probe.kraft == "2"
 	if t == "messung": add_child(load("res://tests/messung.gd").new()); return
-	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
+	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11", "test12"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
 	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if c.fly: c.y = float(probe.get("y", 60)); c.v = 30
 	if probe.has("schau"): for i in 4: var au := Auto.new(["kombi", "sport", "van", "patrol"][i], i * 0.26 + 0.02); add_child(au); au.place(x - 4.5 + i * 3.1, z + 7, float(probe.schau)); autos.append(au)
 	if probe.has("fov"): affe.visible = false; set_meta("fov", float(probe.fov))

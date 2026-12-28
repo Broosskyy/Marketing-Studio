@@ -58,13 +58,20 @@ func halte() -> void: # nach der Laufpose: Arme an die Waffe
 	if hand in ["hammer", "klinge"] and hieb > 0: var h := sin((1 - hieb / 0.42) * PI); a.r(Affe.ARMR, -2.6 + h * 2.0, 0, -0.3); modell.rotation.x = -1.1 + h * 1.9
 	else: modell.rotation.x = -w - (0.35 if laden > 0 else 0.0) - kreuz * 0.12
 func opfer() -> Array[Dictionary]: return gegner if s.netz == null or s.netz.ziele.is_empty() else gegner + s.netz.ziele
+func im_visier() -> bool: # fuer das Schiessen von allein
+	var o: Vector3 = s.cam.global_position; var d: Vector3 = -s.cam.global_basis.z
+	for g in opfer():
+		if g.hp <= 0: continue
+		var r: Vector3 = _pos(g) + Vector3(0, 1.15 * float(g.get("gr", 1.0)), 0) - o; var l := r.length(); if l < 3 or l > minf(90, W[hand].get("reich", 60)) or r.normalized().angle_to(d) > 0.05 + 0.6 * float(g.get("gr", 1.0)) / l: continue
+		var h := strahl(o + r / l * 3.0, r / l, l + 2); if h.get("art", "") in ["gegner", "spieler"]: return true
+	return false
 func ziel() -> Array: # Kamerastrahl; am Handy hilft das Zielen etwas mit
-	var c: Camera3D = s.cam; var o := c.global_position; var d := -c.global_basis.z; var grenze := 0.065 if s.ui.touch else 0.012; var best := 0.0; var p := Vector3.ZERO
+	var c: Camera3D = s.cam; var o := c.global_position; var d := -c.global_basis.z; var hilft: bool = s.ui.touch and s.ui.E.w.hilfe; var grenze := 0.065 if hilft else 0.012; var best := 0.0; var p := Vector3.ZERO
 	for g in opfer():
 		if g.hp <= 0: continue
 		var m: Vector3 = _pos(g) + Vector3(0, 1.15 * float(g.get("gr", 1.0)), 0); var r := m - o; var l := r.length(); var w := r.normalized().angle_to(d); if l > 95 or w > grenze + 0.55 / l or l < 3: continue
 		var wert := 1 / (w + 0.01) / l; if wert > best: best = wert; p = m
-	if best > 0 and s.ui.touch: d = (p - o).normalized()
+	if best > 0 and hilft: d = (p - o).normalized()
 	return [o, d]
 static func _pos(g: Dictionary) -> Vector3: return Vector3(g.x, Geo.ground(g.x, g.z) + g.y, g.z)
 func strahl(o: Vector3, d: Vector3, weit: float, von := {}) -> Dictionary: # schrittweise, trifft Gegner, Autos, Bauteile, Haeuser und Boden
@@ -108,7 +115,7 @@ func _schuss() -> void:
 	if w.has("wurf"):
 		var h := strahl(o + z[1] * vor * 0.9, z[1], 120); var a := lauf(); wirf(w.wurf, a, ((h.p as Vector3) - a).normalized() * 42 + Vector3(0, 3, 0), w.dmg * staerke()); kreuz = 1; s.blick.y -= w.kick; s.beben = maxf(s.beben, 0.2); return
 	for i: int in w.get("n_", 1):
-		var st: float = w.streu * (1 + kreuz * 2.2); var d: Vector3 = (z[1] as Vector3).rotated(Vector3.UP, randfn(0, st)).rotated(s.cam.global_basis.x, randfn(0, st)); var h := strahl(o + d * vor * 0.9, d, w.reich); _spur(lauf(), h.p); getroffen = _wirkung(h, w.dmg * staerke()) or getroffen; if i == 0 and s.netz.online(): s.netz.schuss(lauf(), h.p)
+		var st: float = w.streu * (1 + kreuz * 2.2) * (0.45 if s.ui.zielt else 1.0); var d: Vector3 = (z[1] as Vector3).rotated(Vector3.UP, randfn(0, st)).rotated(s.cam.global_basis.x, randfn(0, st)); var h := strahl(o + d * vor * 0.9, d, w.reich); _spur(lauf(), h.p); getroffen = _wirkung(h, w.dmg * staerke()) or getroffen; if i == 0 and s.netz.online(): s.netz.schuss(lauf(), h.p)
 	kreuz = minf(1, kreuz + 0.25); s.blick.y -= w.kick; s.blick.x += randf_range(-1, 1) * w.kick * 0.5; s.beben = maxf(s.beben, 0.12)
 	if getroffen: treffer_t = 0.16
 func _wirkung(h: Dictionary, dmg: float) -> bool:
