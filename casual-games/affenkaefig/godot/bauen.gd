@@ -3,7 +3,7 @@ class_name Bauen extends Node3D
 const G := 3.0
 const TEILE := ["wand", "rampe", "boden", "block"]
 const NAMEN := {"wand": "Wand", "rampe": "Rampe", "boden": "Boden", "block": "Block"}
-var teile := {}; var vorschau := MeshInstance3D.new(); var netze := {}; var stoffe := {}; var geist := StandardMaterial3D.new()
+var netz: Netz; var teile := {}; var vorschau := MeshInstance3D.new(); var netze := {}; var stoffe := {}; var geist := StandardMaterial3D.new()
 func _init() -> void:
 	for t: String in TEILE: netze[t] = _netz(t)
 	geist.albedo_color = Color(0.3, 0.75, 1, 0.38); geist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; geist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; geist.cull_mode = BaseMaterial3D.CULL_DISABLED; vorschau.material_override = geist; vorschau.visible = false; vorschau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(vorschau)
@@ -21,7 +21,8 @@ func platz(t: String, p: Vector3, fuss: float, blick: Vector2) -> Dictionary:
 	var d := posmod(roundi(blick.x / (PI / 2)), 4); var r := Vector2i(roundi(sin(d * PI / 2)), roundi(cos(d * PI / 2))); var z := zelle(p.x, p.z)
 	if t != "wand": z = zelle(p.x + r.x * 2.4, p.z + r.y * 2.4)
 	var e := maxi(0, roundi((fuss - grund(z)) / G + (0.6 if blick.y < 0.0 else 0.0)))
-	return {t = t, z = z, e = e, d = d, k = "%s%d,%d,%d" % ["b" if t in ["block", "rampe"] else t + str(d) if t == "wand" else t, z.x, z.y, e]}
+	return {t = t, z = z, e = e, d = d, k = schluessel(t, z, e, d)}
+static func schluessel(t: String, z: Vector2i, e: int, d: int) -> String: return "%s%d,%d,%d" % ["b" if t in ["block", "rampe"] else t + str(d) if t == "wand" else t, z.x, z.y, e] # wie in ../server/server.mjs
 static func lage(q: Dictionary) -> Transform3D:
 	var m := Vector3((q.z.x + 0.5) * G, grund(q.z) + q.e * G, (q.z.y + 0.5) * G); var b := Basis(Vector3.UP, q.d * PI / 2)
 	match q.t:
@@ -33,16 +34,19 @@ func zeige(q) -> void:
 	vorschau.visible = q != null
 	if q != null: vorschau.mesh = netze[q.t]; vorschau.transform = lage(q); geist.albedo_color = Color(1, 0.25, 0.2, 0.38) if teile.has(q.k) else Color(0.3, 0.75, 1, 0.38)
 func setze(q: Dictionary) -> bool:
-	if teile.has(q.k) or teile.size() > 500: return false
+	if teile.has(q.k) or teile.size() > 700: return false
 	var o := MeshInstance3D.new(); o.mesh = netze[q.t]; o.transform = lage(q); o.material_override = stoffe["block" if q.t == "block" else "holz"]; add_child(o); q.o = o; q.hp = 150.0; teile[q.k] = q; return true
 func schaden(k: String, n: float) -> bool: # wahr, wenn es zerbricht
 	if not teile.has(k): return false
+	if teile[k].get("fern", false): netz.bruch(k, n); return false # gemeinsame Teile zerbricht der Server
 	teile[k].hp -= n
 	if teile[k].hp > 0: return false
 	teile[k].o.queue_free(); teile.erase(k); return true
-func leeren() -> void:
-	for k: String in teile: teile[k].o.queue_free()
-	teile.clear()
+func leeren(alle := false) -> void: # gemeinsame Teile bleiben stehen
+	for k: String in teile.keys(): if alle or not teile[k].get("fern", false): weg(k)
+func weg(k: String) -> bool:
+	if not teile.has(k): return false
+	teile[k].o.queue_free(); teile.erase(k); return true
 func _um(x: float, z: float) -> Array:
 	var l := []
 	if teile.is_empty(): return l

@@ -50,13 +50,13 @@ func zeige() -> void:
 	for k: String in ["sprung", "feuer"]: knopf[k].visible = touch and not menu
 	bremse = Input.is_key_pressed(KEY_SPACE) or touch and a != null and knopf.feuer.finger != LEER and (a.fly or knopf.sprung.finger != LEER)
 var hilfe_art := ""; var hilfe_t := 0.0
-func hilfe(a: Auto) -> String: return _hilfe(a) + ("  ·  T rufen und Duell" if spiel.netz.online() else "")
+func hilfe(a: Auto) -> String: return _hilfe(a) + ("  ·  T rufen, Duell, Royale" if spiel.netz.online() else "")
 func _online(v: VBoxContainer, br: float) -> void: # Menue-Teil fuer das gemeinsame Spiel
 	var n: Netz = spiel.netz
 	if n.url == "": return # ohne Server keine toten Knoepfe
 	v.add_child(text("Online", 22)); var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); g.custom_minimum_size.x = br; v.add_child(g); var grau := Color("#2b2229")
 	if n.wunsch:
-		var z := text(n.zeile(), 20); g.add_child(z); g.add_child(taste("Rufen und Duell", func() -> void: los(); funk(), 20, grau)); g.add_child(taste("Offline gehen", func() -> void: n.raus(); los(), 20, grau)); return
+		var z := text(n.zeile(), 20); g.add_child(z); g.add_child(taste("Rufen, Duell, Royale", func() -> void: los(); funk(), 20, grau)); g.add_child(taste("Offline gehen", func() -> void: n.raus(); los(), 20, grau)); return
 	g.add_child(taste("Mit allen spielen", func() -> void: los(); n.rein(), 22)); g.add_child(taste("Raum für Freunde", func() -> void: los(); n.rein(Netz.neuer_code()), 20, grau))
 	var e := LineEdit.new(); e.placeholder_text = "Raumcode"; e.max_length = 6; e.custom_minimum_size = Vector2(170, 0); e.text = n.raum; e.add_theme_font_size_override("font_size", 22); g.add_child(e); var rein := func(_t := "") -> void:
 		if e.text == "" and touch and OS.has_feature("web"): e.text = str(JavaScriptBridge.eval("prompt('Raumcode')||''")) # im Handy-Browser klappt sonst keine Tastatur auf
@@ -69,7 +69,7 @@ func funk() -> void: # feste Saetze statt freiem Chat, dazu der Duellschalter
 	if not spiel.netz.online(): return
 	loslassen(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", kasten(DUNKEL, 18, 18)); p.set_anchors_and_offsets_preset(PRESET_CENTER); p.grow_horizontal = GROW_DIRECTION_BOTH; p.grow_vertical = GROW_DIRECTION_BOTH; var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); p.add_child(g)
 	for i in Netz.RUFE.size(): g.add_child(taste(Netz.RUFE[i], func() -> void: funk(); spiel.netz.ruf(i), 20, Color("#2b2229")))
-	g.add_child(taste("Duell ausschalten" if spiel.netz.duell else "Duell einschalten", func() -> void: funk(); spiel.netz.schalte_duell(), 20)); g.add_child(taste("Zurück", funk, 20, Color("#ffb80a"))); funk_feld = p; add_child(p)
+	g.add_child(taste("Duell ausschalten" if spiel.netz.duell else "Duell einschalten", func() -> void: funk(); spiel.netz.schalte_duell(), 20)); g.add_child(taste(spiel.netz.runde.knopf(), func() -> void: funk(); spiel.netz.runde.melde(), 20)); g.add_child(taste("Zurück", funk, 20, Color("#ffb80a"))); funk_feld = p; add_child(p)
 func _hilfe(a: Auto) -> String:
 	if spiel.kaefig.an: return "A D bewegen, weg vom Gegner = Block  ·  F oder Maus Schlag (3x = Kombo)  ·  R Tritt  ·  Leertaste springen  ·  E Spezial, wenn die Kraft voll ist"
 	var m := "Maus schauen" if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else "Maus gedrückt ziehen: umsehen"
@@ -374,7 +374,7 @@ class MiniKarte extends Control:
 		for id: String in Aufgabe.WER: var ao: Vector2 = dr.call(Aufgabe.WER[id].p); if ao.distance_to(m) < gr - 8: draw_circle(ao, 6, Color("#ffe07a")); draw_circle(ao, 2.5, Color("#3a1a06"))
 		if s.einsatz.an == "": for id: String in Einsatz.ORTE: var eo: Vector2 = dr.call(Einsatz.ORTE[id].ort); if eo.distance_to(m) < gr - 8: draw_circle(eo, 7, Color("#38d6ff"))
 		for id: String in s.laden.tueren: var lo: Vector2 = dr.call(s.laden.tueren[id].p); if lo.distance_to(m) < gr - 8: draw_circle(lo, 6, Color("#60e080"))
-		if s.einsatz.an == "royale": draw_arc(dr.call(s.einsatz.kreis.c), s.einsatz.kreis.r * z, 0, TAU, 64, Color("#ff5a3a"), 3)
+		if s.einsatz.an == "royale" or s.netz.runde.laeuft: draw_arc(dr.call(s.einsatz.kreis.c), s.einsatz.kreis.r * z, 0, TAU, 64, Color("#ff5a3a"), 3)
 		for b: Dictionary in s.gassen.bus.B: var u: Vector2 = dr.call(b.m); if u.distance_to(m) < gr - 8: draw_rect(Rect2(u - Vector2(7, 5), Vector2(14, 10)), Color("#ff3a3a")); draw_rect(Rect2(u - Vector2(7, 5), Vector2(14, 10)), Color.WHITE, false, 2)
 		draw_circle(dr.call(s.bahn.mitte()), 7, Color.WHITE) if dr.call(s.bahn.mitte()).distance_to(m) < gr - 8 else null; if s.ziel != null: draw_circle(rein.call(dr.call(s.ziel)), 8, Color("#ff2f4a"))
 		var a: float = w - (s.auto.a if s.auto else s.me.a) + PI; draw_set_transform(m, a); draw_colored_polygon(PackedVector2Array([Vector2(0, -13), Vector2(9, 10), Vector2(0, 5), Vector2(-9, 10)]), Color.WHITE); draw_set_transform(Vector2.ZERO); draw_arc(m, gr - 2, 0, TAU, 64, Color("#f6efe4"), 4, true)

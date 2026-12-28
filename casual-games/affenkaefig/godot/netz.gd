@@ -5,10 +5,10 @@ const RUFE := ["Los geht's!", "Folgt mir!", "Treffpunkt Festival", "Treffpunkt B
 const TAKT := 0.1
 const SPRUNG := 60.0 # weiter weg: nicht gleiten, sondern umsetzen
 var s: Node; var ws: WebSocketPeer; var id := -1; var name_ := ""; var raum := ""; var duell := false; var punkte := 0; var tanz := 0
-var andere := {}; var ziele: Array[Dictionary] = []; var versuche := 0; var warten := 0.0; var sende := 0.0; var schaden := {}; var wunsch := false; var url := ""; var still := 0.0
+var andere := {}; var ziele: Array[Dictionary] = []; var versuche := 0; var warten := 0.0; var sende := 0.0; var schaden := {}; var wunsch := false; var runde: Runde; var brueche := {}; var url := ""; var still := 0.0
 
 func _init(spiel: Node) -> void:
-	s = spiel; url = adresse(s.probe); raum = sauber(str(s.probe.get("raum", "")))
+	s = spiel; runde = Runde.new(spiel, self); url = adresse(s.probe); raum = sauber(str(s.probe.get("raum", "")))
 static func erlaubt(u: String) -> bool: # nur verschluesselt, unverschluesselt nur auf dem eigenen Rechner
 	return u.begins_with("wss://") or u.begins_with("ws://127.0.0.1:") or u.begins_with("ws://localhost:")
 static func adresse(probe: Dictionary) -> String:
@@ -28,7 +28,7 @@ func online() -> bool: return ws != null and id >= 0
 func zeile() -> String:
 	if not wunsch: return ""
 	if not online(): return "Verbinde …"
-	return "%s%d online%s" % ["%s  ·  " % raum if raum else "", andere.size() + 1, "\nDuell  ·  %d Punkte" % punkte if duell else ""]
+	return "%s%d online%s" % ["%s  ·  " % raum if raum else "", andere.size() + 1, "\n" + runde.zeile() if runde.zeile() else "\nDuell  ·  %d Punkte" % punkte if duell else ""]
 
 func rein(code := "") -> void:
 	raus(); raum = sauber(code)
@@ -39,7 +39,8 @@ func raus() -> void:
 	if ws: ws.close()
 	_leer()
 func _leer() -> void:
-	ws = null; id = -1; schaden.clear()
+	if s.netz == self: runde.leer(); s.bau.leeren(true)
+	ws = null; id = -1; schaden.clear(); brueche.clear()
 	for i: int in andere.keys(): _weg(i)
 func _verbinde() -> void:
 	ws = WebSocketPeer.new(); ws.inbound_buffer_size = 1 << 18; warten = 0.0; still = 0.0
@@ -66,6 +67,8 @@ func tick(dt: float) -> void:
 	if not online(): return
 	sende -= dt; if sende <= 0: sende = TAKT; _melde()
 	for q: int in schaden: _sag({t = "hit", id = q, w = schaden[q][0], n = snappedf(schaden[q][1], 0.1)})
+	for k: String in brueche: _sag({t = "bruch", k = k, n = snappedf(brueche[k], 0.1)})
+	brueche.clear(); runde.tick(dt)
 	schaden.clear(); ziele.clear(); visible = Geo.tief == null and not s.kaefig.an
 	for g: Dictionary in andere.values(): _bewege(g, dt)
 func _melde() -> void: # wer unten im Keller oder im Kaefig ist, bleibt fuer die anderen vor der Tuer stehen
@@ -81,24 +84,35 @@ func _lies(m: Dictionary) -> void:
 		"full": wunsch = false; s.ui.toast("Der Server ist gerade voll"); _leer()
 		"da":
 			for e: Array in m.l: if int(e[0]) != id: _da(int(e[0]), str(e[1]).left(24), str(e[2]))
-		"bye": _weg(int(m.id))
+		"bye": runde.raus(int(m.id), 0); _weg(int(m.id))
+		"bau": for q: Array in m.l: _teil(q)
+		"bauweg":
+			for k: String in m.l:
+				if s.bau.teile.has(k) and visible: var ort: Vector3 = s.bau.teile[k].o.position; if ort.distance_to(s._p3_abs()) < 90: s.splitter.los(ort, 12, 4, [Color("#8a5a30")]); s.ton.fx("smash")
+				s.bau.weg(k)
+		"rw", "rs", "rl", "rk", "re", "kiste": runde.lies(m)
 		"s":
 			for e: Array in m.p: if andere.has(int(e[0])) and e.size() >= 12: _stand(andere[int(e[0])], e)
 		"ruf": var g: Dictionary = andere.get(int(m.id), {}); if g.size() and int(m.n) in range(RUFE.size()): g.ruf = 4.0; g.sagt = RUFE[int(m.n)]; _schild(g); s.ui.toast("%s: %s" % [g.name, g.sagt])
 		"f": if visible: var a := _vek(m.a); s.kampf._spur(a, _vek(m.b)); if a.distance_to(s._p3_abs()) < 80: s.ton.fx("shot")
 		"hit": # Leben fuehrt der Server
 			var k: Kampf = s.kampf; if k.tot > 0: return
-			k.pause = 0; k.leben = maxf(1, float(m.hp)); s.ui.rot = minf(1, s.ui.rot + 0.12 + float(m.n) * 0.012); if m.n >= 8: s.ton.fx("hurt")
+			k.pause = 0; k.leben = maxf(1, float(m.hp)); k.schild = float(m.get("s", 0)); s.ui.rot = minf(1, s.ui.rot + 0.12 + float(m.n) * 0.012); if m.n >= 8: s.ton.fx("hurt")
 		"traf": var g: Dictionary = andere.get(int(m.id), {}); if g.size(): g.hp = float(m.hp); s.ui.zahl(_ort(g) + Vector3(0, 1.4, 0), roundi(float(m.n)))
-		"aus": _aus(int(m.id), int(m.von), int(m.punkte))
+		"aus": _aus(int(m.id), int(m.von), int(m.punkte), int(m.get("platz", 0)), m.has("auf"))
 		"neu": if s.kampf.tot <= 0: s.kampf.leben = 100.0
 static func _vek(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
-func _aus(wer: int, von: int, n: int) -> void:
-	var a: String = "Du" if von == id else andere.get(von, {}).get("name", "Jemand")
-	if wer == id: s.kampf.schild = 0; s.kampf.schade(9999); s.ui.toast("%s hat dich gebonkt" % a); return
+func _teil(q: Array) -> void: # Bauteil von jemand anderem
+	var t: String = Bauen.TEILE[int(q[0])]; var z := Vector2i(int(q[1]), int(q[2])); var k := Bauen.schluessel(t, z, int(q[3]), int(q[4])); if s.bau.setze({t = t, z = z, e = int(q[3]), d = int(q[4]), k = k}): s.bau.teile[k].fern = true
+func _aus(wer: int, von: int, n: int, platz: int, auf: bool) -> void:
+	var a: String = "Du" if von == id else andere.get(von, {}).get("name", "Der Sturm")
+	if platz: if von == id: runde.abschuesse = n
+	if wer == id and not auf: s.kampf.schild = 0; s.kampf.schade(9999); s.ui.toast("%s hat dich gebonkt" % a)
+	if platz: runde.raus(wer, platz)
+	if auf or wer == id: return
 	var g: Dictionary = andere.get(wer, {}); if g.is_empty(): return
 	s.splitter.los(_ort(g) + Vector3(0, 0.8, 0), 26, 6, [Bau.GELB, Bau.GELB, Bau.ROT, Bau.WEISS])
-	if von == id: punkte = n; s.bananen += 5; s.gesamt += 5; s.erfahrung(20); s.ton.fx("super"); s.ui.toast("Du hast %s gebonkt  ·  %d Punkte" % [g.name, n])
+	if von == id: punkte = punkte if platz else n; s.bananen += 5; s.gesamt += 5; s.erfahrung(20); s.ton.fx("super"); s.ui.toast("Du hast %s gebonkt  ·  %d Punkte" % [g.name, n])
 	else: s.ui.toast("%s hat %s gebonkt" % [a, g.name])
 
 func _da(i: int, n: String, look: String) -> void:
@@ -136,7 +150,7 @@ func _bewege(g: Dictionary, dt: float) -> void:
 		if g.waffe: g.waffe.queue_free(); g.waffe = null
 		g.hat = hand
 		if hand not in ["faust", "kraft"]: g.waffe = Kampf._waffe(hand); g.waffe.position = Vector3(0.16, 1.42, 0.78); o.add_child(g.waffe)
-	var im_duell: bool = duell and g.fl & 4 and not g.aus; if g.get("rot", false) != im_duell: g.rot = im_duell; g.tafel.modulate = Color("#ff6a5a") if im_duell else Color.WHITE
+	var im_duell: bool = runde.feind(g) or not runde.dabei and not runde.lebt.has(g.id) and duell and g.fl & 4 and not g.aus; if g.get("rot", false) != im_duell: g.rot = im_duell; g.tafel.modulate = Color("#ff6a5a") if im_duell else Color.WHITE
 	var gleitet: bool = g.fl & 1 and art == ""; if gleitet and g.schirm == null: g.schirm = Flieger.gleiter(); add_child(g.schirm)
 	if g.schirm: g.schirm.visible = gleitet
 	o.visible = not g.aus; o.sk.visible = g.auto == null or art in ["kart", "trecker", "plane"]; o.position = _ort(g) # in geschlossenen Wagen sieht man niemanden, der Name bleibt; o.rotation = Vector3(0, g.a, 0)
@@ -158,6 +172,8 @@ func treffer(g: Dictionary, n: float, p: Vector3) -> void: # aus Kampf.verletze:
 	s.splitter.los(p, 4, 2.5, [Bau.GELB, Bau.WEISS]); var w: String = s.kampf.hand
 	if schaden.has(g.id): schaden[g.id][1] += n
 	else: schaden[g.id] = [w, n]
+func gebaut(q: Dictionary) -> void: if online(): s.bau.teile[q.k].fern = true; _sag({t = "bau", q = [Bauen.TEILE.find(q.t), q.z.x, q.z.y, q.e, q.d]})
+func bruch(k: String, n: float) -> void: brueche[k] = brueche.get(k, 0.0) + n
 func schuss(a: Vector3, b: Vector3) -> void: _sag({t = "f", a = [a.x, a.y, a.z].map(func(w: float) -> float: return snappedf(w, 0.01)), b = [b.x, b.y, b.z].map(func(w: float) -> float: return snappedf(w, 0.01))})
 func ruf(n: int) -> void: _sag({t = "ruf", n = n}); s.ui.toast(RUFE[n])
 func neuer_look() -> void: _sag({t = "look", look = s.look})

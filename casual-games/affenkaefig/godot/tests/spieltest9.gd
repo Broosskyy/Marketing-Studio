@@ -1,0 +1,24 @@
+extends "res://tests/spieltest8.gd"
+# Neunter Teil: Battle Royale online und gemeinsames Bauen. Server im Zeitraffer: ROYALE_WAIT=2 ROYALE_SPEED=6, probe=test9 server=ws://127.0.0.1:PORT
+func _ready() -> void:
+	s = get_parent(); s.himmel.uhr = 60; s.ui.los(); var z: Netz = s.netz; var echt := z.url; var r := z.runde; z.rein("test9"); await warte(1.0); b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 2, look = "gold", raum = "TEST9"}); await warte(0.5); ok("beide verbunden", z.online() and z.andere.has(bid)); var g: Dictionary = z.andere[bid]
+	s.bau.leeren(); s.hin(-150, 0, 0); ort[0] = s.me.x; ort[2] = s.me.z + 9; geht = true; await warte(0.6); var p: Vector3 = s._p3_abs(); s.kampf.stoff = 100; s.kampf.teil = 0; s.blick = Vector2(0, 0.2); s.kampf._baue(); await warte(0.4)
+	var k: String = s.bau.teile.keys()[0]; var l := letzte("bau"); ok("mein Bauteil kommt drueben an", l.size() > 0 and Bauen.schluessel(Bauen.TEILE[int(l.l[0][0])], Vector2i(l.l[0][1], l.l[0][2]), l.l[0][3], l.l[0][4]) == k, [k, l])
+	var c := Bauen.zelle(ort[0], ort[2]); sag({t = "bau", q = [3, c.x + 1, c.y, 0, 0]}); await warte(0.3); var k2 := Bauen.schluessel("block", c + Vector2i(1, 0), 0, 0); ok("seins steht bei mir", s.bau.teile.has(k2) and s.bau.teile[k2].fern)
+	s.bau.schaden(k2, 100); await warte(0.2); ok("Schaden allein zerbricht nichts", s.bau.teile.has(k2)); s.bau.schaden(k2, 60); await warte(0.3); ok("Server zerbricht es fuer beide", not s.bau.teile.has(k2) and k2 in letzte("bauweg").get("l", []))
+	sag({t = "royal", an = true}); await warte(0.3); ok("Aufruf ist zu sehen", s.ui.texte.toast.text.contains("Royale") and s.ui.texte.strasse.text.contains("wartet") and r.warte == [bid], [s.ui.texte.toast.text, r.zeile()])
+	var hat: Dictionary = s.kampf.hat.duplicate(); s.einsatz.starte("royale"); await warte(0.4); ok("Lichtsaeule meldet online an", r.angemeldet() and s.einsatz.an == "" and r.zeit > 0, r.zeile()); await warte(2.3)
+	ok("Runde laeuft", r.dabei and s.einsatz.an == "online" and s.me.y > 100 and s.kampf.kisten.size() == 22, [s.me.y, s.kampf.kisten.size()]); ok("ohne Waffen am Start", not s.kampf.hat.has("blaster")); var orte := {}; var frei := true
+	for q: Dictionary in s.kampf.kisten: orte[Vector2(q.x, q.z).round()] = 1; frei = frei and not Geo.solid(q.x, q.z, 0) and not Geo.water(q.x, q.z)
+	ok("Kisten verteilt und erreichbar", orte.size() > 18 and frei, orte.size()); ok("Kistenorte sind ueberall gleich", Runde.kistenort(77, 5, Vector2(-150, 60)) == Runde.kistenort(77, 5, Vector2(-150, 60)))
+	var m: Vector2 = s.einsatz.kreis.c; var q0: Dictionary = s.kampf.kisten[0]; s.me.x = q0.x; s.me.z = q0.z; s.me.y = 0.0; ort[0] = m.x; ort[2] = m.y; await warte(1.0); ok("Kiste geoeffnet, Waffe und Schild", s.kampf.kisten.size() == 21 and s.kampf.hat.size() == 4 and s.kampf.schild == 25, [s.kampf.kisten.size(), s.kampf.hat.keys(), s.kampf.schild])
+	s.sichern(); ok("eigene Waffen bleiben gespeichert", "blaster" in s.stand.get_value("s", "waffen", [])); ok("Anzeige mit Rest und Sturm", s.einsatz.text.contains("Noch 2 Affen"), s.einsatz.text); ok("Kreis sichtbar", s.einsatz.sturm.visible and absf(s.einsatz.sturm.scale.x - s.einsatz.kreis.r) < 1)
+	s.me.x = m.x; s.me.z = m.y - 9; s.me.y = 0.0; ort[0] = m.x; ort[2] = m.y; await warte(3.5); ok("Gegner ist Ziel, auch ohne Duell", z.ziele.size() == 1 and not z.duell, z.ziele.size()); s.kampf.hand = "blaster"
+	for i in 8: if r.dabei: z.treffer(g, 60, g.o.position); await warte(0.35)
+	ok("gewonnen", s.einsatz.an == "" and not r.laeuft and letzte("re").get("sieger") == z.id, letzte("re")); ok("Waffen wieder da", s.kampf.hat.has_all(hat.keys()), s.kampf.hat.keys()); ok("Kreis und Kisten weg", not s.einsatz.sturm.visible and s.kampf.kisten.is_empty()); await warte(4.5)
+	r.melde(); sag({t = "royal", an = true}); await warte(2.8); ok("zweite Runde", r.dabei); m = s.einsatz.kreis.c; s.me.x = m.x; s.me.z = m.y + 9; s.me.y = 0.0; ort[0] = m.x; ort[2] = m.y; await warte(3.5)
+	for i in 8: if r.dabei: sag({t = "hit", id = z.id, w = "blaster", n = 60}); await warte(0.35)
+	ok("verloren: Platz 2", s.einsatz.an == "" and letzte("aus").get("platz") == 2.0 and not r.dabei, letzte("aus")); await warte(4.5); ok("spielt normal weiter", s.kampf.tot <= 0 and s.kampf.hat.has("blaster") and s.kampf.leben > 50)
+	r.melde(); sag({t = "royal", an = true}); await warte(2.8); ok("dritte Runde", r.dabei); s.ui.funk(); ok("Rufmenue bietet Aufgeben", r.knopf() == "Royale aufgeben"); s.ui.funk(); r.melde(); await warte(0.4); ok("Aufgeben", not r.dabei and letzte("re").get("sieger") == bid)
+	var n0: int = s.bau.teile.size(); z.raus(); await warte(0.2); ok("offline: fremde Teile weg", s.bau.teile.is_empty() and n0 >= 0 and not s.einsatz.sturm.visible, n0)
+	print("ERGEBNIS Teil 9: ", n - schlecht, " von ", n); get_tree().quit(1 if schlecht else 0)

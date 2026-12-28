@@ -19,7 +19,7 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Läden, Straßenmöbel, echte Hecken, Mauern, Gauben und Schornsteine | `gassen.gd` |
 | Shuttlebusse, Bahnhofsvorplatz mit Taxis | `bus.gd`, `vorplatz.gd` |
 | Museumslay, Brunnen, Statuen, Spielplätze am echten Ort | `wahrzeichen.gd` |
-| Online: gemeinsam durch Mendig, Rufe, Duell | `netz.gd`, `../server/` |
+| Online: gemeinsam durch Mendig, Rufe, Duell, Royale | `netz.gd`, `runde.gd`, `../server/` |
 
 **Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, M Karte.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
@@ -50,8 +50,9 @@ Lage, Höhe und Breite von Hecken, Mauern und Dachaufbauten sind gemessen, ihr A
 ```
 cd server && npm install && PORT=8090 npm start                    # Server
 godot --path godot -- server=ws://127.0.0.1:8090                   # Spiel dazu, im Browser: ?server=wss://...
-node tests/online.mjs                                              # Server prüfen
+node tests/online.mjs; node tests/online-royale.mjs                # Server prüfen
 godot --headless --path godot -- probe=test8 q=1 server=ws://127.0.0.1:8090   # Spiel gegen den Server prüfen
+# test9 (Royale) braucht einen Server im Zeitraffer: ROYALE_WAIT=2 ROYALE_SPEED=6
 node tests/online-last.mjs 96                                      # Lasttest
 ```
 
@@ -61,8 +62,10 @@ Die Adresse kommt dann in `godot/shell.html` (`<meta name="game-server" content=
 
 - Räume zu 32: öffentlich oder mit Code (`?raum=CODE`). Gleiche Tageszeit für alle.
 - Kein freier Chat, nur feste Rufe (Taste T). Zufallsnamen. Der Server speichert nichts und schreibt keine Adressen mit.
+- Battle Royale gegen echte Leute (`godot/runde.gd`): ab zwei Angemeldeten startet nach 20 Sekunden eine Runde je Raum am Flugplatz, Marktplatz oder Bahnhof. Kreis, Leben, Schild und Kisten führt der Server, nach höchstens etwa fünf Minuten ist Schluss. Ohne Computer-Affen.
+- Bauteile sehen alle im Raum, der Server lässt sie zerbrechen und räumt sie nach 15 Minuten weg.
 - Duell nur, wenn beide es einschalten. Leben, Reichweite und Schaden begrenzt der Server. Orte meldet das Spiel selbst, Fliegen durch Wände könnte jemand also schummeln.
-- Verkehr, Passanten, Aufträge, Royale und gebaute Teile sieht noch jeder nur bei sich.
+- Verkehr, Passanten und Aufträge sieht noch jeder nur bei sich. Schild aus Getränken zählt online nicht, nur das aus Kisten.
 
 ### App
 

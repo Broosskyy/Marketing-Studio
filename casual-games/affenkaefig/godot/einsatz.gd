@@ -17,6 +17,7 @@ func _init(spiel: Node) -> void:
 		var o: Vector2 = ORTE[id].ort; var m := Bau.effekt(Bau.rohr(1.1, 1.1, 14), "saeule"); (m.mesh as ArrayMesh).custom_aabb = AABB(Vector3(-2, 0, -2), Vector3(4, 14, 4)); m.set_instance_shader_parameter("k", 1.0); m.position = Vector3(o.x, Geo.ground(o.x, o.y), o.y); add_child(m); var l := Bau.schild(ORTE[id].n, 3.4, Color("#1b1b20")); l.position = Vector3(0, 3.4, 0); m.add_child(l); saeulen[id] = [m, l]
 	var r := CylinderMesh.new(); r.top_radius = 1; r.bottom_radius = 1; r.height = 1; r.radial_segments = 64; r.rings = 0; r.cap_top = false; r.cap_bottom = false; sturm = MeshInstance3D.new(); sturm.mesh = r; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sturm.gdshader"); sturm.material_override = sm; sturm.visible = false; sturm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sturm)
 func starte(id: String) -> void:
+	if id == "royale" and s.netz.online(): s.netz.runde.melde(); return # online gegen echte Leute
 	s.kampf.raeume(); s.bau.leeren(); an = id; phase = 0; zeit = 0; fort = 0; welle = 0; stat = 0; s.kampf.leben = 100; s.kampf.schild = 0; s.kampf.abschuesse = 0; s.alarm = 0; s._ruhe(); s.setz_ziel(null); s.ton.fx("drop"); s.kampf.muni = maxi(s.kampf.muni, 60); P0 = ORTE[id].ort
 	if s.auto: s._aussteigen()
 	match id:
@@ -53,8 +54,8 @@ func ende(gut: bool, grund := "") -> void:
 	var id := an; an = ""; text = ""; s.kampf.raeume(); sturm.visible = false; s.alarm = 0; s._ruhe(); s.setz_ziel(null)
 	if box: box.queue_free(); box = null
 	if id in ["halle", "platz", "drift"]: s.rennen.ende()
-	if id == "royale": merk.merge(s.kampf.hat); s.kampf.hat = merk
-	if gut: var l: int = ORTE[id].lohn; s.bananen += l; s.gesamt += l; s.erfahrung(l); s.sichern(); s.ton.fx("super"); s.ui.gross_text("GESCHAFFT", "+%d Bananen" % l)
+	if id in ["royale", "online"]: merk.merge(s.kampf.hat); s.kampf.hat = merk
+	if gut: var l: int = ORTE[id].lohn if ORTE.has(id) else 250; s.bananen += l; s.gesamt += l; s.erfahrung(l); s.sichern(); s.ton.fx("super"); s.ui.gross_text("GESCHAFFT", "+%d Bananen" % l)
 	else: s.ton.fx("hurt"); s.ui.gross_text("VORBEI", grund if grund else "Nochmal an der Lichtsäule")
 static func mmss(t: float) -> String: return "%d:%02d" % [int(maxf(0, t)) / 60, int(maxf(0, t)) % 60]
 func tick(dt: float) -> void:
@@ -75,7 +76,7 @@ func tick(dt: float) -> void:
 			if zeit < 135 and s.alarm < 0.9: s.alarm = 1.4 if zeit > 60 else 2.4
 			if P.length() < 85 or P.distance_to(Vector2(0, 76)) < 16: ende(true)
 			elif zeit <= 0: ende(false, "Der Drop kam ohne DJ")
-	if an != "" and an != "royale" and an != "fahrt" and not an in ["kaefig", "einkauf"] and P.distance_to(P0) > 330: ende(false, "Du hast den Einsatz verlassen")
+	if an != "" and an != "royale" and an != "online" and an != "fahrt" and not an in ["kaefig", "einkauf"] and P.distance_to(P0) > 330: ende(false, "Du hast den Einsatz verlassen")
 const ZETTEL := ["mate", "wurst", "obst", "holz", "feuer"]
 func _einkauf(P: Vector2, dt: float) -> void:
 	zeit -= dt; var fehlt := []
@@ -103,11 +104,12 @@ func _bombe(P: Vector2, dt: float) -> void:
 			for g: Dictionary in s.kampf.gegner: if Vector2(g.x - box.position.x, g.z - box.position.z).length() < 9: fort += dt * 5
 			if fort >= 100: ende(false, "Die Crew hat den Bass zerlegt")
 			elif zeit <= 0: s.splitter.los(box.position + Vector3(0, 1, 0), 60, 13, [Bau.ROT, Bau.GELB, Bau.WEISS]); s.beben = 1; ende(true)
+func zeig_sturm() -> void: sturm.position = Vector3(kreis.c.x, Geo.ground(kreis.c.x, kreis.c.y) + 40, kreis.c.y); sturm.scale = Vector3(maxf(0.1, kreis.r), 170, maxf(0.1, kreis.r))
 func _royale(P: Vector2, dt: float) -> void:
 	zeit += dt; var lebende: int = s.kampf.gegner.size(); var runde := 38.0
 	if zeit > 25: kreis.r = move_toward(kreis.r, kreis.zr, dt * 3.4)
 	if zeit > 25 + runde * (welle + 1): welle += 1; kreis.zr = maxf(14, kreis.zr * 0.58); s.ui.toast("Der Bass-Sturm zieht zu")
-	var draussen: bool = P.distance_to(kreis.c) > kreis.r; sturm.position = Vector3(kreis.c.x, Geo.ground(kreis.c.x, kreis.c.y) + 40, kreis.c.y); sturm.scale = Vector3(kreis.r, 170, kreis.r)
+	var draussen: bool = P.distance_to(kreis.c) > kreis.r; zeig_sturm()
 	if draussen and s.me.y < 40: s.kampf.schade(dt * (3 + welle * 2)); s.kampf.pause = 0
 	stat -= dt # Kaempfe der anderen untereinander
 	if stat <= 0:

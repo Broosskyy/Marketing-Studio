@@ -214,7 +214,7 @@ func _hieb() -> void:
 func _baue() -> void:
 	var q: Dictionary = s.bau.platz(Bauen.TEILE[teil], s._p3_abs(), s._p3_abs().y, s.blick)
 	if stoff < 10: s.ui.toast("Kein Material. Mit dem Hammer sammeln"); sperre = 0.8; return
-	if s.bau.setze(q): stoff -= 10; gebaut += 1; s.ton.fx("build"); sperre = W.bauen.takt
+	if s.bau.setze(q): s.netz.gebaut(q); stoff -= 10; gebaut += 1; s.ton.fx("build"); sperre = W.bauen.takt
 	else: sperre = 0.06
 func tick(dt: float) -> void:
 	for m in spuren: if m.visible: m.set_meta("t", m.get_meta("t") - dt); m.visible = m.get_meta("t") > 0
@@ -239,7 +239,9 @@ func tick(dt: float) -> void:
 	for g in gegner.duplicate():
 		if g.art == "boss": s.keller.boss(g, dt)
 		else: _gegner(g, dt)
-	for k in kisten.duplicate(): if frei and Vector2(k.x - s.me.x, k.z - s.me.z).length() < 2.0 and s.me.y < 2: oeffne(k)
+	for k in kisten.duplicate(): if frei and Vector2(k.x - s.me.x, k.z - s.me.z).length() < 2.0 and s.me.y < 2:
+		if k.has("nr"): s.netz.runde.oeffne(k)
+		else: oeffne(k)
 func _gegner(g: Dictionary, dt: float) -> void:
 	var P: Vector3 = s._p3_abs(); var m := _pos(g); var d := Vector2(P.x - g.x, P.z - g.z); var l := d.length(); g.o.visible = l < 260
 	if l > 320: return
