@@ -22,7 +22,99 @@ BIO
 
 
 ==================================================
-1 | TRAILER (am besten oben im Profil anheften)
+2D-1 | 2D-TRAILER (am besten oben im Profil anheften)
+==================================================
+Video:     2D_1_trailer.mp4
+Titelbild: 2D_1_titelbild.png
+Querformat: 2D_1_trailer_quer.mp4 (1920 x 1080, YouTube)
+
+Klein anfangen. Alles fressen. Riesig werden. 💥
+
+🌍 6 Welten
+👹 6 Bosse
+🗼 Tower Defense
+🎨 10 Skins zum Freispielen
+
+Kostenlos im Browser, ohne Installation.
+👉 Link in Bio
+
+#destroyeverything #gametrailer #indiegame #mech #mobilegame
+
+
+==================================================
+2D-2 | WERDE RIESIG
+==================================================
+Video:     2D_2_teaser_werde_riesig.mp4
+Titelbild: 2D_2_titelbild.png
+
+Sekunde 1: ein kleiner Mech.
+Sekunde 10: ein Problem für alle anderen. 😈
+
+Wie groß wirst du?
+👉 Link in Bio
+
+#destroyeverything #indiegame #mech #gaming #browsergame
+
+
+==================================================
+2D-3 | BOSS-DUELLE
+==================================================
+Video:     2D_3_teaser_boss_duelle.mp4
+Titelbild: 2D_3_titelbild.png
+Querformat: 2D_3_teaser_boss_duelle_quer.mp4 (1920 x 1080, YouTube)
+
+6 Bosse. Wen schaffst du? 👹
+
+Schreib die Nummer in die Kommentare!
+👉 Link in Bio
+
+#destroyeverything #bossfight #indiegame #mech #gaming
+
+
+==================================================
+2D-4 | SKIN-SCREENSHOT (zum Mitmachen)
+==================================================
+Video:     2D_4_teaser_skin_screenshot.mp4
+Titelbild: 2D_4_titelbild.png
+
+Mach einen Screenshot, das ist dein Mech. 📸
+
+Welchen hast du? Ab in die Kommentare!
+👉 Link in Bio
+
+#destroyeverything #screenshotgame #mech #indiegame #gaming
+
+
+==================================================
+2D-5 | NUR EXPLOSIONEN
+==================================================
+Video:     2D_5_teaser_explosionen.mp4
+Titelbild: 2D_5_titelbild.png
+
+10 Sekunden. Nur Explosionen. Gern geschehen. 💥
+
+Ton an! 🔊
+👉 Link in Bio
+
+#destroyeverything #explosion #satisfying #indiegame #gaming
+
+
+==================================================
+2D-6 | TOWER DEFENSE
+==================================================
+Video:     2D_6_teaser_tower_defense.mp4
+Titelbild: 2D_6_titelbild.png
+
+Am Anfang stehen zwei Türme. Am Ende kommen 15 Wellen. 🗼
+
+Hältst du durch?
+👉 Link in Bio
+
+#destroyeverything #towerdefense #strategygame #indiegame #gaming
+
+
+==================================================
+1 | TRAILER 3D-ARENA
 ==================================================
 Video:     1_trailer.mp4
 Titelbild: 1_titelbild.png
@@ -205,16 +297,23 @@ SO POSTEST DU (JEDES MAL GLEICH)
 3. "Titelbild bearbeiten" > "Aus Galerie hinzufügen" > passendes Titelbild.
 4. Text von oben einfügen, dann teilen.
 
-VORSCHLAG FÜR DIE REIHENFOLGE (alle zwei Tage ein Reel, ab dem Update auf beta.5)
-Tag 1:  1 Trailer (danach im Profil anheften)
-Tag 3:  2 Die Ankunft
-Tag 5:  4 Sechs Bosse (auf Kommentare antworten)
-Tag 7:  3 Klein zu riesig
-Tag 9:  8 Gameplay 3D-Arena
-Tag 11: 5 Welcher Skin? (auf Kommentare antworten)
-Tag 13: 6 Der letzte Treffer
-Tag 15: 7 Tower Defense
-Tag 17: 9 Ein ganzer Lauf
+VORSCHLAG FÜR DIE REIHENFOLGE (alle zwei Tage ein Reel)
+Die 2D-Videos passen schon zur jetzigen Website und können sofort raus:
+Tag 1:  2D-1 Trailer (danach im Profil anheften)
+Tag 3:  2D-3 Boss-Duelle (auf Kommentare antworten)
+Tag 5:  2D-2 Werde riesig
+Tag 7:  2D-4 Skin-Screenshot (auf Kommentare antworten)
+Tag 9:  2D-5 Nur Explosionen
+Tag 11: 2D-6 Tower Defense
+Die 3D-Videos erst, wenn 1.0.0-beta.5 auf der Website ist:
+Tag 13: 1 Trailer 3D-Arena
+Tag 15: 2 Die Ankunft
+Tag 17: 4 Sechs Bosse
+Tag 19: 3 Klein zu riesig
+Tag 21: 8 Gameplay 3D-Arena
+Tag 23: 5 Welcher Skin?
+Tag 25: 6 Der letzte Treffer
+Tag 27: 9 Ein ganzer Lauf
 
 MUSIK
 Musik und Geräusche stammen aus dem Spiel selbst, es ist kein fremdes Lied dabei.

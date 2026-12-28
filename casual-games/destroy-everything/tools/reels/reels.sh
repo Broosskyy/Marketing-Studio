@@ -4,6 +4,8 @@
 #   reels.sh setup                       copy of the project for recording, art layers for the end card
 #   reels.sh record [NAME...]            record all scenes of jobs.txt, or only the named ones
 #   reels.sh film tall|wide [NAME...]    record the scenes of film_jobs.txt: 3D arena, film camera (film.gd), no words, for all languages
+#   reels.sh flat tall|wide [NAME...]    record the scenes of flat_jobs.txt: 2D arena, close, with REEL_LANG
+#   reels.sh flat_cut tall|wide EDIT...  trailer|giant|duels|shot_of_you|boom|towers (flat.py), covers: flat_covers
 #   reels.sh try key=value ...           play a scene without pictures and print how the boss fight goes
 #   reels.sh still EDIT 10,200 OUT.png   single pictures of an edit
 #   reels.sh render EDIT ...             finished reels in $REEL_WORK/out (grow boss trailer run skins bosses defense arena; wide = trailer in 1920x1080)
@@ -19,7 +21,8 @@ mkdir -p "$R/raw" "$R/out/check" "$R/out/en" "$R/art"; cmd="$1"; shift || true
 
 scene() { # NAME key=value... -> raw/NAME.mp4 and raw/NAME.wav, cut to the first real picture
 	local name="$1"; shift; [ "$REEL_LANG" = de ] || { name="${name}_$REEL_LANG"; set -- "$@" "lang=$REEL_LANG"; }; local home; home="$(mktemp -d)"; local R="$REEL_WORK"
-	(cd "$R/src" && XDG_DATA_HOME="$home" XDG_CONFIG_HOME="$home" xvfb-run -a -s "-screen 0 1200x2000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 \
+	local src="$R/src"; [ "${REEL_SHAPE:-tall}" = tall ] || { src="$R/src_wide"; name="w_$name"; set -- "$@" shape=wide; }
+	(cd "$src" && XDG_DATA_HOME="$home" XDG_CONFIG_HOME="$home" xvfb-run -a -s "-screen 0 2000x2000x24" "$GODOT" --path . --rendering-driver opengl3 --fixed-fps 30 \
 		--write-movie "$R/raw/$name.avi" --script res://tools/reels/record.gd -- "$@") > "$R/raw/$name.log" 2>&1
 	local first; first="$(grep -oP 'REEL first picture \K\d+' "$R/raw/$name.log")"; rm -rf "$home"
 	grep -E "SCRIPT ERROR|Parse Error" "$R/raw/$name.log" | head -3
@@ -54,6 +57,9 @@ setup)
 	(cd "$R/src" && "$GODOT" --headless --path . --import > "$R/import.log" 2>&1) || true
 	node "$HERE/layers.js";;
 record) { if [ $# -gt 0 ]; then for n in "$@"; do grep "^$n " "$HERE/jobs.txt"; done; else cat "$HERE/jobs.txt"; fi; } | nice xargs -P3 -L1 bash -c 'scene "$@"' _;;
+flat) shape="$1"; shift # flat tall|wide [NAME...]
+	if [ "$shape" = wide ] && [ ! -d "$R/src_wide" ]; then cp -r "$R/src" "$R/src_wide"; sed -i 's/viewport_width=1080/viewport_width=1920/; s/viewport_height=1920/viewport_height=1080/' "$R/src_wide/override.cfg"; fi
+	{ if [ $# -gt 0 ]; then for n in "$@"; do grep "^$n " "$HERE/flat_jobs.txt"; done; else cat "$HERE/flat_jobs.txt"; fi; } | REEL_SHAPE="$shape" nice xargs -P3 -L1 bash -c 'scene "$@" clean=1 pick=0' _;;
 film) shape="$1"; shift # film tall|wide [NAME...]
 	if [ ! -d "$R/src_film" ]; then cp -r "$R/src" "$R/src_film"; sed -i 's/viewport_width=1080/viewport_width=270/; s/viewport_height=1920/viewport_height=480/' "$R/src_film/override.cfg"; fi
 	{ if [ $# -gt 0 ]; then for n in "$@"; do grep "^$n " "$HERE/film_jobs.txt"; done; else cat "$HERE/film_jobs.txt"; fi; } | nice xargs -P3 -L1 bash -c 'film "$@"' _ "$shape";;
@@ -61,8 +67,10 @@ try) h="$(mktemp -d)"; (cd "$R/src" && XDG_DATA_HOME="$h" XDG_CONFIG_HOME="$h" t
 still) cd "$HERE" && python3 still.py "$@";;
 render) cd "$HERE" && printf '%s\n' "$@" | nice xargs -P2 -I{} bash -c 'if [ {} = wide ]; then export REEL_SHAPE=wide; fi; python3 -c "import edits; edits.{}().render()"';;
 cinema) shape="$1"; shift; cd "$HERE" && printf '%s\n' "$@" | REEL_SHAPE="$shape" nice xargs -P2 -I{} bash -c 'python3 -c "import cinema; cinema.{}().render()"';;
+flat_cut) shape="$1"; shift; cd "$HERE" && printf '%s\n' "$@" | REEL_SHAPE="$shape" nice xargs -P2 -I{} bash -c 'python3 -c "import flat; flat.{}().render()"';;
+flat_covers) cd "$HERE" && python3 -c "import flat; flat.covers()";;
 cinema_covers) cd "$HERE" && python3 -c "import cinema; cinema.covers()";;
 covers) cd "$HERE" && python3 covers.py;;
 check) printf '%s\0' "$@" | xargs -0 -P2 -I{} bash -c 'check "$1"' _ {};;
-*) sed -n 2,14p "$0";;
+*) sed -n 2,16p "$0";;
 esac

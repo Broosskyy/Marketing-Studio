@@ -1,0 +1,15 @@
+d_scrap region=0 seed=3 stage=6 level=20 gear=2 from=5 secs=3.4 zoom=1.7 side=0 dark=0
+d_reactor region=1 seed=8 stage=6 level=20 gear=2 from=12.6 secs=3.4 zoom=1.7 side=0 dark=0
+d_harbor region=2 seed=3 stage=6 level=20 gear=2 from=19.7 secs=3.4 zoom=1.7 side=0 dark=0
+d_frost region=4 seed=7 stage=6 level=20 gear=2 from=5.2 secs=3.4 zoom=1.7 side=0 dark=0
+d_magma region=5 seed=5 stage=6 level=20 gear=2 from=20.6 secs=3.4 zoom=1.7 side=0 dark=0
+d_neon region=16 seed=14 stage=6 level=20 gear=2 from=13.1 secs=3.4 zoom=1.7 side=0 dark=0
+d_grow region=0 seed=7 from=0 secs=13 zoom=2.4 zoom2=1.5 side=0 dark=0
+d_b_scrap region=0 stage=4 level=16 seed=6 gear=2 from=43 secs=3.4 zoom=1.4 side=0.12 dark=0.1 part=0.33
+d_b_reactor region=1 stage=6 level=16 seed=4 gear=2 from=44 secs=3.4 zoom=1.4 side=0.12 dark=0.1 part=0.33
+d_b_harbor region=2 stage=6 level=18 seed=4 gear=2 from=42 secs=3.4 zoom=1.4 side=0.12 dark=0.1 part=0.33
+d_b_frost region=4 stage=4 level=22 seed=4 gear=2 from=57 secs=3.4 zoom=1.4 side=0.12 dark=0.1 part=0.33
+d_b_neon region=16 stage=6 level=24 seed=6 gear=2 from=60 secs=3.4 zoom=1.4 side=0.12 dark=0.1 part=0.33
+d_b_magma region=5 stage=9 level=24 gear=2 seed=16 from=58 secs=3.4 zoom=1.4 wide=3300 side=0.12 dark=0.1 part=0.33
+d_magma_end region=5 stage=9 level=24 gear=2 seed=16 from=75.4 secs=5 zoom=1.2 wide=3300 side=0.12 dark=0.1 part=0.30
+d_frost_end region=4 stage=4 level=22 seed=4 gear=2 from=63.6 secs=5 zoom=1.2 side=0.12 dark=0.1 part=0.30

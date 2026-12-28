@@ -12,7 +12,9 @@ LANG = os.environ.get("REEL_LANG", "de")
 OUT = R / "out" if LANG == "de" else R / "out" / LANG
 def L(de, en): return de if LANG == "de" else en
 FILM = lambda name: name.startswith("f_")   # film camera: no words in the picture, one recording for all languages, a wide one of its own
+FLAT = lambda name: name.startswith("d_")   # 2D arena, close: tall and wide recorded, with words of the game
 def raw(name, kind):
+    if FLAT(name): return R / f"raw/{'w_' if WIDE else ''}{name}{'' if LANG == 'de' else '_' + LANG}.{kind}"
     if FILM(name): return R / f"raw/{'w_' if WIDE else ''}{name}.{kind}"
     return R / f"raw/{name if LANG == 'de' else name + '_' + LANG}.{kind}"  # recordings show words of the game
 WIDE = os.environ.get("REEL_SHAPE", "tall") == "wide"  # 1920x1080 for YouTube and the store, from the same tall recordings
@@ -146,7 +148,7 @@ def widen(f, top=420):
 class Clip:
     """Reads a recording picture by picture."""
     def __init__(self, name, start, speed=1, top=420):
-        self.size = (H, W) if FILM(name) else (PH, PW); self.film = FILM(name)
+        self.film = FILM(name) or FLAT(name); self.size = (H, W) if self.film else (PH, PW)
         self.top = top; self.speed = speed; self.want = 0.0; self.read = 0
         self.p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-ss", f"{start:.4f}", "-i", str(raw(name, "mp4")), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, bufsize=PW * PH * 3)
         self.last = None
@@ -225,7 +227,7 @@ class LiveEnd:
         self.shade = (.86 - .40 * np.clip(np.abs(yy - .5) * 2, 0, 1) ** 1.5)[..., None]
     def draw(self, n, total):
         self.p = self.p or Clip(self.clip, self.start)
-        f = (cv2.LUT(self.p.next(), GRADE) * self.shade).astype(np.uint8)
+        f = self.p.next(); f = vivid(f) if FLAT(self.clip) else f; f = (cv2.LUT(f, GRADE) * self.shade).astype(np.uint8)
         b = self.beat; pulse = math.exp(-((n % b) / b) * 4); left = total - n + 9
         y = (330, 700, 830, 940) if WIDE else (560, 1150, 1290, 1420)
         s, a = slam(n - 1, left, 7); put(f, art("logo"), W / 2, y[0], s * (1.0 if WIDE else 1.12), a)
@@ -248,6 +250,63 @@ class Phones:
             k = max(0, 1 - (n - i * 3) / 7) ** 3; h = 1000; w = round(h * 9 / 16); x = 960 + (i - 1) * (w + 42) - w // 2; y = 40 + round(k * H)
             if y < H: im = cv2.resize(c.last, (w, h), interpolation=cv2.INTER_AREA); f[y:min(H, y + h), x:x + w] = im[:H - y]
         return f, 0
+
+_vy, _vx = np.mgrid[0:H, 0:W].astype(np.float32)
+_v = np.clip(1.10 - .62 * (np.hypot((_vx - W / 2) / (W * .72), (_vy - H * .48) / (H * .62))) ** 2.6, .30, 1.10)[..., None].astype(np.float32)
+_LIFT = np.clip(((np.arange(256) / 255.0) ** .80) * 1.10 * 255, 0, 255).astype(np.uint8)
+def vivid(f):
+    """2D arena: lighter ground, stronger colours, darker corners, so that the middle glows."""
+    f = cv2.LUT(f, _LIFT).astype(np.float32); grey = f.mean(2, keepdims=True)
+    return np.clip((grey + (f - grey) * 1.42) * _v, 0, 255).astype(np.uint8)
+
+def rays(colour, cx, cy, turn, low=.16):
+    """Sunburst in one colour, drawn small and scaled up."""
+    k = 4; yy, xx = np.mgrid[0:H // k, 0:W // k].astype(np.float32); dx, dy = xx - cx / k, yy - cy / k
+    d = np.hypot(dx, dy) / (max(W, H) / k); a = np.arctan2(dy, dx) + turn
+    m = (.55 + .45 * np.clip(np.sin(a * 11) * 4, -1, 1) * np.clip(d * 5, 0, 1)) * np.clip(1.15 - d * 1.35, low, 1.15)
+    return cv2.resize(np.clip(m[..., None] * np.array(colour[::-1], np.float32), 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_LINEAR)
+
+GAME = {}
+def game_art(path, size, glow=(255, 255, 255), flip=False):
+    """Picture of the game (or of art/), large, with a dark edge and a glow."""
+    key = (path, size, glow, flip)
+    if key not in GAME:
+        im = Image.open(R / path if path.startswith("art/tyrant") else SRC / path).convert("RGBA"); im = im.crop(im.getbbox()); k = size / max(im.size)
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        im = im.filter(ImageFilter.UnsharpMask(3, 60, 2)); pad = 90; big = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0)); big.paste(im, (pad, pad))
+        a = big.getchannel("A"); out = Image.new("RGBA", big.size, glow + (0,)); out.putalpha(a.filter(ImageFilter.GaussianBlur(34)).point(lambda v: int(v * .8)))
+        edge = Image.new("RGBA", big.size, (10, 8, 14, 0)); edge.putalpha(a.filter(ImageFilter.MaxFilter(9)))
+        GAME[key] = sprite(Image.alpha_composite(Image.alpha_composite(out, edge), big))
+    return GAME[key]
+
+class Versus:
+    """The mech against a boss: two halves slide together, VS falls on the beat."""
+    def __init__(self, beat, boss, colour, mech="art/wave01/player/player_mk4.webp", mine=(255, 170, 40)):
+        self.beat = beat; big = 900 if not WIDE else 820
+        self.a, self.b = game_art(mech, round(big * .86), mine), game_art(boss, big, colour, True); self.colour, self.mine = colour, mine; self.vs = word("VS", 330 if not WIDE else 300, WHITE, -6)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        d = (yy - H * .5) + (xx - W / 2) * .28 if not WIDE else (xx - W / 2) + (yy - H / 2) * .28
+        self.mask = np.clip(d / 6 + .5, 0, 1)[..., None]; self.line = np.clip(1 - np.abs(d) / 9, 0, 1)[..., None]
+    def draw(self, n, total):
+        k = (1 - min(1, n / 6)) ** 3; t = n * .010; hit = max(0, 1 - abs(n - 6) / 5)
+        pa, pb = ((W * .28 - 900 * k, H * .56), (W * .73 + 900 * k, H * .47)) if WIDE else ((W * .47 - 1100 * k, H * .745), (W * .53 + 1100 * k, H * .262))
+        low, high = rays(tuple(int(v * .75) for v in self.mine), *pa, t), rays(tuple(int(v * .75) for v in self.colour), *pb, -t)
+        one, two = (high, low) if not WIDE else (low, high)
+        f = (one * (1 - self.mask) + two * self.mask); f = (f * (1 - self.line) + 255 * self.line).astype(np.uint8)
+        sway = math.sin(n * .22) * 8; z = 1 + .0035 * n + .05 * hit
+        put(f, self.b, pb[0] + 26 * hit, pb[1] + sway, z); put(f, self.a, pa[0] - 26 * hit, pa[1] - sway, z)
+        s, a = slam(n - 6, total - n + 9); put(f, self.vs, W / 2, H / 2, s, a)
+        return f, 0
+
+class Show:
+    """Pictures of the game one after another, always in the same place. items: (path, colour, size), each for "each" pictures."""
+    def __init__(self, items, each, y=.5): self.items, self.each, self.y = items, each, y
+    def draw(self, n, total):
+        i = min(len(self.items) - 1, int(n / self.each)) if len(self.items) * self.each >= total - 1 else int(n / self.each) % len(self.items)
+        path, colour, size = self.items[i]; age = n - int(n / self.each) * self.each
+        f = rays(tuple(int(v * .62) for v in colour), W / 2, H * self.y, n * .012)
+        put(f, game_art(path, size, colour), W / 2, H * self.y, 1 + .16 * math.exp(-age / 2.2)); return f, 0
 
 # ---------------------------------------------------------------- sound
 def load(path):
@@ -276,10 +335,10 @@ class Reel:
         self.cuts, self.texts, self.sounds, self.dips = [], [], [], []
         self.n = 0
     def at(self, beats): return round(beats * self.beat)
-    def shot(self, clip, start, until, punch=.10, flash=.55, gain=1.0, shake=0.0, grade=True, speed=1, top=420):
+    def shot(self, clip, start, until, punch=.10, flash=.55, gain=1.0, shake=0.0, grade=True, speed=1, top=420, focus=None):
         """Until: beat at which this shot ends."""
         end = self.at(until) if until < 500 else until - 1000
-        self.cuts.append(dict(clip=clip, start=start, a=self.n, b=end, punch=punch, flash=flash, gain=gain, shake=shake, grade=grade, speed=speed, top=top)); self.n = end
+        self.cuts.append(dict(clip=clip, start=start, a=self.n, b=end, punch=punch, flash=flash, gain=gain, shake=shake, grade=grade, speed=speed, top=top, focus=focus)); self.n = end
     def frames(self, clip, start, count, **kw):
         self.cuts.append(dict(clip=clip, start=start, a=self.n, b=self.n + count, punch=kw.get("punch", .0), flash=kw.get("flash", .0), gain=kw.get("gain", 1.0), shake=0.0, grade=kw.get("grade", False), speed=kw.get("speed", 1))); self.n += count
     def end(self, beats, **kw):
@@ -290,6 +349,8 @@ class Reel:
     def live_end(self, beats, clip, start, **kw):
         n = round(beats * self.beat); self.cuts.append(dict(clip=None, a=self.n, b=self.n + n, card=LiveEnd(self.beat, clip, start, **kw), gain=0, flash=.9, punch=0, shake=0, grade=False))
         self.sound("boom", self.n, .95); self.n += n
+    def play(self, card, until, flash=.5):
+        end = self.at(until); self.cuts.append(dict(clip=None, a=self.n, b=end, card=card, gain=0, flash=flash, punch=0, shake=0, grade=False)); self.n = end
     def phones(self, names, start, until):
         end = self.at(until); self.cuts.append(dict(clip=None, a=self.n, b=end, card=Phones(names, start), gain=0, flash=.5, punch=0, shake=0, grade=False)); self.n = end
     def text(self, a, b, text, **kw): self.texts.append(Text(self.at(a), self.at(b), text, **kw))
@@ -314,6 +375,10 @@ class Reel:
                 if clip:
                     f = clip.next()
                     if only is not None and n not in want: continue
+                    if c.get("focus"):      # nearer to a place in the picture: x, y (parts of the picture), how much
+                        fx, fy, fz = c["focus"]; w, h = W / fz, H / fz; x = min(max(fx * W - w / 2, 0), W - w); y = min(max(fy * H - h / 2, 0), H - h)
+                        f = cv2.warpAffine(f, np.float32([[fz, 0, -x * fz], [0, fz, -y * fz]]), (W, H), flags=cv2.INTER_CUBIC)
+                    if FLAT(c["clip"]) or c["clip"].startswith("td_"): f = vivid(f)
                     if c["grade"]:
                         z = 1 + c["punch"] * math.exp(-age / 4.5) + .0009 * age
                         dx = dy = 0.0

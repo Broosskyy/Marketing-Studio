@@ -9,7 +9,9 @@ extends SceneTree
 const Bot = preload("res://tools/balance_bot.gd")
 var opt := {"scene":"run","region":"0","stage":"0","seed":"1","from":"0","secs":"6","clean":"0","zoom":"1.0","zoom2":"","level":"1",
 	"kit":"0","mech":"mech_original","aura":"aura_original","blast":"blast_original","beam":"beam_original","lang":"de","scout":"0",
-	"gear":"-1","pick":"0.8","after":"0","words":"0","speed":"2","reach":"0.14","middle":"0.52","pull":"0.9","gap":"110","dark":"0.17","wide":"2600","side":"0.2","three":"0"}
+	"gear":"-1","pick":"0.8","after":"0","words":"0","speed":"2","reach":"0.14","middle":"0.52","pull":"0.9","gap":"110","dark":"0.17","wide":"2600","side":"0.2","three":"0","snap":"0","out":"","slowkill":"0","shape":"tall","part":"0.24","banner":"1"}
+var had_foe := false
+var fell := -1
 var game
 var view
 var bot
@@ -61,7 +63,7 @@ func _initialize() -> void:
 		if pair.size()==2: opt[pair[0]] = pair[1]
 	# Movie mode records in the size of the project settings (override.cfg: 1080x1920): the game
 	# itself keeps its own size and is scaled up, as on a phone.
-	root.content_scale_size = Vector2i(640,900)
+	root.content_scale_size = Vector2i(640,900) if opt.shape=="tall" else Vector2i(1600,900)
 	bot = Bot.new()
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -100,6 +102,7 @@ func _begin_defense() -> void:
 func _defense_step(delta: float) -> bool:
 	var run = view.run
 	td_wait -= delta
+	if num("banner")<1.0: view.banner_time = 0.0
 	if run.running and td_wait<=0.0:
 		if not td_plan.is_empty():
 			var act: Array = td_plan.pop_front()
@@ -264,6 +267,30 @@ func _simulate(until: float, report: bool) -> void:
 		run.events.clear()
 	if report: print("%6.1f END won %s hp %.0f score %d destroyed %d" % [run.elapsed,run.won,run.hp,run.score,run.destroyed])
 
+# scout=3 with --headless: the seconds of a run in which most is blown up (weight of all blasts within 2.5 s).
+func _busy() -> void:
+	var run = view.run
+	var blasts := []
+	while run.running and run.elapsed<num("secs"):
+		if run.revive_offer: run.revive()
+		if run.choosing: run.choose(_pick(run))
+		_pilot(run,step)
+		run.tick(step,heading)
+		for e in run.events:
+			if e.has("p") and Vector2(e.p).distance_to(run.pos)<260.0: blasts.append([run.elapsed,minf(90.0,float(e.get("r",0.0)))])
+		run.events.clear()
+	var best := []
+	for i in range(int(run.elapsed*2.0)):
+		var sum := 0.0
+		for b in blasts:
+			if b[0]>=i*0.5 and b[0]<i*0.5+2.5: sum += b[1]
+		best.append([sum,i*0.5])
+	best.sort_custom(func(a,b): return a[0]>b[0])
+	var told := []
+	for b in best:
+		if told.size()<4 and told.all(func(t): return absf(t[1]-b[1])>=3.0): told.append(b)
+	print("BUSY region ",opt.region," seed ",opt.seed," stage ",opt.stage," ",told," end ",run.elapsed)
+
 # The arena alone over the whole picture. The field is larger than the picture, so the readouts at its
 # upper edge lie outside, and it is moved like a camera: the mech stays near the middle even at the edge
 # of a map, and a boss that is close enough is kept in the picture together with it.
@@ -290,7 +317,7 @@ func _frame_view() -> void:
 		if int(a.kind)==2 and float(a.hp)>0.0:
 			var apart: Vector2 = (Vector2(a.p)-run.pos)*view.zoom*scale
 			var both := apart*0.5
-			both.x = clampf(both.x,-screen.x*0.24,screen.x*0.24)
+			both.x = clampf(both.x,-screen.x*num("part"),screen.x*num("part"))
 			both.y = clampf(both.y,-screen.y*0.22,screen.y*0.22)
 			boss_share = move_toward(boss_share,1.0 if apart.length()<screen.y*0.75 else 0.0,0.05)
 			look = look.lerp(mech+both,boss_share)
@@ -308,6 +335,20 @@ func _frame_view() -> void:
 	place = target if shown<2 else place.lerp(target,0.18)
 	field.global_position = place
 
+# Prints when a boss comes and falls. slowkill=1: slow motion right after the white flash. snap=N: every N pictures one goes to out=.
+func _look_for_the_end() -> void:
+	if num("three")>0: return
+	var alive: bool = false
+	for a in view.run.actors:
+		if int(a.kind)==2 and float(a.hp)>0.0: alive = true
+	if alive and not had_foe: print("REEL boss there at ",shown*step)
+	if had_foe and not alive and fell<0:
+		fell = shown
+		print("REEL boss down at ",shown*step)
+	had_foe = had_foe or alive
+	if num("slowkill")>0.0: Engine.time_scale = 0.35 if fell>=0 and view.boss_burst<0.62 and shown-fell<70 else 1.0
+	if num("snap")>0 and shown%int(num("snap"))==0: root.get_texture().get_image().save_png("%s_%04d.png" % [opt.out,shown])
+
 func _process(delta: float) -> bool:
 	n += 1
 	if n==4 and game.has_method("_change_language"):
@@ -321,6 +362,10 @@ func _process(delta: float) -> bool:
 			_begin_defense()
 			return false
 		_begin_run()
+		if num("scout")==3:
+			_busy()
+			quit()
+			return true
 		if num("scout")==1:
 			_simulate(400.0,true)
 			quit()
@@ -373,6 +418,7 @@ func _process(delta: float) -> bool:
 			print("REEL played ",shown)
 			shown = 1000000
 	_frame_view()
+	_look_for_the_end()
 	if shown>=int(num("secs")/step):
 		print("REEL pictures ",shown," time ",run.elapsed," hp ",run.hp," form ",run.form+1)
 		print("SCORE fight %.1fs from %.1fs, well framed %d%%, revived %d, won %s, hp %.0f" % [fight/30.0,fight_from/30.0,100.0*good/maxf(1.0,fight),revived,run.won,run.hp])

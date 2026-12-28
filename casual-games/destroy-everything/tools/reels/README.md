@@ -37,3 +37,11 @@ liegen in `out/en`. Neue Wörter im Schnitt immer als `L("deutsch", "englisch")`
 
 Regeln: nur Inhalte zeigen, die in der veröffentlichten Fassung wirklich stecken. Kein Mehrspieler-Bild, solange er nicht
 live ist, kein Verweis auf den Play Store vor der Veröffentlichung dort. Videos und Aufnahmen gehören nicht ins Repository.
+
+## 2D trailer and teasers
+
+`flat_jobs.txt` are close shots of the 2D arena without words (`reels.sh flat tall|wide`), `flat.py` cuts them together with
+the large pictures of the game: boss duels, the four stages of the mech, the skins (`reels.sh flat_cut tall|wide trailer giant
+duels shot_of_you boom towers`, covers with `flat_covers`). Which seconds of a run are worth filming tells
+`record.gd -- scout=3 region=0 seed=3 stage=6 level=20 gear=2 secs=50` with `--headless`. The tower defense shots (`td_*`) are in `jobs.txt`.
+The picture of the Glitch Tyrant has to lie in `$REEL_WORK/art/tyrant.png` (900 px, from `art/arena_v070/glitch_tyrant.svg`).

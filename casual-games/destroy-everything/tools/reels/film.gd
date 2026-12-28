@@ -9,7 +9,7 @@ var had_boss := false
 var fallen := -1
 
 func _initialize() -> void:
-	opt.merge({"cam":"orbit","slow":"1","slowkill":"0","shape":"tall","snap":"0","out":"","pictures":"","pick":"0"},true)
+	opt.merge({"cam":"orbit","slow":"1","slowkill":"0","snap":"0","out":"","pictures":"","pick":"0"},true)
 	super()
 	opt.three = "1"
 	opt.clean = "1"
