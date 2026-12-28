@@ -19,7 +19,10 @@ func _ready() -> void:
 	Look.fonts()
 	data = Progress.load_state()
 	_sound()
-	add_child(Music.new())
+	var music := Music.new()
+	# No sound output in the build checks: music still running at the end is reported as a leak by the engine.
+	music.enabled = DisplayServer.get_name()!="headless"
+	add_child(music)
 	add_child(WebAway.new())
 	view = CityView.new()
 	view.data = data
