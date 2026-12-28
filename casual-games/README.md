@@ -1,35 +1,29 @@
-# Casual Games Studio — development branch
+# Casual Games
 
-Standalone Godot 4 / GDScript / Compatibility 2D portfolio. Existing Marketing-Studio products, children’s games and Loot Launch are out of scope. Never deploy the private repository wholesale.
+Eigenständige Spiele mit Godot 4.8 (Compatibility-Renderer). Nichts hier gehört zu Loot Launch oder den Kinderspielen: eigene Programme, eigene Spielstände, eigene Einträge in den Stores.
 
-## Projects
+| Spiel | Ordner | Stand |
+| --- | --- | --- |
+| **Destroy Everything** | [`destroy-everything`](destroy-everything) | Mech-Arena im Hochformat: World Eater, Tower Defense, Minispiele. Browserfassung veröffentlicht. |
+| **Block City** | [`block-city`](block-city) | 3D-Stadt aus Blöcken im Querformat: Letzter gewinnt, Team, Duell, Freies Bauen. Gegen Computer-Kämpfer, ohne Internet. Noch nicht veröffentlicht; Arbeitstitel. |
 
-| Title (working name) | Status |
+Was vor einer Veröffentlichung zu tun ist, steht in [`destroy-everything/docs/05_LAUNCHPLAN.md`](destroy-everything/docs/05_LAUNCHPLAN.md) (für beide Spiele) und in den Ordnern `docs/store` der Spiele.
+
+## Regeln
+
+- Beide Spiele bleiben getrennt: kein gemeinsamer Code, kein gemeinsamer Spielstand. Gemeinsam ist nur die Browserseite (Block City liegt dort im Unterordner `block-city/`).
+- Kein Kaufen von Vorteilen, keine bezahlten Zufallsgewinne, keine erzwungene Werbung. Computer-Gegner heißen auch so.
+- Veröffentlicht wird nur von Hand und nur nach ausdrücklicher Freigabe. Ein Push baut nur.
+- Keine Zugangsdaten, Schlüssel oder persönlichen Daten im Repository. Videos und Aufnahmen ebenfalls nicht.
+
+## Prüfen und bauen
+
+| Ablauf auf GitHub | Zweck |
 | --- | --- |
-| Destroy Everything | First source prototype; untested in Godot |
-| Dig to Hell | Planned |
-| Fat Duck | Planned |
-| Trash to Cash | Planned |
-| Toilet Empire | Planned |
-| Potato vs. Everything | Planned |
+| `casual-games-web.yml` | Tests und Browserfassung beider Spiele; veröffentlicht nur von Hand auf `main` |
+| `destroy-everything-native.yml`, `block-city-builds.yml` | Windows- und Android-Testfassungen |
+| `destroy-everything-release.yml`, `block-city-release.yml` | Pakete für Google Play (lädt nie selbst etwas hoch) |
+| `destroy-everything-device.yml`, `block-city-device.yml` | die echte App in Android-Emulatoren |
+| `destroy-everything-online.yml` | Server und Website von Destroy Everything |
 
-Open `destroy-everything/project.godot` in Godot 4.x and run F5. No dependencies, ads, accounts or assets from external sources in this prototype. Tap or click blocks, spend coins on power and automatic drones, clear boards, build deterministic combos. Local progress saves periodically and on pause/close. Partial board progress is not persisted. Basic generated sounds and particles; no final artwork or German translation yet. The world labels currently change but the board mechanics do not.
-
-Core modules live under destroy-everything/core until a second project validates the shared API. Keep builds and user data separate per title.
-
-## Test gate before any release
-
-- Import and run headless: `godot --headless --path destroy-everything --editor --import --quit` (from casual-games).
-- Launch smoke test: `godot --headless --path destroy-everything --quit-after 120`.
-- Manually test first hit, five-break chain, stage clear, purchase costs and insufficient coins, automatic hits, save/restart, corrupted primary save recovery, toggling effects and audio.
-- Check responsive touch and mouse at portrait/landscape, window resize, Android hardware, desktop and browser. Measure FPS before publishing.
-- Add proper cartoon art, stronger reward animations, accessibility, localization, and a balanced progression curve.
-- Add tests and export presets before generating Windows, Android APK/AAB or web builds.
-
-## Distribution and monetization
-
-First target Android, Windows and browser. Steam excluded for now; Apple later. Free public builds only after tests and approvals. itch.io and browser portals are candidates. No paid services or additional spend without owner approval. Do not mix this with child-directed products; review audience, privacy, consent, store rules, age ratings and platform-specific ad/payment SDKs before enabling revenue. No paid random rewards or artificial loss pressure. Ads never required to claim earned rewards. Optional purchases should be transparent and fixed-price. No credentials in Git.
-
-## Status
-
-Initial source files committed to feature/casual-games-core on 2026-12-13. Godot was unavailable in the authoring runtime. No engine execution, export, store submission, monetization, production deploy, or main-branch merge has been performed. Next: engine validation and a polished vertical slice of Destroy Everything before expanding to the other five games.
+Lokal: `godot --headless --path <Spiel> --import`, danach die Tests in `<Spiel>/tests`.

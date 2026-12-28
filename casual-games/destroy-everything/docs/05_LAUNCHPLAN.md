@@ -79,3 +79,25 @@ Zuerst erscheint die Offline-Ausgabe (Einzelspieler, ohne Internet), kurz danach
 - Für den Weg zum geschlossenen Test gibt es eine Schritt-für-Schritt-Anleitung mit allen Antworten: `docs/store/PLAY_CONSOLE.md` (Paket 94).
 - Neu im Spiel: Spielstand als Code mitnehmen, Infos für Fehlermeldungen kopieren, Seite „Datenschutz & Lizenzen“ (von Google und der Godot-Lizenz verlangt).
 - Zusätzlich von dir gebraucht: Name und Anschrift für die Datenschutzseite. Sie kommen als Repo-Variablen hinein, nicht ins Repo.
+
+## Stand 28.12. – zwei Spiele, beide zur Veröffentlichung vorbereitet
+
+| | Destroy Everything | Block City |
+|---|---|---|
+| Ordner | `casual-games/destroy-everything` | `casual-games/block-city` |
+| Version | 1.0.0-beta.5 (Code 14) | 1.0.0-beta.1 (Code 1) |
+| Paketname | `com.broosskyy.destroyeverything` | `com.broosskyy.blockcity` (vorläufig) |
+| Format | Hochformat | Querformat |
+| Alter (Schätzung) | USK 6 / PEGI 7 | USK 12 / PEGI 12 |
+| Online-Ausgabe | vorbereitet, folgt als Update | nein |
+
+**Fertig vorbereitet:** Store-Texte, Bilder, Versionshinweise, Fragebogen-Antworten und Datenschutz für beide. Pakete für Google Play bauen beide per Knopfdruck. Ohne Upload-Schlüssel sind sie mit einem Wegwerf-Schlüssel unterschrieben, Google nimmt sie dann nicht an.
+
+**Reihenfolge**
+1. Freigabe: Stand nach `main`, danach die Webseite (GitHub Pages) von Hand veröffentlichen. Block City liegt dort unter `/block-city/`.
+2. Endgültigen Namen und Paketnamen von Block City festlegen, Markenrechte beider Namen prüfen.
+3. Upload-Schlüssel, Name und Anschrift, Kontakt-E-Mail hinterlegen (`docs/store/PLAY_CONSOLE.md`, Schritt 1), Webseite noch einmal veröffentlichen: jetzt mit Datenschutzseiten.
+4. Google-Konto, zwei Apps anlegen, Fragebögen, Store-Einträge, geschlossene Tests.
+5. Render einrichten (`docs/12_RENDER.md`), Online-Ausgabe von Destroy Everything als Update nachschieben.
+
+**Weiter offen:** Test beider Spiele auf einem echten Handy, vor allem Tempo und Wärme in Block City.

@@ -15,8 +15,28 @@ func _initialize():
 	var args := OS.get_cmdline_user_args()
 	if args.size()>0: lang = args[0]
 	bot = Bot.new()
+	_played_save()
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+# The pictures show somebody who has played for a few days: a fresh save opens the first run instead of the menu.
+func _played_save() -> void:
+	var store = load("res://core/progress_store.gd")
+	var data: Dictionary = store.defaults()
+	data.language = lang
+	data.coins = 3200
+	data.eater_wins = 9
+	data.eater_best = 47327
+	data.eater_career.runs = 14
+	data.eater_career.bosses = 9
+	for i in data.eater_career.regions.size():
+		data.eater_career.regions[i].runs = 2
+		data.eater_career.regions[i].wins = 1
+	data.hero.xp = 3275
+	data.hero.chests = 14
+	data.hero.scrap = 168
+	data.hero.crystals = 39
+	data.destroyer_pass.xp = 1400
+	store.save_state(data)
 func _shot(name: String) -> void:
 	var img := root.get_texture().get_image()
 	img.save_png(ProjectSettings.globalize_path(out+"%s_%s.png" % [lang,name]))

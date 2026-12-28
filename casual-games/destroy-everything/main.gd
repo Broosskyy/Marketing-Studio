@@ -540,14 +540,6 @@ func _build_menu() -> void:
 		Art.action(online_main,Color("#9b6dff"))
 		AtlasSkin.icon(online_main,"nav_records",36)
 		hero_row.add_child(online_main)
-	city_button = _button("BLOCK CITY",_open_city)
-	city_button.custom_minimum_size.y = 64
-	city_button.add_theme_font_size_override("font_size",22)
-	Art.action(city_button,MENU_NEUTRAL)
-	city_button.icon = preload("res://art/city/card.webp")
-	city_button.expand_icon = true
-	city_button.add_theme_constant_override("icon_max_width",74)
-	menu_feature.add_child(city_button)
 	# One quiet line for a gift, an event, a promotion or a new set. Never a window, gone once seen.
 	offer_button = _button("",func() -> void: _open_online_shop(offer_shown))
 	offer_button.custom_minimum_size.y = 56
@@ -1029,8 +1021,6 @@ func _back_step() -> void:
 		return
 	if is_instance_valid(eater_view) and eater_view.visible:
 		eater_view.back_step()
-	elif is_instance_valid(city_view) and city_view.visible:
-		city_view.back_step()
 	elif is_instance_valid(rush_view) and rush_view.visible:
 		rush_view.back_step()
 	elif is_instance_valid(td_view) and td_view.visible:

@@ -374,9 +374,9 @@ if int(shell("getprop ro.build.version.sdk")) >= 28:
     adb("uninstall", APP); adb("install", "-g", apk, limit=300); time.sleep(3)
     start(); time.sleep(3); header(); picture("12_new_phone"); shell("input keyevent 3"); time.sleep(3)
     check(marked == 4321 and save().get("coins") == 4321, "the save comes back on a new phone (Android backup): %s%s" % (save().get("coins"), "" if local else ", the system had no test storage"))
-# The block city in 3D: opened from the menu, a match is started and steered.
+# The 3D arena: opened from the minigames, a run is started and steered.
 def green_button(image):
-    """Middle and lower edge of the lowest wide green button, as parts of the picture."""
+    """Middle of the lowest wide green button, as parts of the picture."""
     small = image.convert("RGB").resize((90, 200)); rows = []
     for y in range(200):
         line = [x for x in range(90) if (lambda c: c[1] > 140 and c[0] < 110 and c[2] < 150)(small.getpixel((x, y)))]
@@ -386,34 +386,32 @@ def green_button(image):
 
 if in_front(): shell("input keyevent 3"); time.sleep(3)
 shell("am force-stop " + APP); time.sleep(1)
+# Two wins open the minigames; with a finished run the game starts in its menu.
+shell("run-as %s sed -i -E 's/\"eater_wins\": *[0-9.]+/\"eater_wins\":2/; s/\"runs\": *[0-9.]+/\"runs\":3/' files/progress.json" % APP)
 refused = lambda: len(re.findall(r"exceed GL_MAX|_compile_specialization|SHADER ERROR", adb("logcat", "-d", limit=60)))
 known_refusals = refused()
-start(); time.sleep(3); menu = header()[1]
-tap(menu[0], menu[1], 2.5); play = green_button(picture("13_menu"))
-check(play is not None, "3D: the menu shows PLAY with the block city below")
-if play: tap(play[0], play[1] + 0.045, 4.0)
-image = picture("14_city_start"); begin = green_button(image)
-if (image.width > image.height) != (width > height): width, height = height, width
-print("Block city page: %s" % ("sideways" if width > height else "upright"))
-check(begin is not None, "3D: the start page of the block city opens")
-if begin: tap(begin[0], begin[1] - 0.03, 60.0 if os.environ.get("MODERN_GRAPHICS") == "true" else 25.0)
-image = picture("15_city")
-# A part of the screen without marks and buttons. Without a 3D picture it has one colour.
-field = image.crop((int(width * 0.1), int(height * 0.32), int(width * 0.9), int(height * 0.6))).resize((60, 60))
-colors = len(field.getcolors(3600) or range(3600))
-if os.environ.get("MODERN_GRAPHICS") == "true":
-    check(colors > 500, "3D: the block city is drawn (%d colours)" % colors)
-    drag(0.2, 0.8, 0.2, 0.7, 2500); drag(0.6, 0.45, 0.9, 0.45, 800); picture("16_city_later")
+start(); play = None; end = time.time() + 75
+while play is None and time.time() < end: time.sleep(3); play = green_button(picture(None))
+picture("13_menu"); card = None
+if play: tap(0.78, play[1] + 0.31, 3.0); image = picture("14_minigames"); card = wide_button(image, 0.80, 0.95)
+check(card is not None, "3D: the minigames show the 3D arena")
+modern = os.environ.get("MODERN_GRAPHICS") == "true"
+if card: tap(0.5, card, 12.0 if modern else 8.0)
+# Only the arena between the header and the start button: without a 3D picture this part has one colour.
+crop = lambda image: len(image.crop((0, int(height * 0.45), width, int(height * 0.8))).resize((60, 60)).getcolors(3600))
+colors = crop(picture("15_arena_3d"))
+if modern:
+    check(colors > 400, "3D: the arena is drawn (%d colours)" % colors)
+    tap(0.5, 0.958, 3.0); drag(0.5, 0.6, 0.8, 0.45, 2500); drag(0.5, 0.6, 0.2, 0.5, 2500); later = crop(picture("16_arena_3d_run"))
+    check(bool(running()) and in_front() and later > 400, "3D: a run is played in the arena (%d colours)" % later)
     new_refusals = refused() - known_refusals
     check(new_refusals == 0, "3D: every shader is accepted by the graphics driver (%d refused)" % new_refusals)
-    rates = re.findall(r"City picture: (.*)", adb("logcat", "-d", limit=60))
-    print("City picture: " + (rates[-1] if rates else "no measurement"))
 else:
     # The old graphics software of the emulator cannot draw any 3D of the engine, not even a plain cube.
     # The game has to notice it, say so and be back in its menu. The back key closes the message.
-    shell("input keyevent 4"); time.sleep(3); again = green_button(picture("16_city_later"))
-    back = play is not None and again is not None and abs(again[0] - play[0]) < 0.011 and abs(again[1] - play[1]) < 0.011
-    check(running() and in_front() and back, "without 3D graphics the game is back in its menu (PLAY before %s, now %s)" % (play, again))
+    shell("input keyevent 4"); time.sleep(3); again = green_button(picture("16_menu_again"))
+    back = play is not None and again is not None and abs(again[0] - play[0]) < 0.011 and abs(again[1] - play[1]) < 0.06
+    check(bool(running()) and in_front() and back, "without 3D graphics the game is back in its menu (PLAY before %s, now %s)" % (play, again))
 shell("input keyevent 3"); time.sleep(3)
 print("Memory: " + " ".join(re.findall(r"TOTAL(?: PSS)?:?\s+\d+", shell("dumpsys meminfo " + APP))[:1]))
 log = adb("logcat", "-d", limit=120)

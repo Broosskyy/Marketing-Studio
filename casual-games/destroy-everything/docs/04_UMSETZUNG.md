@@ -1341,3 +1341,12 @@ Anlass: „Grafik geht besser und krasser".
 - **Nicht geprüft:** ein echtes Handy. Das neue Bild kostet mehr Rechenzeit der Grafikeinheit als das alte.
 - **Querformat:** Die Stadt dreht das Handy beim Öffnen ins Querformat und beim Verlassen zurück ins Hochformat; der Rest des Spiels bleibt hoch. Im Browser entscheidet, wie das Handy gehalten wird, beides funktioniert.
 - **Behoben:** Nach dem Verlassen der Stadt blieb das Menü auf dem Handy verkleinert (Maßstab vom Querformat). Der Spieltest und die Geräteprüfung achten jetzt darauf; die Geräteprüfung lässt nur noch gut 1 % Abweichung zu.
+
+## Paket 128 – Zwei getrennte Spiele, Vorbereitung der Veröffentlichung (28.12.2026)
+
+Anlass: „alles für Release und live veröffentlichung vorbereiten" und „es sind zwei getrennte spiele".
+
+- **Die Block-Stadt ist jetzt ein eigenes Spiel** (`casual-games/block-city`, „Block City") mit eigener App, eigenem Spielstand und eigenem Store-Eintrag. Aus Destroy Everything ist sie entfernt, samt ihren acht Klängen und dem Feld `city`. Sie war hier nie veröffentlicht, kein veröffentlichter Spielstand verliert etwas.
+- **Destroy Everything** behält die 3D-Arena (Minispiele). Die Geräteprüfung öffnet sie jetzt über das Menü.
+- Store-Texte, Versionshinweise, Fragebögen und Datenschutz auf 1.0.0-beta.5, Store-Bilder neu aufgenommen.
+- Die Webseite baut beide Spiele, Block City liegt unter `/block-city/`. Veröffentlicht wird sie weiter nur von Hand.

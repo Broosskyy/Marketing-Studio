@@ -1,6 +1,6 @@
-# Store-Texte – Destroy Everything (Entwurf, Stand 23.12.2026)
+# Store-Texte – Destroy Everything (Entwurf, Stand 28.12.2026)
 
-Alle Aussagen entsprechen dem aktuellen Build 1.0.0-beta.4: keine Käufe, keine Werbung, kein Online-Zwang. Vor Änderungen am Spiel (Werbung, Käufe, Server) müssen diese Texte angepasst werden.
+Alle Aussagen entsprechen dem aktuellen Build 1.0.0-beta.5: keine Käufe, keine Werbung, kein Online-Zwang. Vor Änderungen am Spiel (Werbung, Käufe, Server) müssen diese Texte angepasst werden.
 Google-Play-Grenzen: Titel ≤ 30 Zeichen, Kurzbeschreibung ≤ 80 Zeichen, Beschreibung ≤ 4000 Zeichen.
 
 ## Deutsch
@@ -25,6 +25,7 @@ MODI FÜR JEDEN TAG
 • Endlos-Modus mit Mutatoren und täglicher Endlos-Herausforderung
 • Tower Defense: 6 Karten, 4 Turmarten zum Aufwerten und Verkaufen, 15 Wellen oder endlos
 • Jeden Tag drei neue Aufgaben, jede Woche ein Event mit drei Belohnungsstufen
+• 3D-Arena: alle Level und Bosse mitten aus dem Schlachtfeld
 • Klassik, Destroyer Rush und Boss Rush für zwischendurch
 
 FORTSCHRITT, DER SICH LOHNT
@@ -65,6 +66,7 @@ MODES FOR EVERY DAY
 • Endless mode with mutators and a daily Endless challenge
 • Tower Defense: 6 maps, 4 tower types to upgrade and sell, 15 waves or endless
 • Three new missions every day, a new event every week with three reward tiers
+• 3D arena: every stage and boss from right behind your mech
 • Classic, Destroyer Rush and Boss Rush for quick sessions
 
 PROGRESSION THAT MATTERS
@@ -83,6 +85,15 @@ FAIR
 • English and German
 • Adjustable interface size, music and effect volume, vibration, reduced effects
 
+## Versionshinweise 1.0.0-beta.5 (Play: höchstens 500 Zeichen je Sprache)
+**Deutsch:**
+Neu: die 3D-Arena. Du steuerst deinen Mech mitten im Schlachtfeld, links laufen, rechts umsehen. Alle Level und Bosse von World Eater sind dabei (Menü → Minispiele).
+Dazu viele kleine Verbesserungen.
+
+**English:**
+New: the 3D arena. Steer your mech right on the battlefield, walk with the left thumb, look around with the right. With all stages and bosses of World Eater (menu → Minigames).
+Plus many small improvements.
+
 ## Einordnung (Play Console)
 - Kategorie: Spiele → Action (alternativ Arcade)
 - Tags: Casual, Offline, Einzelspieler
@@ -95,7 +106,7 @@ FAIR
 - Kontakt-E-Mail für den Store-Eintrag (Pflichtfeld).
 
 ## Grafiken für den Store (`docs/store/screenshots/`)
-Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen (neu aufgenommen am 23.12.), 1080×1920 (Play: 2–8 Handy-Screenshots, 9:16).
+Erstellt mit `tools/store_screenshots.gd` aus echten Spielszenen (neu aufgenommen am 28.12.), 1080×1920. Play nimmt 2–8 Handy-Screenshots, 9:16.
 | Datei | Inhalt |
 |---|---|
 | `en_/de_01_menu` | Hauptmenü |
