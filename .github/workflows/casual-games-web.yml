@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.8 stable and matching templates
@@ -63,6 +63,26 @@ jobs:
           test -s "$RUNNER_TEMP/casual-site/index.pck"
           python3 "$project/tools/finish_web_export.py" "$RUNNER_TEMP/casual-site" "$GITHUB_SHA" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           if [ "${EDITION:-offline}" != online ]; then python3 "$project/tools/privacy_page.py" "$RUNNER_TEMP/casual-site"; fi
+      # The second game lies beside the first one, at /block-city/.
+      - name: Block City, validate and export
+        shell: bash
+        env:
+          BC_PRIVACY_URL: ${{ vars.BC_PRIVACY_URL }}
+          DE_CONTACT: ${{ vars.DE_CONTACT }}
+          DE_CONTROLLER: ${{ vars.DE_CONTROLLER }}
+        run: |
+          set -euxo pipefail
+          engine=Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/block-city"
+          out="$RUNNER_TEMP/casual-site/block-city"
+          python3 "$project/tools/set_app_info.py"
+          "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+          "$engine" --headless --path "$project" --quit-after 120 2>&1 | tee /tmp/smoke.log
+          mkdir -p "$out"
+          "$engine" --headless --path "$project" --export-release Web "$out/index.html" 2>&1 | tee /tmp/export.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log /tmp/smoke.log /tmp/export.log; then exit 1; fi
+          python3 "$project/tools/finish_web_export.py" "$out" "$GITHUB_SHA" "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/block-city/"
+          python3 "$project/tools/privacy_page.py" "$out"
       - uses: actions/upload-artifact@v4
         with:
           name: destroy-everything-web

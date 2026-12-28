@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Icon, start picture and Play preview of Block City; render.js opens it with ?view=…&raw=FOLDER (pictures.gd). -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: Lilita; src: url("../../ui/fonts/LilitaOne-Regular.ttf"); }
+@font-face { font-family: Nunito; src: url("../../ui/fonts/Nunito.ttf"); font-weight: 200 1000; }
+html, body { margin: 0; }
+#stage { position: relative; overflow: hidden; }
+#stage > * { position: absolute; }
+.logo { font-family: Lilita; line-height: .88; color: #fff; -webkit-text-stroke: 26px #0e1830; paint-order: stroke fill; filter: drop-shadow(0 12px 0 #060b18); }
+.logo b { font-weight: 400; color: #ffc93d; }
+.lines { font-family: Nunito; color: #f4f8ff; text-shadow: 0 3px 0 #0a0f1a, 0 0 18px #000c; }
+.made { font: 700 22px Nunito; letter-spacing: 3px; color: #b8c6dc; text-transform: uppercase; }
+</style></head><body><div id="stage"></div><script>
+const q = new URLSearchParams(location.search), view = q.get('view'), raw = 'file://' + q.get('raw') + '/', stage = document.getElementById('stage');
+let count = 11; const rnd = () => (count = (count * 16807) % 2147483647) / 2147483647;
+const add = (html) => stage.insertAdjacentHTML('beforeend', html);
+const box = (w, h) => { stage.style.width = w + 'px'; stage.style.height = h + 'px'; };
+// Sunset behind houses made of blocks, some blocks fly away.
+function sky(w, h, cell, floor) {
+  let s = `<svg width="${w}" height="${h}" style="left:0;top:0"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset=".55" stop-color="#ffb23a"/><stop offset="1" stop-color="#ffe08a"/></linearGradient><radialGradient id="r"><stop offset="0" stop-color="#fff6cf"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="${w * .5}" cy="${h * .44}" r="${h * .46}" fill="url(#r)"/>`;
+  const cube = (x, y, c, turn = 0) => `<g transform="rotate(${turn} ${x + cell / 2} ${y + cell / 2})"><rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${c}"/><rect x="${x}" y="${y}" width="${cell}" height="${cell * .14}" fill="#fff" opacity=".16"/><rect x="${x}" y="${y + cell * .86}" width="${cell}" height="${cell * .14}" fill="#000" opacity=".22"/></g>`;
+  const cols = Math.ceil(w / cell);
+  for (let i = 0; i < cols; i++) {
+    const side = Math.abs(i - (cols - 1) / 2) / (cols / 2), high = Math.round((floor + side * 3.2 + rnd() * 1.6));
+    for (let k = 0; k < high; k++) s += cube(i * cell, h - (k + 1) * cell, rnd() < .16 ? '#ffd98a' : ['#7d3552', '#8f3f58', '#6d2f4e'][Math.floor(rnd() * 3)]);
+  }
+  return s + '</svg>';
+}
+const glow = 'drop-shadow(0 0 10px #fff8) drop-shadow(0 18px 16px #3a103088)';
+if (view.startsWith('icon')) {
+  const full = view === 'icon_full', n = full ? 512 : 432; box(n, n);
+  if (full || view === 'icon_background') add(sky(n, n, n / 8, 1));
+  // The launcher cuts the adaptive layers down to the middle: the figure is smaller there.
+  const big = full ? n * 1.95 : n * 1.02, x = full ? -n * .50 : -n * .06, y = full ? -n * .50 : -n * .07;
+  if (view !== 'icon_background') add(`<div style="left:0;top:0;width:${n}px;height:${n}px;${full ? '' : `-webkit-mask-image:linear-gradient(#000 ${n * .80}px,#0000 ${n * .88}px)`}"><img src="${raw}hero_close.png" style="position:absolute;left:${x}px;top:${y}px;width:${big}px;filter:${view === 'icon_monochrome' ? 'grayscale(1) contrast(1.6) brightness(1.7)' : glow}"></div>`);
+} else if (view === 'feature') {
+  box(1024, 500); add(`<img src="${raw}city_wide.png" style="left:-420px;top:-190px;width:1560px;filter:saturate(1.2) brightness(.82)">`);
+  add('<div style="inset:0;background:radial-gradient(circle at 60% 48%,#ffb44a66,#0000 46%),linear-gradient(#0000 60%,#0a1226aa)"></div>');
+  add(`<img src="${raw}hero_fly.png" style="left:350px;top:-62px;width:620px;transform:scaleX(-1);filter:${glow}">`);
+} else {
+  box(1600, 900); stage.style.background = 'rgb(14,19,31)';
+  add(`<img src="${raw}city_wide.png" style="left:0;top:0;width:1600px;filter:saturate(1.15) brightness(.62)">`);
+  add('<div style="inset:0;background:radial-gradient(circle at 74% 45%,#ff9d3a77,#0000 34%),linear-gradient(90deg,rgb(14,19,31),#0e131fd0 26%,#0e131f66 56%,#0000 80%,rgb(14,19,31)),linear-gradient(rgb(14,19,31),#0000 14%,#0000 66%,rgb(14,19,31) 98%)"></div>');
+  add(`<img src="${raw}hero_fly.png" style="left:760px;top:-20px;width:880px;transform:scaleX(-1);filter:${glow}">`);
+  add('<div class="logo" style="left:110px;top:170px;font-size:190px;transform:rotate(-4deg)">BLOCK<br><b>CITY</b></div>');
+  add('<div class="lines" style="left:118px;top:560px;font-weight:900;font-size:44px">Eine Stadt aus Blöcken.<div style="font-weight:800;font-size:33px;color:#ffd98a;margin-top:8px">Wer bleibt als Letzter stehen?</div></div>');
+  add('<div class="made" style="left:120px;top:786px;display:flex;align-items:center;gap:16px">Made with <img src="godot_icon.png" style="height:50px"><img src="godot_word.png" style="height:28px"></div>');
+}
+Promise.all([document.fonts.ready, document.fonts.load('40px Lilita'), document.fonts.load('900 40px Nunito'), ...[...document.images].map((i) => i.decode())]).then(() => { document.body.dataset.ready = 1; });
+</script></body></html>

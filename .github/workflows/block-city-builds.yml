@@ -1,0 +1,98 @@
+name: Block City builds
+# Checks, browser version, Windows version and a test APK. Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - casual-games/block-city/**
+      - .github/workflows/block-city-builds.yml
+permissions:
+  contents: read
+concurrency:
+  group: block-city-builds-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [web, windows, android]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK and disposable test signing key
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          "$manager" --sdk_root="$sdk" "platform-tools" "build-tools;36.1.0" "platforms;android-36" > /dev/null
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Block City CI Test"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$sdk" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Import and checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/block-city"
+          "$engine" --headless --path "$project" --editor --import --quit 2>&1 | tee /tmp/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/import.log; then exit 1; fi
+          timeout 300 "$engine" --headless --path "$project" --script res://tests/checks.gd 2>&1 | tee /tmp/checks.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/checks.log; then exit 1; fi
+          grep -q 'Checks complete: 0 failures' /tmp/checks.log
+          # Every page on small, long and upright screens: nothing is cut off.
+          timeout 200 xvfb-run -a -s "-screen 0 1400x1000x24" "$engine" --path "$project" --rendering-driver opengl3 --script res://tests/pages.gd 2>&1 | tee /tmp/pages.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' /tmp/pages.log; then exit 1; fi
+          grep -q 'Pages complete: 0 failures' /tmp/pages.log
+      - name: Export
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine=/tmp/godot/Godot_v4.8-stable_linux.x86_64
+          project="$GITHUB_WORKSPACE/casual-games/block-city"
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"; cd "$out"
+          case ${{ matrix.platform }} in
+            web)
+              "$engine" --headless --path "$project" --export-release Web "$out/index.html" 2>&1 | tee /tmp/export.log
+              python3 "$project/tools/finish_web_export.py" "$out" "$GITHUB_SHA" ;;
+            windows)
+              "$engine" --headless --path "$project" --export-release "Windows Desktop" "$out/BlockCity.exe" 2>&1 | tee /tmp/export.log
+              test -s BlockCity.exe ;;
+            android)
+              "$engine" --headless --path "$project" --export-debug Android "$out/BlockCity-test.apk" 2>&1 | tee /tmp/export.log
+              tools="$ANDROID_HOME/build-tools/36.1.0"
+              "$tools/apksigner" verify BlockCity-test.apk
+              "$tools/aapt2" dump badging BlockCity-test.apk | tee /tmp/badging.txt | grep -E "^package:|dkVersion|uses-permission|application-label:"
+              grep -q "package: name='com.broosskyy.blockcity'" /tmp/badging.txt
+              grep -q "targetSdkVersion:'36'" /tmp/badging.txt
+              if grep android.permission.INTERNET /tmp/badging.txt; then exit 1; fi
+              python3 "$project/tools/check_page_size.py" BlockCity-test.apk ;;
+          esac
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/export.log; then exit 1; fi
+          sha256sum $(ls -p | grep -v /) > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: block-city-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out
+          retention-days: 7
