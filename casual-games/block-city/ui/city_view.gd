@@ -1001,10 +1001,15 @@ func _draw_marks() -> void:
 	if not touch and me.car<0 and fight.near_car()>=0: _text(Vector2(0,h*0.62),say("F: get in","F: einsteigen"),20,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,w)
 	if fight.mode==Fight.DUEL and fight.men.size()>1:
 		var other = fight.men[1]
-		var broad := minf(w*0.62,420.0)
-		var top := 40.0 if _wide() else MAP+128.0
-		_bar(Rect2((w-broad)*0.5,top,broad,16),other.hp/other.full,Color("#ff6a4a"))
-		_text(Vector2(0,top-7),say("%s  (computer)","%s  (Computer)") % other.name,17,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,w)
+		# On a wide screen between the own bars and the points, never on top of them.
+		var from_x := x+wide+24.0
+		var free := right-132.0-from_x
+		var beside := _wide() and free>=150.0
+		var broad := minf(free,420.0) if beside else minf(w*0.62,420.0)
+		var start := from_x+(free-broad)*0.5 if beside else (w-broad)*0.5
+		var top := 40.0 if beside else MAP+128.0
+		_bar(Rect2(start,top,broad,16),other.hp/other.full,Color("#ff6a4a"))
+		_text(Vector2(start,top-7),say("%s  (computer)","%s  (Computer)") % other.name,17,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,broad)
 	if me.car<0: _draw_slots()
 	var list := buttons()
 	for what in list: _draw_button(what,list[what][0],list[what][1])
