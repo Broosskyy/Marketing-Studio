@@ -222,7 +222,7 @@ class LiveEnd:
         self.beat, self.clip, self.start, self.p = beat, clip, start, None
         self.cta = button(cta, size=70); self.l1 = word(line, 54, WHITE, 0, face=NUNITO, edge=6); self.l2 = word(line2, 100, GOLD, 0)
         yy = np.mgrid[0:H, 0:W][0].astype(np.float32) / H
-        self.shade = (.72 - .42 * np.clip(np.abs(yy - .5) * 2, 0, 1) ** 1.5)[..., None]
+        self.shade = (.86 - .40 * np.clip(np.abs(yy - .5) * 2, 0, 1) ** 1.5)[..., None]
     def draw(self, n, total):
         self.p = self.p or Clip(self.clip, self.start)
         f = (cv2.LUT(self.p.next(), GRADE) * self.shade).astype(np.uint8)

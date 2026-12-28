@@ -7,8 +7,8 @@ def name(de, en, wide=None): return L(de, en) + (L("_quer", "_wide") if WIDE els
 BOSSES = [("f_scrap", L("EISENKOLOSS", "IRON COLOSSUS")), ("f_harbor", L("HAFENLEVIATHAN", "HARBOR LEVIATHAN")), ("f_reactor", L("REAKTORWÄCHTER", "REACTOR SENTINEL")),
           ("f_frost", L("FROSTWÄCHTER", "FROST WARDEN")), ("f_neon", L("GLITCH-TYRANN", "GLITCH TYRANT")), ("f_magma", L("MAGMATITAN", "MAGMA TITAN"))]
 SKINS = [("f_orig", "ORIGINAL"), ("f_ice", "FROST"), ("f_shadow", L("SCHATTEN", "SHADOW")), ("f_gold", "GOLD"), ("f_emerald", L("SMARAGD", "EMERALD"))]
-LAND, KILL_MAGMA, KILL_FROST = 3.37, 3.47, 3.3     # when the titan lands, when the bosses fall
-LOW, TOP = P(1330, 900), P(420, 170)
+LAND, KILL_MAGMA, KILL_FROST = 4.03, 3.47, 3.3     # when the titan lands, when the bosses fall. All boss scenes start with the boss falling from the sky, it lands after 0.6 s
+LOW, TOP = P(1330, 900), P(330, 170)
 
 def trailer():
     r = Reel(name("1_trailer", "1_trailer"), "boss", ["build", "build", "drop", "fill"] + ["drop"] * 5 + ["break", "fill"] + ["drop"] * 5 + ["break", "break"], .60)
@@ -22,7 +22,7 @@ def trailer():
     r.shot("f_hero", .3, 31, punch=.14, flash=.8, shake=12); r.shot("f_horde", .8, 36, punch=.14, flash=.7, shake=12)
     r.text(26, 35.8, L("ZERSTÖRE ALLES!", "DESTROY EVERYTHING!"), y=LOW, size=165)
     for k, (clip, who) in enumerate(BOSSES[:5]):
-        a = 36 + k * 2.5; r.shot(clip, .8, a + 2.5, punch=.18, flash=.7, shake=16); r.plate(a, a + 2.5, who, LOW + P(30, 60), size=78)
+        a = 36 + k * 2.5; r.shot(clip, .3, a + 2.5, punch=.18, flash=.7, shake=16); r.plate(a, a + 2.5, who, LOW + P(30, 60), size=78)
     r.text(36, 48.4, L("6 BOSSE", "6 BOSSES"), y=TOP, size=200, fill=RED)
     if WIDE: r.phones(["a1", "a2", "a3"], 3.4, 54.5)
     else: r.shot("a2", 2.2, 51.5, punch=.06, flash=.6); r.shot("a1", 1.2, 54.5, punch=.06, flash=.6)
@@ -31,7 +31,7 @@ def trailer():
     r.text(54.5, 60.4, L("DEIN LOOK.", "YOUR LOOK."), y=LOW, size=180, fill=BLUE)
     n = r.n; r.shot("f_magma_end", KILL_MAGMA - 4 * b, 71, punch=.10, flash=.7, shake=10, gain=1.2); r.sound("boom", n + r.at(4), 1.0)
     r.text(61, 64.3, L("EIN TREFFER NOCH.", "ONE MORE HIT."), y=LOW, size=130, fill=WHITE); r.text(65, 70.8, L("BIST DU BEREIT?", "ARE YOU READY?"), y=LOW, size=155)
-    r.live_end(8, "f_hero", 2.2)
+    r.live_end(6.5, "f_hero", 2.2)
     return r
 
 def arrive():
@@ -42,7 +42,7 @@ def arrive():
     r.text(.6, 4, L("HÖRST DU DAS?", "HEAR THAT?"), y=LOW, size=130, fill=WHITE, tilt=0); r.text(4.4, 7.7, L("DREH DICH UM.", "TURN AROUND."), y=LOW, size=135, fill=WHITE, tilt=0)
     r.shot("f_magma", .4, 17, punch=.18, flash=.8, shake=22); r.text(12, 16.8, L("MAGMATITAN", "MAGMA TITAN"), y=LOW, size=170, fill=RED)
     r.shot("f_magma_end", .6, 21, punch=.14, flash=.6, shake=14); r.text(17, 20.8, L("SCHAFFST DU IHN?", "CAN YOU BEAT IT?"), y=LOW, size=140, fill=WHITE)
-    r.live_end(8, "f_magma", 1.2)
+    r.live_end(6.5, "f_magma", 1.2)
     return r
 
 def bigger():
@@ -53,16 +53,16 @@ def bigger():
     r.shot("f_grow", 5 * b, 13, punch=0, flash=0, speed=2, gain=.8); r.text(5.2, 12.6, L("DU FRISST ALLES.", "YOU EAT EVERYTHING."), y=LOW, size=145, fill=BLUE)
     r.shot("f_grow", 21 * b, 18, punch=.05, flash=.5); r.text(13.2, 17.8, L("DAS BIST DU JETZT.", "THIS IS YOU NOW."), y=LOW, size=140)
     r.shot("f_scrap_in", 1.0, 23, punch=.16, flash=.8, shake=20); r.text(18.6, 22.8, L("UND DAS IST ER.", "AND THIS IS HIM."), y=LOW, size=145, fill=RED)
-    r.live_end(8, "f_scrap", 1.0)
+    r.live_end(6.5, "f_scrap", 1.0)
     return r
 
 def six():
     r = Reel(name("4_teaser_sechs_bosse", "4_teaser_six_bosses"), "boss", ["build"] + ["drop"] * 6 + ["break", "break"], .60, seed=12)
     r.shot("f_scrap_in", .7, 4, punch=.05, flash=0, shake=0); r.text(0, 3.9, L("WELCHER BOSS", "WHICH BOSS"), y=LOW - 80, size=130, fill=WHITE); r.text(.5, 3.9, L("MACHT DICH FERTIG?", "BREAKS YOU?"), y=LOW + 70, size=130, fill=RED)
     for k, (clip, who) in enumerate(BOSSES):
-        a = 4 + k * 3.5; r.shot(clip, .5, a + 3.5, punch=.18, flash=.8, shake=18)
+        a = 4 + k * 3.5; r.shot(clip, .25, a + 3.5, punch=.18, flash=.8, shake=18)
         r.text(a, a + 3.4, str(k + 1), y=TOP, size=300, tilt=-6); r.plate(a, a + 3.5, who, LOW + P(30, 60), size=84)
-    r.live_end(8, "f_neon", 1.0, line=L("Schreib die Nummer in die Kommentare!", "Comment the number!"))
+    r.live_end(6.5, "f_neon", 1.0, line=L("Schreib die Nummer in die Kommentare!", "Comment the number!"))
     return r
 
 def looks():
@@ -71,17 +71,17 @@ def looks():
         r.shot(clip, r.n / FPS % 4, (k + 1) * 3, punch=.14, flash=.8, shake=6); r.text(k * 3, k * 3 + 2.9, str(k + 1), y=TOP, size=300, tilt=-6); r.plate(k * 3, k * 3 + 3, who, LOW + P(30, 60), size=92)
     for k, i in enumerate((3, 1, 4, 2, 3, 1)): r.shot(SKINS[i][0], 3.2 + k * .25, 16 + k * .75, punch=.12, flash=.6)
     r.text(15, 19.6, L("WELCHER IST DEINER?", "WHICH ONE IS YOURS?"), y=LOW, size=130, fill=WHITE)
-    r.live_end(8, "f_gold", 1.5, line=L("Schreib deine Nummer in die Kommentare!", "Comment your number!"))
+    r.live_end(6.5, "f_gold", 1.5, line=L("Schreib deine Nummer in die Kommentare!", "Comment your number!"))
     return r
 
 def last_hit():
     r = Reel(name("6_teaser_letzter_treffer", "6_teaser_last_hit"), "boss", ["build", "drop", "break", "drop", "drop", "break", "break"], .54, seed=30)
     b = r.beat / FPS
-    r.shot("f_frost_end", KILL_FROST - 7 * b, 13, punch=0, flash=0, gain=1.25); r.sound("boom", r.at(7), 1.1)
-    r.text(.5, 6.6, L("LETZTER TREFFER …", "LAST HIT …"), y=LOW, size=140, fill=WHITE); r.text(7.6, 12.8, L("ZERLEGT.", "WRECKED."), y=LOW, size=210)
-    n = r.n; r.shot("f_magma_end", KILL_MAGMA - 3 * b, 22, punch=.12, flash=.8, shake=10, gain=1.25); r.sound("boom", n + r.at(3), 1.1)
-    r.text(16.5, 21.8, L("DER NÄCHSTE, BITTE.", "NEXT, PLEASE."), y=LOW, size=135, fill=RED)
-    r.live_end(8, "f_hero", 3.0)
+    r.shot("f_frost_end", KILL_FROST - 6 * b, 12, punch=0, flash=0, gain=1.25); r.sound("boom", r.at(6), 1.1)
+    r.text(.4, 5.7, L("LETZTER TREFFER …", "LAST HIT …"), y=LOW, size=140, fill=WHITE); r.text(6.6, 11.8, L("ZERLEGT.", "WRECKED."), y=LOW, size=210)
+    n = r.n; r.shot("f_magma_end", KILL_MAGMA - 3 * b, 21, punch=.12, flash=.8, shake=10, gain=1.25); r.sound("boom", n + r.at(3), 1.1)
+    r.text(15.6, 20.8, L("DER NÄCHSTE, BITTE.", "NEXT, PLEASE."), y=LOW, size=135, fill=RED)
+    r.live_end(6.5, "f_hero", 3.0)
     return r
 
 def covers():
