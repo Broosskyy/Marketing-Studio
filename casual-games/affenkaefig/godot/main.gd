@@ -83,6 +83,8 @@ func reise(id: String) -> void:
 func _reise(id: String) -> void:
 	if Geo.tief: Geo.tief.hinauf()
 	if laden.tueren.has(id): var t: Dictionary = laden.tueren[id]; var v: Vector2 = t.p + t.n * 5.0; hin(v.x, v.y, t.w + PI); stadt.update(_p3(), 4); setz_ziel(null); return
+	if Welt.BOSSE.has(id): var b: Vector2 = Welt.BOSSE[id].ort; hin(b.x, b.y - 48, 0.0); stadt.update(_p3(), 4); setz_ziel(null); return
+	if Welt.SCHREINE.has(id): var b: Vector2 = Welt.SCHREINE[id].ort; hin(b.x, b.y + 10, PI); stadt.update(_p3(), 4); setz_ziel(null); return
 	if Einsatz.ORTE.has(id): var e: Vector2 = Einsatz.ORTE[id].ort; hin(e.x, e.y + 3, PI); stadt.update(_p3(), 4); setz_ziel(null); return
 	var o := Geo.ort(id)
 	if id == "fest":

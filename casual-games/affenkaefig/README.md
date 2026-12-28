@@ -14,6 +14,12 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Begehbare Märkte: nehmen, zahlen, klauen, Pfand | `laden.gd` |
 | Story und Lavakeller mit Endgegner | `aufgabe.gd`, `keller.gd` |
 | Aufträge: Royale, Bombe, Käfigkampf, Rennen, Einkauf | `einsatz.gd`, `kaefig.gd` |
+| Goldmodus mit Bassstrahl | `macht.gd` |
+| Beute mit Seltenheit, Talente, Werkstatt | `beute.gd` |
+| Weltbosse, Klangschreine, Goldplatten, Erzadern, Sprungpilze, Himmelsduell | `welt.gd`, `golem.gd` |
+| Scanner und Hacken | `cyber.gd` |
+| Affentaxi, Zielbahn, Suchhubschrauber | `dienst.gd` |
+| Regen, nasse Straßen, Hologramme | `wetter.gd` |
 | Waffen, Kraftflug, Bauen, Autos, Flugzeuge | `kampf.gd`, `bauen.gd`, `auto.gd` |
 | Bahnhof mit Zug, Hangars, Stadt | `bahn.gd`, `hallen.gd`, `stadt.gd` |
 | Läden, Straßenmöbel, echte Hecken, Mauern, Gauben und Schornsteine | `gassen.gd` |
@@ -21,14 +27,14 @@ Offene Welt Mendig aus amtlichen Geodaten (Höhen, Häuser, Luftbild) mit Bahnho
 | Museumslay, Brunnen, Statuen, Spielplätze am echten Ort | `wahrzeichen.gd` |
 | Online: gemeinsam durch Mendig, Rufe, Duell, Royale | `netz.gd`, `runde.gd`, `../server/` |
 
-**Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, M Karte.
+**Steuerung PC:** WASD laufen und fahren, Maus umsehen, E benutzen, Leertaste springen und driften, 1 bis 0 Waffen, R laden, Q bauen, G Goldmodus, V Scan und Hack, I Tasche, B Sprungpilz, M Karte.
 **Handy:** links ziehen zum Laufen, rechts ziehen zum Umsehen, Knöpfe rechts unten.
-**Gamepad:** erst einen Knopf drücken, dann linker Stick laufen, rechter Stick umsehen, A springen, X benutzen, B Aktion, Y Waffe, Start Menü. Nicht mit echtem Gerät geprüft.
+**Gamepad:** erst einen Knopf drücken, dann linker Stick laufen, rechter Stick umsehen, A springen, X benutzen, B Aktion, Y Waffe, Steuerkreuz hoch Goldmodus, runter Scan, Start Menü. Nicht mit echtem Gerät geprüft.
 
 ```
 GODOT=/pfad/zu/godot tools/godot.sh      # baut die Browserfassung
 cd godot
-godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 (6 = Kamera und Eingabe, 7 = Stadt)
+godot --headless --path . --fixed-fps 60 -- probe=test     # ebenso test2 bis test7 und test10 (6 = Kamera und Eingabe, 7 = Stadt, 10 = Goldmodus, Beute, Bosse, Scanner, Taxi)
 godot --headless --path . --fixed-fps 60 -- probe=messung q=1 fahrt=1   # Ruckler beim Nachladen
 node ../tests/godot-touch.cjs bilder/    # Touch-Bedienung im echten Browser
 ```

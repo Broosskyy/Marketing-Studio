@@ -14,6 +14,10 @@ func _ready() -> void:
 		var R := func(m: int) -> float: return Performance.get_monitor(m)
 		print("MESS %-15s Aufrufe %5d  Dreiecke %5.2f Mio  Objekte %5d  Textur %4.0f MB  Puffer %4.0f MB" % [id, R.call(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), R.call(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, R.call(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), R.call(Performance.RENDER_TEXTURE_MEM_USED) / 1e6, R.call(Performance.RENDER_BUFFER_MEM_USED) / 1e6])
 		if s.probe.has("zerlege"): _zerlege(); continue
+		if s.probe.has("bildzeit"): # Dauer ganzer Bilder; ohne Grafikkarte nur als Vergleich zweier Staende brauchbar
+			var l := []
+			for i in 14: var a := Time.get_ticks_usec(); await RenderingServer.frame_post_draw; l.append((Time.get_ticks_usec() - a) / 1000.0)
+			l.sort(); print("MESS Bildzeit %s  Mitte %.0f ms  schnellstes %.0f ms" % [id, l[7], l[0]]); continue
 		var teile := {"alles": func() -> void: s._process(0.0166), "stadt": func() -> void: s.stadt.update(s._p3(), 1), "fest": func() -> void: s.fest.tick(s.beat, s.himmel.nacht, true), "leben": func() -> void: s._leben(0.0166, s._p(), 1.0), "marken": func() -> void: s.marken.tick(s.beat * 0.45, 0.0166, s.himmel.nacht), "kampf": func() -> void: s.kampf.tick(0.0166), "bahn": func() -> void: s.bahn.tick(0.0166), "orte": func() -> void: s.orte.tick(s._p(), s.beat, 0.0166), "rennen": func() -> void: s.rennen.tick(0.0166), "einsatz": func() -> void: s.einsatz.tick(0.0166), "aufgabe": func() -> void: s.aufgabe.tick(0.0166), "laden": func() -> void: s.laden.tick(0.0166), "himmel": func() -> void: s.himmel.tick(0.0166, s._p3()) if s.himmel.has_method("tick") else null}
 		var t := "MESS    ms:"
 		for n: String in teile:
