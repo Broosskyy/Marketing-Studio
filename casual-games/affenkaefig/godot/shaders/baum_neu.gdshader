@@ -27,5 +27,9 @@ void fragment() {
 #else
 	ALPHA = clamp(t.a, 0., 1.); ALPHA_SCISSOR_THRESHOLD = .4; ALPHA_ANTIALIASING_EDGE = .25; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(karten, 0).xy);
 #endif
-	vec3 r = texture(karten_n, vec3(UV, eb)).rgb * 2. - 1.; NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + (T * r.x - B * r.y) * .55); ALBEDO = t.rgb * tint * mix(.42, 1.12, ao); ROUGHNESS = .58; SPECULAR = .28 * ao; BACKLIGHT = t.rgb * tint * vec3(.85, 1.05, .3) * (.25 + .75 * ao); AO = mix(.35, 1., ao); AO_LIGHT_AFFECT = .35; }
+	vec3 r = texture(karten_n, vec3(UV, eb)).rgb * 2. - 1.; NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + (T * r.x - B * r.y) * .55); ALBEDO = t.rgb * tint * mix(.42, 1.12, ao); ROUGHNESS = .58; SPECULAR = .28 * ao; BACKLIGHT = t.rgb * tint * vec3(.85, 1.05, .3) * (.25 + .75 * ao);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	AO = mix(.35, 1., ao); AO_LIGHT_AFFECT = .35;
+#endif
+	 }
 }

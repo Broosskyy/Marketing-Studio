@@ -11,4 +11,4 @@ void fragment() { vec4 t = zweig(UV, floor(cu.x + .5));
 #else
 	ALPHA = clamp(t.a, 0., 1.); ALPHA_SCISSOR_THRESHOLD = .4; ALPHA_ANTIALIASING_EDGE = .25; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(karten, 0).xy);
 #endif
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL; vec3 c = t.rgb * mix(vec3(.8, .95, .7), vec3(1.25, 1.15, .8), cu.y) * cu.z, wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz); ALBEDO = c; ROUGHNESS = .6; SPECULAR = .25; BACKLIGHT = c * vec3(.7, .9, .3); EMISSION = c * laterne(wp, wn); }
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL; vec3 c = t.rgb * mix(vec3(.8, .95, .7), vec3(1.25, 1.15, .8), cu.y) * cu.z * (HOCH > 1. ? 1.5 : 1.), wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz); ALBEDO = c; ROUGHNESS = .6; SPECULAR = .25; BACKLIGHT = c * vec3(.7, .9, .3); EMISSION = c * laterne(wp, wn); }

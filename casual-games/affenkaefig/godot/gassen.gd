@@ -125,7 +125,7 @@ func _laser() -> void: # Hecken, Mauern und Dachaufbauten, wie der Laserscan sie
 func _heckenlage(h: Array) -> Transform3D: var p: Vector2 = h[0]; var v: Vector2 = Vector2(sin(h[1]), cos(h[1])) * h[2] / 2; var a := Geo.ground(p.x - v.x, p.y - v.y); var b := Geo.ground(p.x + v.x, p.y + v.y); return Transform3D(Basis(Vector3.UP, h[1]) * Basis(Vector3.RIGHT, -atan2(b - a, h[2])), Vector3(p.x, (a + b) / 2, p.y))
 func _hecke(q: Quader, h: Array) -> void:
 	var p: Vector2 = h[0]; var v: Vector2 = Vector2(sin(h[1]), cos(h[1])) * h[2] / 2; var a := Geo.ground(p.x - v.x, p.y - v.y); var b := Geo.ground(p.x + v.x, p.y + v.y); q.T = Transform3D(Basis(Vector3.UP, h[1]) * Basis(Vector3.RIGHT, -atan2(b - a, h[2])), Vector3(p.x, (a + b) / 2, p.y)); var l: float = h[2]; var y: float = h[4]; var br: float = h[5]; var z := int(absf(p.x * 3 + p.y * 7))
-	if h[3] == 0: q.hecke(l, y, br, (["33481f", "3a4e22", "2e421c"] if Natur.da() else ["3e5e20", "4c6826", "35541e"])[z % 3], z, s.stufe > 0 and not Natur.da())
+	if h[3] == 0: q.hecke(l, y, br, (["33481f", "3a4e22", "2e421c"] if Natur.da() and Himmel.stark() else ["3e5e20", "4c6826", "35541e"])[z % 3], z, s.stufe > 0 and not Natur.da())
 	elif y > 1.35 and z % 3 == 0: # Sichtschutz aus Holz
 		q.kiste(Vector3(0.05, y - 0.05, l), Vector3(0, y / 2 + 0.02, 0), "8a6238", 0.9, 0, 3); for i in int(l / 1.8) + 1: q.kiste(Vector3(0.1, y + 0.1, 0.1), Vector3(0, y / 2, -l / 2 + minf(l, i * 1.8)), "5a3f22", 0.9)
 	else:

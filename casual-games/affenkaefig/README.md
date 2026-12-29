@@ -104,7 +104,7 @@ Die Märkte stehen auf echten Grundrissen, tragen aber eigene Namen. Die Schrift
 sind eigene Entwürfe und keine offiziellen Logos.
 
 **Quellen:** Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet) · Karte © OpenStreetMap-Mitwirkende, ODbL ·
-Oberflächen und Himmel zum Teil Poly Haven, CC0 · Godot Engine, MIT. Die Nennung im Menü muss bleiben.
+Oberflächen, Himmel, Rinde, Zweige und Gräser zum Teil Poly Haven, CC0 · Godot Engine, MIT. Die Nennung im Menü muss bleiben.
 
 ## Ältere Fassung (three.js)
 

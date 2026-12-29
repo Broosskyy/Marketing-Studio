@@ -29,7 +29,7 @@ static func blattkarte() -> ArrayMesh: # eine geknickte Zweigkarte, Fuss am Ursp
 static func _flach(P: PackedVector3Array, N: PackedVector3Array, U: PackedVector2Array) -> ArrayMesh: var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TEX_UV] = U; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 static var laub_mat: ShaderMaterial
 static func hecken(l: Array, stufe: int) -> MultiMeshInstance3D: # l: [Lage, Laenge, Hoehe, Breite]; Zweige ueber alle Flaechen
-	var T: Array[Transform3D] = []; var C: Array[Color] = []; var z := RandomNumberGenerator.new(); z.seed = 7; var dicht: float = [5.0, 9.0, 16.0][stufe]; var w := AABB()
+	var T: Array[Transform3D] = []; var C: Array[Color] = []; var z := RandomNumberGenerator.new(); z.seed = 7; var dicht: float = [6.0, 12.0, 16.0][stufe]; var w := AABB()
 	for h: Array in l:
 		var o: Transform3D = h[0]; var b: float = maxf(0.16, h[3] / 2); var um: float = h[2] * 2 + b * 2; var gr := z.randf()
 		for i in int(h[1] * um * dicht): # Umfang abrollen: links hoch, oben, rechts

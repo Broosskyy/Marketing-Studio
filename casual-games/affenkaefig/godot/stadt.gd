@@ -96,10 +96,12 @@ func _natur() -> void:
 	fein_mat.set_shader_parameter("nahk", Vector4(0, 0, 0, 1))
 	for n: String in ["laub0", "laub1", "fichte", "busch"]: var o := _haufen(self, Natur.netz(n), fein_mat, PackedInt32Array([0]), AABB(Vector3(-1e4, -200, -1e4), Vector3(2e4, 700, 2e4))); o.visible = false; feine.append(o)
 func _haufen(on: Node, m: Mesh, ma: Material, l: PackedInt32Array, box: AABB) -> MultiMeshInstance3D: # je Baum nur seine Nummer, den Rest liest der Shader
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = m; _nummern(mm, l); mm.custom_aabb = box; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = ma; o.custom_aabb = box; on.add_child(o); return o
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = m; _nummern(mm, l); mm.custom_aabb = box; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = ma; o.custom_aabb = box; on.add_child(o); return o
 func _nummern(mm: MultiMesh, l: PackedInt32Array) -> void:
-	mm.instance_count = l.size(); var b := PackedFloat32Array(); b.resize(l.size() * 16)
-	for i in l.size(): var o := i * 16; b[o] = 1; b[o + 5] = 1; b[o + 10] = 1; b[o + 12] = l[i] % 1024; b[o + 13] = l[i] / 1024
+	mm.instance_count = l.size(); var b := PackedFloat32Array(); b.resize(l.size() * 20) # Farbe ausdruecklich weiss: im Handy-Renderer ist sie sonst Zufall
+	for i in l.size():
+		var o := i * 20; b[o] = 1; b[o + 5] = 1; b[o + 10] = 1; b[o + 12] = 1; b[o + 13] = 1; b[o + 14] = 1; b[o + 15] = 1
+		b[o + 16] = l[i] % 1024; b[o + 17] = l[i] / 1024
 	if l.size(): mm.buffer = b
 func _wald_neu(on: Node, u: int, n: int, box: AABB) -> Node3D:
 	var g := Node3D.new(); on.add_child(g); var L := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
@@ -127,7 +129,7 @@ func _gras() -> void:
 	var P := PackedVector3Array()
 	for i in 5: var a := i * 1.37; var c := cos(a); var s := sin(a); var l := 0.05 + i * 0.035; P.append_array([Vector3(c * -0.014 + s * l, 0, s * -0.014 + c * l), Vector3(s * l * 2.3, 0.13 + (i % 3) * 0.055, c * l * 2.3), Vector3(c * 0.014 + s * l, 0, s * 0.014 + c * l)])
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = [0, 11000, 20000][stufe]; gras.multimesh = mm; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/gras.gdshader"); gras.material_override = ma; ma.set_shader_parameter("halle", Hallen.OFFEN.keys().map(func(i: int) -> Vector4: var h: Dictionary = Hallen.L[i]; return Vector4(h.c[0], h.c[1], h.n[0], h.n[1]))); ma.set_shader_parameter("halb", Hallen.OFFEN.keys().map(func(i: int) -> Vector2: return Vector2(Hallen.L[i].tief, Hallen.L[i].breit))); gras.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gras.custom_aabb = AABB(Vector3(-9e3, -99, -9e3), Vector3(18e3, 999, 18e3)); add_child(gras)
-	if Natur.da(): ma.shader = load("res://shaders/gras_neu.gdshader"); Natur.stoff(ma, stufe == 2); ma.set_shader_parameter("S", [40.0, 48.0, 72.0][stufe]); mm.mesh = Natur.bueschel(); mm.instance_count = [0, 11000, 42000][stufe]
+	if Natur.da(): ma.shader = load("res://shaders/gras_neu.gdshader"); Natur.stoff(ma, stufe == 2); ma.set_shader_parameter("S", [36.0, 42.0, 72.0][stufe]); mm.mesh = Natur.bueschel(); mm.instance_count = [0, 14000, 42000][stufe]
 
 func haus_da(k: Vector2i) -> void:
 	if haeuser.has(k): return
