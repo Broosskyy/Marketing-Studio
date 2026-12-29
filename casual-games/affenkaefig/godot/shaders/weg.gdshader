@@ -13,7 +13,7 @@ void fragment() {
 	vec3 av = photo(org.z > .5 ? textureLod(luft, (wp.xz - org.xy) / 256., 5.).rgb : texture(karte, (wp.xz - BX.xy) / BX.zw).rgb), m = stoff2(l, u, n * (1. - geh)), r = rel(l, u), c; float hell = clamp(pow(max(dot(av, vec3(.3, .59, .11)) / .12, 0.), .3), .8, 1.2);
 	if (geh > .5) { c = vec3(.27, .255, .235) * m * hell; c = mix(c, vec3(.36, .35, .33) * mix(vec3(1.), stoff(PUTZ, wp.xz), .8), step(.93, ax)); c *= 1. - .45 * smoothstep(.918, .93, ax) * (1. - smoothstep(.93, .942, ax)); al = .97; }
 	else { float flick = step(.86, h21(floor(vec2(rd.y / 6., rd.x * 1.5 + 2.)))) * step(ax, .88) * (1. - smoothstep(30., 60., d)), abr = .8 + .2 * smoothstep(.35, .6, n3(vec3(wp.xz * 2.3, 5.)));
-		c = vec3(.17, .17, .175) * mix(vec3(1.), m, 1.25) * hell * (.88 + .24 * n); c *= 1. - .22 * flick; c *= 1. + .12 * smoothstep(.22, .0, abs(ax - .5)); c *= 1. - .3 * smoothstep(.9, 1., ax); al = .97;
+		float riss = abs(n3(vec3(wp.xz * .55, 11.)) + .12 * n3(vec3(wp.xz * 5., 2.)) - .56), rm = smoothstep(.55, .7, n3(vec3(wp.xz * .06, 21.))) * (1. - smoothstep(25., 60., d)); c = vec3(.098, .100, .107) * mix(vec3(1.), m, 1.35) * hell * (.88 + .24 * n); c *= 1. - .3 * flick; c *= 1. - .6 * rm * (1. - smoothstep(.008, .016, riss)); c *= 1. + .12 * smoothstep(.22, .0, abs(ax - .5)); c *= 1. - .3 * smoothstep(.9, 1., ax); al = .97;
 		float wr = abr * clamp(m.g, .7, 1.2); if (t < 2.5 && t > .5) c = mix(c, vec3(.66), (1. - smoothstep(.014, .02, ax)) * step(.5, fract(rd.y / 9.)) * wr); if (t < 1.5) c = mix(c, vec3(.66), smoothstep(.925, .932, ax) * (1. - smoothstep(.955, .962, ax)) * wr); }
 	al *= (1. - smoothstep(60., 170., d)) * (1. - smoothstep(.93, 1., ax) * (1. - geh) * .7);
 	vec2 na = nass(wp.xz); na.y *= 1. - .8 * geh; c *= 1. - na.x * mix(.38, .6, na.y);

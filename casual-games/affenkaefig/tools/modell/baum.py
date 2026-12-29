@@ -24,35 +24,36 @@ def biege(p, d, l, n, rng, wild, auf):  # Wuchslinie: etwas krumm, strebt nach o
     W = [p]; d = norm(d)
     for _ in range(n): d = norm(d + rng.normal(0, wild, 3) + np.array([0, auf, 0])); W.append(W[-1] + d * l / n)
     return W, d
-def laub(saat, nah=True):  # 12 m hoch gebaut, Krone 4,1 m Radius
+def laub(saat, nah=True, karg=False):  # 12 m hoch gebaut, Krone 4,1 m Radius
     rng = np.random.default_rng(saat); n = Netz(); H = 12.; M = np.array([0, 7.3, 0]); F = np.array([4.1, 4.6, 4.1]); St, _ = biege(np.zeros(3), np.array([rng.normal(0, .04), 1, rng.normal(0, .04)]), 9.6, 9, rng, .055, .06); St = [St[0] - [0, .3, 0]] + St[1:]
     R = [.30, .215, .19, .175, .155, .13, .105, .08, .05, .02]; rohr(n, St if nah else St[::3], R if nah else R[::3], 12 if nah else 5)
     ziele = []; at = lambda h: (lambda i, f: np.array(St[i]) * (1 - f) + np.array(St[i + 1]) * f)(min(8, int(h / 9.6 * 9)), h / 9.6 * 9 - min(8, int(h / 9.6 * 9))); na = 17
     for i in range(na):
         h = 2.9 + 6.2 * (i / (na - 1)) ** .9; a = i * 2.39996 + rng.normal(0, .25); p = at(h); st = .25 + 1.0 * i / na; d = np.array([math.cos(a), st, math.sin(a)]); ziel = max(.9, F[0] * math.sqrt(max(.06, 1 - ((h + .9 - M[1]) / F[1]) ** 2)) * rng.uniform(.78, 1.0)); W, dd = biege(p, d, ziel, 5, rng, .11, .05)
-        r0 = .085 * (1 - .55 * i / na); (nah or i % 3 == 0) and rohr(n, W if nah else W[::5], np.linspace(r0, .014, 6) if nah else [r0, .02], 6 if nah else 3)
+        r0 = .085 * (1 - .55 * i / na); (nah or i % 3 == 0 and not karg) and rohr(n, W if nah else W[::5], np.linspace(r0, .014, 6) if nah else [r0, .02], 6 if nah else 3)
         for j in range(5):
             k = 1 + j * .8; q = W[int(k)] * (1 - k % 1) + W[min(5, int(k) + 1)] * (k % 1); s = -1 if j % 2 else 1; e = norm(W[-1] - W[0]); sd = norm(np.cross(e, [0, 1, 0])) * s; dd2 = norm(e * .7 + sd * rng.uniform(.6, 1.1) + np.array([0, rng.uniform(-.1, .55), 0])); W2, d3 = biege(q, dd2, rng.uniform(.8, 1.35) * (1.15 - .1 * j), 3, rng, .16, .03); nah and rohr(n, W2, [.028, .02, .013, .006], 3); ziele += [(W2[2], d3), (W2[3], d3)] if nah else [(W2[2], d3)]
         ziele += [(W[-1], dd), (W[-2], norm(dd + rng.normal(0, .5, 3)))]
+    if karg: ziele = ziele[::3]
     for p, d in ziele:
-        g = rng.uniform(1.15, 1.6) if nah else rng.uniform(2.0, 2.5); m = 3 if nah else 2
+        g = rng.uniform(1.15, 1.6) if nah else rng.uniform(2.9, 3.5) if karg else rng.uniform(2.0, 2.5); m = 3 if nah else 1 if karg else 2
         for c in range(m): dv = norm(d * .55 + norm((p - M) / F) * .5 + rng.normal(0, .33, 3) + np.array([0, .1, 0])); qv = norm(np.cross(dv, [0, 1, 0]) + rng.normal(0, .45, 3)); karte(n, p - dv * g * .38, dv, qv, g, rng.integers(0, 4), M, F)
     return n, H, 4.1
-def fichte(saat, nah=True):  # 14 m, Quirle mit haengenden Aesten
-    rng = np.random.default_rng(saat); n = Netz(); H = 14.; rohr(n, [[0, -.3, 0], [0, 4, 0], [.05, 9, 0], [0, 13.6, 0]], [.24, .18, .10, .012], 10 if nah else 4); M = np.array([0, 4.5, 0]); F = np.array([3., 9.5, 3.]); q = 21 if nah else 10
+def fichte(saat, nah=True, karg=False):  # 14 m, Quirle mit haengenden Aesten
+    rng = np.random.default_rng(saat); n = Netz(); H = 14.; rohr(n, [[0, -.3, 0], [0, 4, 0], [.05, 9, 0], [0, 13.6, 0]], [.24, .18, .10, .012], 10 if nah else 4); M = np.array([0, 4.5, 0]); F = np.array([3., 9.5, 3.]); q = 21 if nah else 7 if karg else 10
     for i in range(q):
-        h = 1.3 + 12.1 * (i / (q - 1)) ** .92; L = 3.0 * (1 - (h - .6) / 14.) ** .82 + .25; m = (7 if nah else 5) if i < q - 4 else 4
+        h = 1.3 + 12.1 * (i / (q - 1)) ** .92; L = 3.0 * (1 - (h - .6) / 14.) ** .82 + .25; m = (7 if nah else 4 if karg else 5) if i < q - 4 else 4
         for j in range(m):
             a = j / m * 2 * math.pi + i * 1.9 + rng.normal(0, .14); l = L * rng.uniform(.85, 1.1); d = np.array([math.cos(a), -.22 + .5 * i / q, math.sin(a)]); p = np.array([0, h + rng.normal(0, .1), 0]); qv = np.array([-math.sin(a), rng.normal(0, .22), math.cos(a)]); karte(n, p, d, qv, l * 1.05, 4 + rng.integers(0, 2), M, F, .10)
             if nah and l > 1.0: karte(n, p + norm(d) * l * .3 + [0, -.05, 0], d + [0, .12, 0], qv + rng.normal(0, .35, 3), l * .75, 4 + rng.integers(0, 2), M, F, .1)
     n and karte(n, np.array([0, 12.7, 0]), np.array([0, 1., 0]), np.array([1., 0, 0]), 1.4, 4, M, F, .05); return n, H, 3.0
-def busch(saat, nah=True):  # 2 m
+def busch(saat, nah=True, karg=False):  # 2 m
     rng = np.random.default_rng(saat); n = Netz(); M = np.array([0, .7, 0]); F = np.array([1.05, 1.2, 1.05]); z = 46 if nah else 14
     for i in range(z): y = 1 - (i + .4) / z * 1.15; r = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996; d = np.array([math.cos(a) * r, y + .2, math.sin(a) * r]); g = rng.uniform(.85, 1.15) * (1 if nah else 1.5); p = M + np.array([d[0] * .55, d[1] * .5, d[2] * .55]); karte(n, p - norm(d) * g * .35, norm(d + rng.normal(0, .3, 3) + [0, .3, 0]), np.cross(d, [0, 1, 0]) + rng.normal(0, .4, 3), g, rng.integers(0, 4), M, F)
     return n, 2., 1.05
 if __name__ == '__main__':
     z = sys.argv[1] + '/'
     for name, f, saat in (('laub0', laub, 2), ('laub1', laub, 9), ('fichte', fichte, 4), ('busch', busch, 6)):
-        for nah in (True, False):
+        for nah, karg, kurz in ((True, False, ''), (False, False, '_m'), (False, True, '_k')):
             if name == 'laub1' and not nah: continue
-            n, H, R = f(saat, nah); n.P = [p / [R, H, R] for p in n.P]; n.raus(z + f"{name}{'' if nah else '_m'}.bin")
+            n, H, R = f(saat, nah, karg); n.P = [p / [R, H, R] for p in n.P]; n.raus(z + f"{name}{kurz}.bin")

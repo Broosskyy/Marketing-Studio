@@ -104,7 +104,7 @@ func _nummern(mm: MultiMesh, l: PackedInt32Array) -> void:
 func _wald_neu(on: Node, u: int, n: int, box: AABB) -> Node3D:
 	var g := Node3D.new(); on.add_child(g); var L := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for i in range(u, u + n): if dat[wo + i * 4 + 2] > 0: L[mini(2, dat[wo2 + i * 4 + 2])].append(i)
-	for a in 3: if L[a].size(): _haufen(g, Natur.netz(ARTEN[a][0] + "_m"), mittel_mat, L[a], box)
+	for a in 3: if L[a].size(): _haufen(g, Natur.netz(ARTEN[a][0] + ("_m" if stufe == 2 else "_k")), mittel_mat, L[a], box)
 	return g
 func _feine(p: Vector3) -> void:
 	var q := Vector2(p.x, p.z); if q.distance_to(fein_ort) < 12: return
