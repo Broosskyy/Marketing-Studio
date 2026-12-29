@@ -38,7 +38,7 @@ for hd, p in read(M['areas'], 1):
 WI = [13, 8, 6.8, 6, 4.2, 3.2, 1.8, 32, 14]
 for hd, p in sorted(read(M['roads'], 2), key=lambda q: -q[0][0]):
     t = int(hd[0]); dr.line(px(p), fill=(0, 0, 0) if t == 6 else (0, 0, 255), width=max(1, round((WI[t] + 2) * sx)), joint='curve')
-im.resize((S, S), Image.LANCZOS).save(O + '/maske.png', optimize=True); os.replace(O + '/maske.png', O + '/maske.bin'); print('maske', os.path.getsize(O + '/maske.bin') // 1024, 'kB')
+im.resize((S, S), Image.LANCZOS).save(O + '/maske.png', optimize=True); os.remove(O + '/maske.png') if os.path.exists(O + '/maske.bin') and 'neu' not in sys.argv else os.replace(O + '/maske.png', O + '/maske.bin'); print('maske', os.path.getsize(O + '/maske.bin') // 1024, 'kB')
 
 # Blattwerk: nahe Buescheltextur (Laub, Nadel) und Fernbild (Laub, Nadel, Busch)
 import colorsys, math, random
