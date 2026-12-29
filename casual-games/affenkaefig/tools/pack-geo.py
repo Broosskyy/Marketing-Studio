@@ -5,7 +5,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); G, O = R + '/public/geo', R + '/godot/data'; os.makedirs(O + '/a', exist_ok=True)
 J = lambda n: json.load(open(f'{G}/{n}.json')); un = lambda s: np.frombuffer(zlib.decompress(base64.b64decode(s)), np.uint8)
-def save(n, b): open(f'{O}/{n}.bin', 'wb').write(b); print(n, len(b) // 1024, 'kB')
+def save(n, b):  # vorhandene Dateien bleiben: spaetere Werkzeuge (Gleise, Plaetze) haben sie ergaenzt; mit 'neu' wird alles frisch gebaut
+    if os.path.exists(f'{O}/{n}.bin') and 'neu' not in sys.argv: return
+    open(f'{O}/{n}.bin', 'wb').write(b); print(n, len(b) // 1024, 'kB')
 h = J('hoehe'); w, H = h['w'], h['h']; b = un(h['d']); v = (b[:w * H].astype(np.int32) | b[w * H:].astype(np.int32) << 8).reshape(H, w); d = (v >> 1) ^ -(v & 1); hi = np.cumsum(np.cumsum(d, 0), 1).astype('<i2').view(np.uint8).reshape(H, w, 2)[:, :, ::-1]; Image.fromarray(hi.copy(), 'LA').save(O + '/hoehe.png', optimize=True); os.replace(O + '/hoehe.png', O + '/hoehe.bin'); print('hoehe', os.path.getsize(O + '/hoehe.bin') // 1024, 'kB')
 hq = np.cumsum(np.cumsum(d, 0), 1) / 10
 def gh(x, z): fx, fz = (x - h['x']) / 4, (z - h['z']) / 4; i, j = int(fx), int(fz); u, q = fx - i, fz - j; a, b_, c, d_ = hq[j, i], hq[j, i + 1], hq[j + 1, i], hq[j + 1, i + 1]; return a + (b_ - a) * u + (c - a) * q if u + q < 1 else d_ + (c - d_) * (1 - u) + (b_ - d_) * (1 - q)
