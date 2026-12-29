@@ -14,7 +14,7 @@ void fragment() {
 	vec3 p = lp, n = normalize(ln); float ax = abs(p.x), d = length(VERTEX), e = clamp(d * .0011, .003, .06), nr = 1. - smoothstep(14., 45., d), G = mass.y, H = mass.z, art = mass.w;
 	float r1 = length(p.zy - vec2(rad.x, rad.z)), r2 = length(p.zy - vec2(rad.y, rad.z)), rr = min(r1, r2); if (rr < rad.z + .06 && ax > mass.x - .3 && abs(n.x) > .35) discard;
 	float seite = smoothstep(.45, .62, abs(n.x)), vorn = smoothstep(.55, .7, n.z), hint = smoothstep(.55, .7, -n.z);
-	vec3 c = lack.rgb; float ro = .16, me = .15, gl = 0.; vec3 em = vec3(0.);
+	vec3 c = lack.rgb; float ro = .32, me = .2, gl = 0.; vec3 em = vec3(0.);
 	if (art > 1.5 && art < 2.5) c = mix(c, vec3(.78, .74, .64), smoothstep(G - .05 - e, G - .05 + e, p.y));
 	if (art > 2.5) { float s = step(abs(p.y - .7), .13) * seite; c = mix(c, vec3(.02), s * step(.5, fract(p.z * 1.6 + p.y * 1.6))); }
 	if (art > .5 && art < 1.5) c = mix(c, vec3(.85), linie(ax - .2, .1, e) * step(.4, n.y) * step(p.z, 2.1));
@@ -42,5 +42,5 @@ void fragment() {
 	c = mix(c, vec3(.012, .015, .018), gl); ro = mix(ro, .04, gl); me *= 1. - max(gl, max(dun, sw));
 	vec3 vw = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.)).xyz), nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz), rf = reflect(vw, nw); float fr = pow(max(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 0.), 4.), hz = smoothstep(-.04, .1, rf.y + .05 * n3(vec3(rf.xz * 5., 1.)));
 	vec3 sp = mix(vec3(.05, .048, .045), mix(vec3(.72, .78, .84), vec3(.2, .36, .62), smoothstep(.05, .7, rf.y)), hz) * max(.03, 1. - night); em += sp * mix(.03 + .45 * fr, .14 + .7 * fr, gl) * (1. - dun) * (1. - sw);
-	ALBEDO = c; ROUGHNESS = ro; METALLIC = me; SPECULAR = .5; EMISSION = em + c * laterne((INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz, nw) * .7;
+	ALBEDO = c; ROUGHNESS = ro; METALLIC = me; SPECULAR = .5; CLEARCOAT = (1. - gl) * (1. - dun) * (1. - sw); CLEARCOAT_ROUGHNESS = .04; EMISSION = em + c * laterne((INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz, nw) * .7;
 }

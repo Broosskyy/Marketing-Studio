@@ -17,7 +17,7 @@ func _ready() -> void:
 	if OS.has_feature("web"): q = str(JavaScriptBridge.eval("location.search.slice(1)"))
 	else: for s in OS.get_cmdline_user_args(): q += s + "&"
 	for s in q.split("&", false): var p := s.split("="); probe[p[0]] = p[1] if p.size() > 1 else "1"
-	if probe.has("bild") or probe.get("probe") in ["messung", "film"]: RenderingServer.render_loop_enabled = false # Pruefbild ohne Grafikkarte: nur die letzten Bilder zeichnen (braucht --fixed-fps)
+	if probe.has("bild") or probe.get("probe") in ["messung", "film", "ansicht"]: RenderingServer.render_loop_enabled = false # Pruefbild ohne Grafikkarte: nur die letzten Bilder zeichnen (braucht --fixed-fps)
 	stand.load("user://stand.cfg"); look = stand.get_value("s", "look", "classic"); bananen = stand.get_value("s", "bananen", 0); xp = stand.get_value("s", "xp", 0)
 	var handy := DisplayServer.is_touchscreen_available(); stufe = int(probe.get("q", stand.get_value("s", "stufe", 1 if handy else 2)))
 	_schatten(); add_child(ton); ui = Oberflaeche.new(); ui.spiel = self; var ebene := CanvasLayer.new(); add_child(ebene); ebene.add_child(ui); ui.lade(0.02, "Höhen von Mendig …")
@@ -475,6 +475,7 @@ func _probe() -> void: # nur fuer Pruefbilder: ?probe=auto&x=..&z=..&a=..&uhr=..
 	if probe.has("boss"): for i in 3: welt.zone(Vector2(me.x + 6 * (i - 1), me.z + 8 + i * 3), 4.5, 30.0 / (i + 1), 0, "ff5010")
 	if probe.has("kraft"): kampf.hat.kraft = true; kampf.nimm("kraft"); me.y = 40.0; schwebt = true; kampf.gedrueckt = probe.kraft == "2"
 	if t == "film": add_child(load("res://tests/film.gd").new()); return
+	if t == "ansicht": add_child(load("res://tests/ansicht.gd").new()); return
 	if t == "messung": add_child(load("res://tests/messung.gd").new()); return
 	if t in ["test", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11", "test12", "test13"]: add_child(load("res://tests/spieltest%s.gd" % t.substr(4)).new()); return
 	if t in Auto.T: var c := neu(t, x, z, a); _einsteigen(c); if c.fly: c.y = float(probe.get("y", 60)); c.v = 30

@@ -51,6 +51,11 @@ func _kommt(k: Vector2i, _spots: Array) -> void: # in kleinen Schritten, damit n
 		var ln := Node3D.new(); ln.set_meta("licht", li); ln.set_meta("kraft", 0.36); ln.set_meta("farbe", fa); g.add_child(ln); st.teile[k].nacht.append(ln)
 	for i in range(0, E.hecken.size(), 24): st.arbeit.append([k, func() -> void: for h: Array in E.hecken.slice(i, i + 24): _hecke(q2, h)])
 	if E.hecken.size(): st.arbeit.append([k, func() -> void: var o := q2.bau([300, 380, 520][s.stufe], s.stufe > 1); g.add_child(o)])
+	if E.hecken.size() and Natur.da(): # in Stuecken von 64 m, damit weit weg nichts gezeichnet wird
+		var fe := {}
+		for h: Array in E.hecken: if h[3] == 0: var f := Vector2i((h[0] / 64).floor()); if not fe.has(f): fe[f] = []
+		for h: Array in E.hecken: if h[3] == 0: fe[Vector2i((h[0] / 64).floor())].append(h)
+		for f: Vector2i in fe: st.arbeit.append([k, func() -> void: var o := Natur.hecken(fe[f].map(func(h: Array) -> Array: return [_heckenlage(h), h[2], h[4], h[5]]), s.stufe); if o: g.add_child(o)])
 	for i in range(0, E.moebel.size(), 12): st.arbeit.append([k, func() -> void: for m: Array in E.moebel.slice(i, i + 12): _moebelstueck(g, q3, m)])
 	for h: Dictionary in E.halte: st.arbeit.append([k, func() -> void: _haltestelle(g, q3, h)])
 	if E.moebel.size() + E.halte.size(): st.arbeit.append([k, func() -> void: var o := q3.bau([160, 230, 320][s.stufe], s.stufe > 1); g.add_child(o)])
@@ -117,14 +122,19 @@ func _laser() -> void: # Hecken, Mauern und Dachaufbauten, wie der Laserscan sie
 		var o := i * 8; var p := Vector2(b.decode_s16(o), b.decode_s16(o + 2)) / 10; var w := b[o + 4] / 255.0 * PI; var l := b[o + 5] / 5.0; var h := b[o + 6] / 50.0; var br := (b[o + 7] & 127) / 50.0; var art := b[o + 7] >> 7
 		_zu(p).hecken.append([p, w, l, art, h, br]); var v := Vector2(sin(w), cos(w)) * l / 2; var q := v.orthogonal().normalized() * maxf(0.14, br * 0.42); Geo.koerper(p, h * 0.93, Geo.ground(p.x, p.y), [p + v + q, p + v - q, p - v - q, p - v + q])
 	for i in m: var o := n * 8 + i * 10; var p := Vector2(b.decode_s16(o), b.decode_s16(o + 2)) / 10; _zu(p).dach.append([p, b.decode_s16(o + 4) / 10.0, b[o + 6] / 50.0, b[o + 7] / 255.0 * TAU, b[o + 8] / 20.0, b[o + 9] / 20.0])
+func _heckenlage(h: Array) -> Transform3D: var p: Vector2 = h[0]; var v: Vector2 = Vector2(sin(h[1]), cos(h[1])) * h[2] / 2; var a := Geo.ground(p.x - v.x, p.y - v.y); var b := Geo.ground(p.x + v.x, p.y + v.y); return Transform3D(Basis(Vector3.UP, h[1]) * Basis(Vector3.RIGHT, -atan2(b - a, h[2])), Vector3(p.x, (a + b) / 2, p.y))
 func _hecke(q: Quader, h: Array) -> void:
 	var p: Vector2 = h[0]; var v: Vector2 = Vector2(sin(h[1]), cos(h[1])) * h[2] / 2; var a := Geo.ground(p.x - v.x, p.y - v.y); var b := Geo.ground(p.x + v.x, p.y + v.y); q.T = Transform3D(Basis(Vector3.UP, h[1]) * Basis(Vector3.RIGHT, -atan2(b - a, h[2])), Vector3(p.x, (a + b) / 2, p.y)); var l: float = h[2]; var y: float = h[4]; var br: float = h[5]; var z := int(absf(p.x * 3 + p.y * 7))
-	if h[3] == 0: q.hecke(l, y, br, ["3e5e20", "4c6826", "35541e"][z % 3], z, s.stufe > 0)
+	if h[3] == 0: q.hecke(l, y, br, (["202e12", "263314", "1c2b10"] if Natur.da() else ["3e5e20", "4c6826", "35541e"])[z % 3], z, s.stufe > 0 and not Natur.da())
 	elif y > 1.35 and z % 3 == 0: # Sichtschutz aus Holz
 		q.kiste(Vector3(0.05, y - 0.05, l), Vector3(0, y / 2 + 0.02, 0), "8a6238", 0.9, 0, 3); for i in int(l / 1.8) + 1: q.kiste(Vector3(0.1, y + 0.1, 0.1), Vector3(0, y / 2, -l / 2 + minf(l, i * 1.8)), "5a3f22", 0.9)
 	else:
 		var f: String = ["5a5854", "d8d0c0", "8a8378"][z % 3]; q.kiste(Vector3(maxf(0.26, br * 0.6), y + 0.3, l), Vector3(0, y / 2 - 0.2, 0), f, 0.95, 0, 2 if z % 3 == 1 else 8); q.kiste(Vector3(maxf(0.36, br * 0.6 + 0.1), 0.08, l + 0.06), Vector3(0, y - 0.03, 0), "4a4947", 0.9, 0, 2)
+static func _dach_da(p: Vector2, unten: float) -> bool: # steht hier wirklich ein Haus, das bis dort hinauf reicht?
+	for id: int in Geo.cells.get(Vector2i(floori(p.x / Geo.CS), floori(p.y / Geo.CS)), PackedInt32Array()): var o: int = Geo.bo[id]; if Geo.inside(o, p.x, p.y) and Geo.B[o + 3] + Geo.B[o + 2] > unten - 0.6: return true
+	return false
 func _dachding(q: Quader, d: Array) -> void: # Schornstein oder Gaube an gemessener Stelle und Hoehe
+	if not _dach_da(d[0], d[1] - d[2] - 0.5): return
 	var p: Vector2 = d[0]; var t: float = d[1]; var h: float = d[2]; q.T = Transform3D(Basis(Vector3.UP, d[3]), Vector3(p.x, t, p.y)); var z := int(absf(p.x * 3 + p.y * 7))
 	if d[4] == 0: q.kiste(Vector3(0.52, h + 0.5, 0.6), Vector3(0, -(h + 0.5) / 2, 0), ["6a3a2a", "4a4644", "7a5a48"][z % 3], 0.9, 0, 8); q.kiste(Vector3(0.62, 0.08, 0.7), Vector3(0, 0, 0), "3a3836", 0.8); q.rohr(Vector3(0, 0, 0), Vector3(0, 0.2, 0), 0.12, 0.1, "7a4a36", 0.8, 8); return
 	var b: float = d[4]; var e: float = d[5]; var wand: String = ["e8e2d4", "d8d0c0", "3e3e44", "b8a890"][z % 4]; q.kiste(Vector3(b, h + 0.5, e), Vector3(0, -(h + 0.5) / 2 - 0.12, 0), wand, 0.9, 0, 2); q.kiste(Vector3(b + 0.4, 0.14, e + 0.5), Vector3(0, -0.05, 0.08), "3a3a40", 0.8, 0, 0, Basis(Vector3.RIGHT, 0.08))

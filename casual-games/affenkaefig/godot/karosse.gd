@@ -22,7 +22,8 @@ static func netz(typ: String) -> ArrayMesh:
 		var k := i / float(N); var z := lerpf(z0, z1, k); var rand := minf(z - z0, z1 - z); var r := 0.16; var ein := 0.0 if rand > r else r - sqrt(maxf(0, r * r - (r - rand) * (r - rand)))
 		var top := 0.0
 		for q in 5: top += _dach(f.dach, clampf(z + (q - 2) * 0.045, z0, z1)) / 5
-		var bug := smoothstep(0.55, 1.0, absf(z) / maxf(z1, -z0)); var W: float = f.b * (1 - 0.1 * bug * bug) - ein * 0.8; var g := minf(f.guertel, top - 0.06); var unten := 0.24 + ein * 0.5 + 0.05 * bug
+		var bug := smoothstep(0.55, 1.0, absf(z) / maxf(z1, -z0)); var W: float = f.b * (1 - 0.1 * bug * bug) - ein * 0.8; for zr: float in [f.rad.x, f.rad.y]: W += 0.035 * smoothstep(f.rad.z + 0.26, f.rad.z + 0.02, absf(z - zr)) # ausgestellte Radhaeuser
+		var g := minf(f.guertel, top - 0.06); var unten := 0.24 + ein * 0.5 + 0.05 * bug
 		top -= ein * 0.35; ringe.append(_ring(z, W, g, top, unten, f.dachH, Q))
 	for e in 2: # Stirnflaechen leicht gewoelbt schliessen
 		var basis: Array = ringe[0] if e == 0 else ringe[-1]; var mitte := Vector3(0, basis[0][0].y, basis[0][0].z)
@@ -49,10 +50,13 @@ static func baue(typ: String, r: float) -> Node3D:
 	if not stoffe.has(key): var m := ShaderMaterial.new(); m.shader = load("res://shaders/auto.gdshader"); m.set_shader_parameter("lack", Color(farbe)); m.set_shader_parameter("rad", f.rad); m.set_shader_parameter("mass", Vector4(f.b, f.guertel, f.dachH, f.art)); m.set_shader_parameter("ende", Vector2(f.dach[0][0], f.dach[-1][0])); stoffe[key] = m
 	var h := MeshInstance3D.new(); h.mesh = netz(typ); h.material_override = stoffe[key]; g.add_child(h); var lang: float = f.dach[-1][0] - f.dach[0][0]
 	_kiste(g, Vector3(f.b * 1.35, 0.42, lang * 0.93), Vector3(0, 0.46, 0), "0b0b0d", 0.9)
-	for s: float in [-1, 1]: _kiste(g, Vector3(0.2, 0.13, 0.12), Vector3(s * (f.b + 0.07), f.guertel + 0.08, 0.72 if f.art != 2 else 1.55), farbe if f.art != 2 else "17171a", 0.3)
+	for s: float in [-1, 1]: _spiegel(g, Vector3(s * (f.b + 0.08), f.guertel + 0.1, 0.72 if f.art != 2 else 1.55), s, farbe if f.art != 2 else "17171a")
 	if typ == "sport": _kiste(g, Vector3(1.66, 0.04, 0.3), Vector3(0, 1.17, -2.0), "121215", 0.35); for s: float in [-0.62, 0.62]: _kiste(g, Vector3(0.05, 0.22, 0.16), Vector3(s, 1.06, -1.97), "121215", 0.4)
 	if typ == "patrol": _kiste(g, Vector3(1.1, 0.07, 0.26), Vector3(0, 1.64, -0.5), "121215", 0.4); for s: float in [-0.32, 0.32]: _kiste(g, Vector3(0.42, 0.11, 0.22), Vector3(s, 1.72, -0.5), "ffb000", 0.2, 5.0)
 	return g
+static func _spiegel(g: Node3D, p: Vector3, s: float, farbe: String) -> void: # runde Schale auf einem Fuss, hinten das Glas
+	_kiste(g, Vector3(0.12, 0.03, 0.05), p + Vector3(-s * 0.07, -0.07, 0), "121215", 0.4); var k := "schale" + farbe; if not stoffe.has(k): var m := StandardMaterial3D.new(); m.albedo_color = Color(farbe); m.roughness = 0.18; stoffe[k] = m
+	var o := MeshInstance3D.new(); var b := SphereMesh.new(); b.radius = 0.5; b.height = 1; b.radial_segments = 14; b.rings = 7; b.is_hemisphere = false; o.mesh = b; o.material_override = stoffe[k]; o.scale = Vector3(0.21, 0.145, 0.15); o.position = p; g.add_child(o); _kiste(g, Vector3(0.165, 0.1, 0.02), p + Vector3(0, 0, -0.062), "8a97a4", 0.05)
 static func _kiste(g: Node3D, gr: Vector3, p: Vector3, farbe: String, rauh: float, licht := 0.0) -> void:
 	var k := "%s %s %s" % [farbe, rauh, licht]; if not stoffe.has(k): var m := StandardMaterial3D.new(); m.albedo_color = Color(farbe); m.roughness = rauh; m.metallic_specular = 0.4; m.emission_enabled = licht > 0; m.emission = Color(farbe); m.emission_energy_multiplier = licht; stoffe[k] = m
 	var o := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = gr; o.mesh = b; o.material_override = stoffe[k]; o.position = p; g.add_child(o)
