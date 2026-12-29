@@ -3,6 +3,7 @@
 cd "$(dirname "$0")/../godot" || exit 1; G=${GODOT:-godot}; mkdir -p ../dist-godot
 [ -d data/a ] || python3 ../tools/pack-geo.py
 [ -d data/b ] || python3 ../tools/klein.py
+touch data/a/.gdignore data/b/.gdignore
 [ -f data/anbauten.bin ] || "${GODOT:-godot}" --headless --path . -s tools/anbauten.gd   # Hauskoerper, die in haeuser.bin fehlen
 [ "$1" = import ] && "$G" --headless --path . --import 2>&1 | grep -E "ERROR|error" | head -20
 "$G" --headless --path . --export-release Web ../dist-godot/index.html 2>&1 | grep -E "ERROR|WARNING|error" | head -30
