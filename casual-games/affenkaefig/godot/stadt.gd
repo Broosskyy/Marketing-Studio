@@ -58,7 +58,7 @@ var ferne: Array[Array] = [] # Waldstreifen: Netz, Flaeche, Anzahl, Schritt
 func _lichten(p: Vector3) -> void: # weit weg genuegt jeder zweite oder vierte Baum, dafuer breiter
 	var q := Vector2(p.x, p.z); var hoch := p.y > 60
 	for f in ferne:
-		var r: Rect2 = f[1]; var d := q.distance_to(q.clamp(r.position, r.end)); var g: Array = [[250.0, 1300.0], [900.0, 2400.0], [1800.0, 4000.0]][stufe]; var st := 1 if d < g[0] else 2 if d < g[1] or hoch and stufe == 2 else 4
+		var r: Rect2 = f[1]; var d := q.distance_to(q.clamp(r.position, r.end)); var g: Array = [[250.0, 1300.0], [900.0, 2400.0], [1800.0, 4000.0]][stufe] if not Himmel.ultra else [3200.0, 7000.0]; var st := 1 if d < g[0] else 2 if d < g[1] or hoch and stufe == 2 else 4
 		if stufe == 0 and st == 1: st = 2
 		if st != f[3]: f[3] = st; f[0].set_instance_shader_parameter("schritt", st); f[0].multimesh.visible_instance_count = f[2] / st
 var lichte := 0
@@ -110,7 +110,7 @@ func _wald_neu(on: Node, u: int, n: int, box: AABB) -> Node3D:
 	return g
 func _feine(p: Vector3) -> void:
 	var q := Vector2(p.x, p.z); if q.distance_to(fein_ort) < 12: return
-	fein_ort = q; var R: float = [22.0, 45.0, 85.0][stufe]; var L := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	fein_ort = q; var R: float = [22.0, 45.0, 85.0][stufe] * Himmel.mal(1.7); var L := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for i in range(maxi(0, floori((q.x - R) / 256) + 21), mini(28, floori((q.x + R) / 256) + 21) + 1): for j in range(maxi(0, floori((q.y - R) / 256) + 27), mini(31, floori((q.y + R) / 256) + 27) + 1):
 		for u in range(start[i * 32 + j], start[i * 32 + j + 1]): if dat[wo + u * 4 + 2] > 0 and _baum(u).distance_squared_to(q) <= R * R: var a := dat[wo2 + u * 4 + 2]; L[u % 2 if a == 0 else 2 if a == 1 else 3].append(u)
 	for i in 4: feine[i].visible = L[i].size() > 0; if L[i].size(): _nummern(feine[i].multimesh, L[i])
@@ -129,11 +129,11 @@ func _gras() -> void:
 	var P := PackedVector3Array()
 	for i in 5: var a := i * 1.37; var c := cos(a); var s := sin(a); var l := 0.05 + i * 0.035; P.append_array([Vector3(c * -0.014 + s * l, 0, s * -0.014 + c * l), Vector3(s * l * 2.3, 0.13 + (i % 3) * 0.055, c * l * 2.3), Vector3(c * 0.014 + s * l, 0, s * 0.014 + c * l)])
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = [0, 11000, 20000][stufe]; gras.multimesh = mm; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/gras.gdshader"); gras.material_override = ma; ma.set_shader_parameter("halle", Hallen.OFFEN.keys().map(func(i: int) -> Vector4: var h: Dictionary = Hallen.L[i]; return Vector4(h.c[0], h.c[1], h.n[0], h.n[1]))); ma.set_shader_parameter("halb", Hallen.OFFEN.keys().map(func(i: int) -> Vector2: return Vector2(Hallen.L[i].tief, Hallen.L[i].breit))); gras.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gras.custom_aabb = AABB(Vector3(-9e3, -99, -9e3), Vector3(18e3, 999, 18e3)); add_child(gras)
-	if Natur.da(): ma.shader = load("res://shaders/gras_neu.gdshader"); Natur.stoff(ma, stufe == 2); ma.set_shader_parameter("S", [36.0, 42.0, 72.0][stufe]); mm.mesh = Natur.bueschel(); mm.instance_count = [0, 14000, 42000][stufe]
+	if Natur.da(): ma.shader = load("res://shaders/gras_neu.gdshader"); Natur.stoff(ma, stufe == 2); ma.set_shader_parameter("S", [36.0, 42.0, 72.0][stufe] * Himmel.mal(1.35)); mm.mesh = Natur.bueschel(); mm.instance_count = [0, 14000, 42000][stufe] * int(Himmel.mal(2))
 
 func haus_da(k: Vector2i) -> void:
 	if haeuser.has(k): return
-	var m := MeshInstance3D.new(); m.mesh = load(Geo.kachel(k, "haus")); m.material_override = plain; m.position = Vector3(k.x * 256, 0, k.y * 256); m.visibility_range_end = [2200.0, 3600.0, 6000.0][stufe]; add_child(m); haeuser[k] = m; rest.erase(k)
+	var m := MeshInstance3D.new(); m.mesh = load(Geo.kachel(k, "haus")); m.material_override = plain; m.position = Vector3(k.x * 256, 0, k.y * 256); m.visibility_range_end = [2200.0, 3600.0, 6000.0][stufe] * Himmel.mal(1.6); add_child(m); haeuser[k] = m; rest.erase(k)
 func baue(k: Vector2i) -> void:
 	var g := Node3D.new(); add_child(g); var e: Dictionary = meta.get(name_of(k), {l = [], s = []}); var t := {g = g, tex = null, wald = null, nacht = []}; teile[k] = t; var c := Vector3(k.x * 256, 0, k.y * 256)
 	if k.x * 256 < Geo.X0 or k.y * 256 < Geo.Z0 or k.x * 256 >= Geo.X0 + Geo.W or k.y * 256 >= Geo.Z0 + Geo.H: return
@@ -180,7 +180,7 @@ var lam_bild := Image.create_empty(16, 2, false, Image.FORMAT_RGBAF); var lam_te
 const LAMPE := Color(1.5, 0.92, 0.42)
 func _laternen(p: Vector3) -> void: # die naechsten Laternen fuer laterne.gdshaderinc; am Rand der Auswahl weich ausgeblendet
 	lam_zeit -= 1; if lam_zeit > 0 and lam_tex: return
-	lam_zeit = 6; var A := []; var n: int = [6, 11, 16][stufe]
+	lam_zeit = 6; var A := []; var n: int = [6, 11, 16][stufe] * int(Himmel.mal(2))
 	if nacht > 0.05: for k: Vector2i in teile: for o: Node3D in teile[k].get("nacht", []): if o.has_meta("licht"): for j: int in o.get_meta("licht").size(): var l: Vector3 = o.get_meta("licht")[j]; var d := Vector2(l.x - p.x, l.z - p.z).length(); if d < 95: A.append([d, l, o.get_meta("kraft", 1.0), o.get_meta("farbe")[j] if o.has_meta("farbe") else LAMPE])
 	A.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0]); var rand: float = minf(95, A[n][0]) if A.size() > n else 95.0; lam_bild.fill(Color(0, 0, 0, 0))
 	for i in mini(n, A.size()): var l: Vector3 = A[i][1]; lam_bild.set_pixel(i, 0, Color(l.x, l.y, l.z, maxf(0.0001, clampf((rand - A[i][0]) / 14, 0, 1) * A[i][2]))); lam_bild.set_pixel(i, 1, A[i][3])
@@ -211,6 +211,6 @@ func update(p: Vector3, max := 1) -> int:
 		var t: Dictionary = teile[k]; var nah := maxi(absi(k.x - c.x), absi(k.y - c.y)) <= nt; var i := k.x + 21; var j := k.y + 27
 		if nah and not t.wald and i >= 0 and j >= 0 and i < 29 and j < 32: var u := start[i * 32 + j]; var n := start[i * 32 + j + 1] - u; t.wald = _wald_neu(t.g, u, n, AABB(Vector3(k.x * 256 - 6, -80, k.y * 256 - 6), Vector3(268, 480, 268))) if n and Natur.da() else _wald(t.g, nah_netz, nah_mat, u, n, AABB(Vector3(k.x * 256 - 6, -80, k.y * 256 - 6), Vector3(268, 480, 268)), true) if n else Node3D.new()
 		if t.wald: t.wald.visible = nah
-		if stufe and nah and not t.has("zier") and haeuser.has(k): t.zier = true; arbeit.append([k, func() -> void: t.g.add_child(Zierde.bau(haeuser[k].mesh, haeuser[k].position, Himmel.stark(), [0.0, 70.0, 130.0][stufe]))])
+		if stufe and nah and not t.has("zier") and haeuser.has(k): t.zier = true; arbeit.append([k, func() -> void: t.g.add_child(Zierde.bau(haeuser[k].mesh, haeuser[k].position, Himmel.stark(), [0.0, 70.0, 130.0][stufe] * Himmel.mal(1.8)))])
 		for q: Node3D in t.nacht: q.visible = nacht > 0.05
 	return want.size() - did

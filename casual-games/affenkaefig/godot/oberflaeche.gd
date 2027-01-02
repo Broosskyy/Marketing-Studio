@@ -68,7 +68,7 @@ func zeige() -> void:
 		_autofeuer(schiesst)
 	elif pad: zielt = k.schiesst() and not a and Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.4
 	if fest and (a or spiel.mit or spiel.kaefig.an or k.tot > 0): fest = false
-	texte.strasse.text = "\n".join([ort_text, _weit(), spiel.netz.zeile()].filter(func(t: String) -> bool: return t != "")); anzeige.queue_redraw(); mini.visible = not spiel.kaefig.an and not menu; for w: String in ["alarm", "strasse"]: texte[w].visible = mini.visible
+	texte.strasse.text = "\n".join([ort_text, _weit(), spiel.netz.zeile(), "%d Bilder/s" % Engine.get_frames_per_second() if E.w.zeig else ""].filter(func(t: String) -> bool: return t != "")); anzeige.queue_redraw(); mini.visible = not spiel.kaefig.an and not menu; for w: String in ["alarm", "strasse"]: texte[w].visible = mini.visible
 	texte.recht.visible = not touch and not menu; var ht := str(hilfe(a)); if ht != hilfe_art: hilfe_art = ht; hilfe_t = 14.0 # Tastenhilfe blendet aus, bis sich die Lage aendert
 	if not menu: hilfe_t -= get_process_delta_time()
 	if sperre_war and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not menu and not gross and not funk_feld and spiel.spielt and not touch: sperre_war = false; menue(); return # Esc im Browser gibt nur die Maus frei: dann gleich das Menue zeigen
@@ -515,6 +515,8 @@ class MiniKarte extends Control:
 		for g: Dictionary in s.rennen.gegner: if g.n != "Du": var u: Vector2 = dr.call(g.c.pos()); if u.distance_to(m) < gr - 8: draw_circle(u, 5, Color("#ff6a3a"))
 		for c: Auto in s.polizei: draw_circle(rein.call(dr.call(c.pos())), 7, Color("#4aa8ff"))
 		draw_circle(rein.call(dr.call(Vector2(0, 20))), 8, Bau.GELB)
+		var D: PackedByteArray = s.netz.dichte # wo gerade wie viele Mitspieler sind
+		for i in range(0, D.size() - 2, 3): var u: Vector2 = dr.call(Vector2(-5400 + D[i] * 64 + 32, -6900 + D[i + 1] * 64 + 32)); if u.distance_to(m) < gr - 8: draw_circle(u, 5 + 3 * log(1 + D[i + 2]), Color(0.69, 0.44, 1, 0.3))
 		for g: Dictionary in s.netz.andere.values(): if g.da: draw_circle(rein.call(dr.call(Vector2(g.x, g.z))), 7, Color("#ff5a5f") if g.get("rot", false) else Color("#b070ff")); draw_arc(rein.call(dr.call(Vector2(g.x, g.z))), 7, 0, TAU, 20, Color.WHITE, 2)
 		for g: Dictionary in s.kampf.gegner: if Vector2(g.x, g.z).distance_to(p) * z < gr: draw_circle(dr.call(Vector2(g.x, g.z)), 5, Color("#ff3a3a"))
 		for id: String in Aufgabe.WER: var ao: Vector2 = dr.call(Aufgabe.WER[id].p); if ao.distance_to(m) < gr - 8: draw_circle(ao, 6, Color("#ffe07a")); draw_circle(ao, 2.5, Color("#3a1a06"))

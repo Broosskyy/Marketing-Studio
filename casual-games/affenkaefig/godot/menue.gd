@@ -69,8 +69,13 @@ func _steuerung() -> void:
 	kopf_("Kamera"); regler("weite", "Kameraabstand", 0.7, 1.6, 0.1, "Geht im Spiel auch mit zwei Fingern" if ui.touch else ""); var g2 := gitter(1); kachel(g2, "Alles zurücksetzen", func() -> void: ui.E.zurueck(); s.sichern(); ui._ordnen(); neu(), "laden")
 func _bild() -> void:
 	kopf_("Ton"); var to := ui.taste("An" if s.ton.an else "Aus", func() -> void: s.ton.stumm(s.ton.an); neu(), 20, GELB if s.ton.an else Color("#17111a")); to.custom_minimum_size = Vector2(104, 54); zeile("Musik und Geräusche").add_child(to)
-	kopf_("Grafik"); var g := gitter(3); for i in 3: kachel(g, ["Sparsam", "Mittel", "Hoch"][i], func() -> void: if i != s.stufe: s.stufe = i; s.sichern(); get_tree().reload_current_scene(), "", GELB if i == s.stufe else GRAU)
-	absatz("Beim Wechsel lädt die Welt neu, dein Stand bleibt.")
+	kopf_("Grafik"); var jetzt: int = 3 if Himmel.ultra else s.stufe; var g := gitter(2 if br < 700 else 4)
+	for i in 4: kachel(g, ["Sparsam", "Mittel", "Hoch", "Ultra"][i], func() -> void: if i != jetzt: s.stufe = mini(i, 2); s.stand.set_value("s", "ultra", i == 3); s.sichern(); get_tree().reload_current_scene(), "", GELB if i == jetzt else GRAU)
+	absatz("Beim Wechsel lädt die Welt neu, dein Stand bleibt. Ultra braucht am PC eine starke Grafikkarte.")
+	kopf_("Auflösung"); var ga := gitter(3); for a: float in s.AUFL: kachel(ga, s.AUFL[a], func() -> void: ui.E.setze("aufl", a); s.sichern(); s.bildwerte(); neu(), "", GELB if a == ui.E.w.aufl else GRAU)
+	absatz("Automatisch: so scharf wie dein Bildschirm, bei Rucklern etwas weniger. Jede andere Wahl bleibt fest. Mehr als dein Bildschirm zeigt, glättet das Bild, höchstens doppelt so fein.")
+	kopf_("Bilder pro Sekunde"); var gr_ := gitter(5 if br > 700 else 3); for a: float in s.RATEN: kachel(gr_, s.RATEN[a], func() -> void: ui.E.setze("rate", a); s.sichern(); s.bildwerte(); neu(), "", GELB if a == ui.E.w.rate else GRAU)
+	absatz("Im Browser gibt der Bildschirm das Höchste vor." if OS.has_feature("web") else "Über der Bildrate deines Bildschirms (%d) kommen die Bilder ohne Warten, das kann leicht reißen." % roundi(maxf(0, DisplayServer.screen_get_refresh_rate()))); schalter("zeig", "Bildrate anzeigen")
 	if not OS.has_feature("web"):
 		var g2 := gitter(2); if not OS.has_feature("mobile"): kachel(g2, "Vollbild (F11)", ui._vollbild, "bild")
 		kachel(g2, "Beenden", ui._ende, "raus")

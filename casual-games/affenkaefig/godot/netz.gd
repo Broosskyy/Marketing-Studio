@@ -43,6 +43,8 @@ func _leer() -> void:
 	if s.netz == self: runde.leer(); s.bau.leeren(true)
 	ws = null; id = -1; welt = 0; dichte.clear(); vorher.clear(); schaden.clear(); brueche.clear()
 	for i: int in andere.keys(): _weg(i)
+	for o: Node in schar: o.queue_free()
+	schar.clear()
 func _verbinde() -> void:
 	ws = WebSocketPeer.new(); ws.inbound_buffer_size = 1 << 18; warten = 0.0; still = 0.0
 	if ws.connect_to_url(url) != OK: _abbruch()
@@ -74,6 +76,7 @@ func tick(dt: float) -> void:
 	schaden.clear(); ziele.clear(); visible = Geo.tief == null and not s.kaefig.an
 	rang -= dt; if rang <= 0: rang = 0.4; _ordne()
 	for g: Dictionary in andere.values(): _bewege(g, dt)
+	_schar()
 func _melde() -> void: # wer unten im Keller oder im Kaefig ist, bleibt fuer die anderen vor der Tuer stehen
 	if Geo.tief or s.kaefig.an: return
 	var me: Dictionary = s.me; var c: Auto = s.auto; var fl := (1 if s.gleit else 0) + (2 if s.schwebt else 0) + (4 if duell else 0) + (8 if s.mit else 0)
@@ -98,7 +101,7 @@ func _ordne() -> void: # die Naechsten als volle Figur, der Rest als einfache Ge
 func _lies(m: Dictionary) -> void:
 	match m.get("t"):
 		"you":
-			id = int(m.id); name_ = str(m.name).left(24); versuche = 0; s.himmel.uhr = fposmod(float(m.get("zeit", 0)), 790.0); s.ui.toast("Online als %s%s" % [name_, "  ·  Raum %s" % raum if raum else ""]) # gleiche Tageszeit fuer alle
+			id = int(m.id); name_ = str(m.name).left(24); versuche = 0; s.himmel.uhr = fposmod(float(m.get("zeit", 0)), 790.0); s.einwohner.versatz = float(m.get("zeit", 0)) - Time.get_unix_time_from_system(); s.ui.toast("Online als %s%s" % [name_, "  ·  Raum %s" % raum if raum else ""]) # gleiche Tageszeit fuer alle
 		"alt": wunsch = false; s.ui.toast("Bitte das Spiel aktualisieren, der Server ist neuer"); _leer()
 		"welt": welt = int(m.n); if int(m.rw) and not runde.dabei: s.ui.toast("Battle Royale: %d warten. Mach mit über das Menü" % int(m.rw))
 		"npc": if visible: s.einwohner.fern(int(m.i), int(m.w), _ort(andere[int(m.von)]) if andere.has(int(m.von)) else Vector3.ZERO)
@@ -139,7 +142,7 @@ func _aus(wer: int, von: int, n: int, platz: int, auf: bool) -> void:
 func _da(i: int, n: String, look: String) -> void:
 	var neu := not andere.has(i); if not neu: if andere[i].look == look: return
 	if not neu: _weg(i)
-	andere[i] = {id = i, name = n, look = look if Bau.D.looks.has(look) else "classic", o = null, auto = null, waffe = null, schirm = null, tafel = null, x = 0.0, y = 0.0, z = 0.0, a = 0.0, v = 0.0, car = -1, emo = -1, hand = 0, fl = 0, neig = 0.0, aus = false, hp = 100.0, ph = 0.0, t = 0.0, da = false, von = Vector4.ZERO, nach = Vector4.ZERO, ruf = 0.0, sagt = "", art = "spieler", takt = TAKT, voll = true, weit = 0.0}
+	andere[i] = {id = i, name = n, look = look if Bau.D.looks.has(look) else "classic", o = null, auto = null, waffe = null, schirm = null, tafel = null, x = 0.0, y = 0.0, z = 0.0, a = 0.0, v = 0.0, car = -1, emo = -1, hand = 0, fl = 0, neig = 0.0, aus = false, hp = 100.0, ph = 0.0, t = 0.0, da = false, von = Vector4.ZERO, nach = Vector4.ZERO, ruf = 0.0, sagt = "", art = "spieler", takt = TAKT, voll = true, weit = 0.0, frisch = true}
 	if neu and id >= 0 and s.spielt and raum: s.ui.toast("%s ist da" % n)
 func _weg(i: int) -> void:
 	var g: Dictionary = andere.get(i, {}); if g.is_empty(): return
@@ -148,8 +151,9 @@ func _nackt(g: Dictionary) -> void:
 	for k: String in ["o", "auto", "schirm"]: if g[k]: g[k].queue_free(); g[k] = null
 	g.waffe = null; g.tafel = null; g.erase("hat")
 func _stand(g: Dictionary, e: Array) -> void: # Zwischen zwei Meldungen wird geglitten
+	var n := Vector4(e[1], e[2], e[3], e[4]); var ab := Vector2(n.x - g.x, n.z - g.z).length(); g.frisch = not g.da or ab > SPRUNG or g.t > 0.9 and ab > 2.0 # war kurz ausser Sicht: umsetzen statt rutschen
 	if g.da: g.takt = clampf(lerpf(g.takt, g.t, 0.5), TAKT, 0.8)
-	var n := Vector4(e[1], e[2], e[3], e[4]); g.von = Vector4(g.x, g.y, g.z, g.a) if g.da and Vector2(n.x - g.x, n.z - g.z).length() < SPRUNG else n; g.nach = n; g.t = 0.0; g.da = true
+	g.von = n if g.frisch else Vector4(g.x, g.y, g.z, g.a); g.nach = n; g.t = 0.0; g.da = true
 	g.v = float(e[5]); g.car = int(e[6]); g.emo = int(e[7]); g.hand = clampi(int(e[8]), 0, Kampf.REIHE.size() - 1); g.fl = int(e[9]); g.neig = float(e[10]); g.aus = int(e[11]) == 1; if not g.aus and g.hp <= 0: g.hp = 100.0
 func _ort(g: Dictionary) -> Vector3: return Vector3(g.x, Geo.alt(g.x, g.z, g.y), g.z)
 
@@ -159,7 +163,7 @@ func _bewege(g: Dictionary, dt: float) -> void:
 	var d := Vector2(g.x, g.z).distance_to(s._p())
 	if d > 420 or not g.voll:
 		if g.o: _nackt(g)
-		return
+		g.ph += dt * g.v * (3.9 if g.v < 2.2 else 2.3); return
 	if g.o == null:
 		if d > 380: return
 		g.o = Affe.new(g.look); g.o.scale = Vector3.ONE * 0.82; add_child(g.o); g.tafel = Label3D.new(); g.tafel.font = Bau.schrift; g.tafel.font_size = 40; g.tafel.outline_size = 12; g.tafel.pixel_size = 0.009; g.tafel.billboard = BaseMaterial3D.BILLBOARD_ENABLED; g.tafel.no_depth_test = false; g.tafel.position.y = 2.55; g.tafel.visibility_range_end = 90; g.o.add_child(g.tafel); _schild(g)
@@ -187,6 +191,27 @@ func _bewege(g: Dictionary, dt: float) -> void:
 	elif g.waffe and g.hat not in ["hammer", "klinge", "bauen"]: o.aim(g.ph, minf(1, g.v / 7)); g.waffe.rotation.x = g.neig * 0.6 - 0.17
 	else: o.run(g.ph, minf(1, g.v / 7))
 	if im_duell: ziele.append(g)
+# Wer nicht unter den Naechsten ist, laeuft als einfache Gestalt mit: je Koerperform zwei Netze, selber Shader wie die Einwohner
+var schar: Array = []; static var wahl := {}
+static func gestalt(look: String) -> Vector2i: # Koerperform und Nummer der Kleidung
+	if not wahl.has(look):
+		wahl[look] = Vector2i(0, 0)
+		for f in 3:
+			var F := Form.lade(Einwohner.FORMEN[f]); var l := []; for id: String in Bau.D.looks: if F.hat("n2" + id): l.append(id)
+			if look in l: wahl[look] = Vector2i(f, l.find(look))
+	return wahl[look]
+func _schar() -> void:
+	var je := [[], [], []]; for g: Dictionary in andere.values(): if g.da and not g.voll and not g.aus and g.car < 0: je[gestalt(g.look).x].append(g)
+	if schar.is_empty():
+		if je.all(func(l: Array) -> bool: return l.is_empty()): return
+		for f in 3: for j in 2: schar.append(_netz_schar(f, j))
+	var jetzt: float = s.einwohner.t - s.einwohner.nullt
+	for f in 3:
+		var l: Array = je[f]; var n := mini(l.size(), 64)
+		for j in 2: var mm: MultiMesh = schar[f * 2 + j].multimesh; mm.visible_instance_count = n; for i in n: var g: Dictionary = l[i]; var was: int = g.emo if g.emo >= 0 and g.v < 1 else 16 if g.v < 0.3 else 14 if g.v < 2.2 else 15; mm.set_instance_transform(i, Transform3D(Basis(Vector3(jetzt, 0, 0.82), Vector3(sin(g.a), 0, cos(g.a)), Vector3(0, was, fposmod(g.ph / TAU, 1))), _ort(g))); mm.set_instance_custom_data(i, Color(gestalt(g.look).y, 0, 0, 0))
+func _netz_schar(f: int, j: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = Festival.fan_netz(Einwohner.FORMEN[f], ["n2", "n3"][j])[0]; mm.instance_count = 64; for i in 64: mm.set_instance_color(i, Color.WHITE)
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; var m: ShaderMaterial = s.einwohner._stoff(f, j).duplicate(); m.set_shader_parameter("grenze", Vector2(s.einwohner.nah, 1e5) if j else Vector2(-1, s.einwohner.nah)); o.material_override = m; o.custom_aabb = AABB(Vector3(-6000, -100, -7500), Vector3(9000, 2000, 9500)); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); return o
 func _schild(g: Dictionary) -> void: if g.tafel: g.tafel.text = "%s\n%s" % [g.sagt, g.name] if g.ruf > 0 else g.name
 
 # Aufrufe aus dem Spiel

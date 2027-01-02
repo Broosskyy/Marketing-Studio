@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
-const N = +process.argv[2] || 1000, SEK = +process.argv[3] || 12, eng = process.argv[4] === 'eng', T = 2, PORT = 19100 + process.pid % 400, wait = ms => new Promise(r => setTimeout(r, ms));
+const N = +process.argv[2] || 1000, SEK = +process.argv[3] || 12, eng = process.argv[4] === 'eng', T = 2, PORT = +process.env.PORT || 19100 + process.pid % 400, wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = spawn('node', [fileURLToPath(new URL('../server/server.mjs', import.meta.url))], { env: { ...process.env, PORT, MAX_PER_IP: 99999, MAX_WELT: N + 10 }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => srv.stdout.once('data', r));
 const G = Array.from({ length: T }, (_, i) => new Worker(new URL('./last.mjs', import.meta.url), { workerData: { PORT, N: N / T | 0, ab: i * (N / T | 0), eng } })), frag = () => Promise.all(G.map(g => new Promise(r => { g.once('message', r); g.postMessage('?'); })));
 const cpu = () => { const f = readFileSync(`/proc/${srv.pid}/stat`, 'utf8').split(' '); return (+f[13] + +f[14]) / 100; }, ram = () => +readFileSync(`/proc/${srv.pid}/status`, 'utf8').match(/VmRSS:\s+(\d+)/)[1] / 1024;

@@ -1,7 +1,7 @@
 extends "res://tests/spieltest8.gd"
 # Neunter Teil: Battle Royale online und gemeinsames Bauen. Server im Zeitraffer: ROYALE_WAIT=2 ROYALE_SPEED=6, probe=test9 server=ws://127.0.0.1:PORT
 func _ready() -> void:
-	s = get_parent(); s.himmel.uhr = 60; s.ui.los(); var z: Netz = s.netz; var echt := z.url; var r := z.runde; z.rein("test9"); await warte(1.0); b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 3, look = "gold", raum = "TEST9"}); await warte(0.5); ok("beide verbunden", z.online() and z.andere.has(bid)); var g: Dictionary = z.andere[bid]
+	s = get_parent(); s.himmel.uhr = 60; s.ui.los(); var z: Netz = s.netz; var echt := z.url; var r := z.runde; z.rein("test9"); await warte(1.0); b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 3, look = "gold", raum = "TEST9"}); s.einwohner.ruhe = true; s.hin(-150, 0, 0); ort[0] = s.me.x; ort[2] = s.me.z + 9; geht = true; await warte(0.9); ok("beide verbunden", z.online() and z.andere.has(bid)); var g: Dictionary = z.andere[bid]
 	s.bau.leeren(); s.hin(-150, 0, 0); ort[0] = s.me.x; ort[2] = s.me.z + 9; geht = true; await warte(0.6); var p: Vector3 = s._p3_abs(); s.kampf.stoff = 100; s.kampf.teil = 0; s.blick = Vector2(0, 0.2); s.kampf._baue(); await warte(0.4)
 	var k: String = s.bau.teile.keys()[0]; var l := letzte("bau"); ok("mein Bauteil kommt drueben an", l.size() > 0 and Bauen.schluessel(Bauen.TEILE[int(l.l[0][0])], Vector2i(l.l[0][1], l.l[0][2]), l.l[0][3], l.l[0][4]) == k, [k, l])
 	var c := Bauen.zelle(ort[0], ort[2]); sag({t = "bau", q = [3, c.x + 1, c.y, 0, 0]}); await warte(0.3); var k2 := Bauen.schluessel("block", c + Vector2i(1, 0), 0, 0); ok("seins steht bei mir", s.bau.teile.has(k2) and s.bau.teile[k2].fern)

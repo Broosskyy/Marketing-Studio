@@ -67,7 +67,35 @@ func dance(b: float, st := 0) -> void:
 		11: var w := sin(b * PI / 2); hip(w * 0.17); sk.rotation.z = -w * 0.05; arms(-0.35 - w * 0.5, 0.45, -0.35 + w * 0.5, 0.45); elbow(0.8 + 0.3 * k, 0.8 + 0.3 * k); legs(-0.25 - 0.25 * maxf(0, w), -0.25 - 0.25 * maxf(0, -w), 0.5 + 0.35 * maxf(0, w), 0.5 + 0.35 * maxf(0, -w)); r(CHEST, 0.05, w * 0.25); r(HEAD, 0.12 * h, -w * 0.2) # Zweierschritt
 		12: _hand(-1.95 + 0.04 * s, 0.5, 0.7, -0.2, 0.6, 0.3); hip(s * 0.03); r(CHEST, -0.06, 0.15); r(HEAD, -0.2, -0.1) # Handy hoch
 		13: var w := sin(b * PI / 4); hip(w * 0.06); arms(-0.75, 0.75, -0.6, 0.75); elbow(1.5, 1.4); r(CHEST, 0, w * 0.1); r(HEAD, 0.03, w * 0.35); legs(-0.05 + 0.1 * w, 0.05 + 0.1 * w, 0.05, 0.05) # Plaudern, Arme verschraenkt
-const TAENZE := 14
+const TAENZE := 14; const POSEN := 36
+const DAUER := [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 1.62, 2.7, 6.0, 9.0, 7.0, 5.0, 4.5, 1.8, 1.2, 6.0, 5.0, 7.0, 6.0, 2.4, 1.1, 1.3, 2.2, 1.6, 4.0, 6.0, 7.0, 5.0] # Sekunden je Ablauf, beim Gehen und Joggen Meter
+func tu(n: int, f: float) -> void: # Alltag der Einwohner: Taetigkeit 14 bis 35 (Namen in einwohner.gd), f laeuft von 0 bis 1 im Kreis
+	reset(); var w := f * TAU; var c := sin(w); var k := cos(w); arms(0.04 * c, 0.6, -0.04 * c, 0.6); elbow(0.25, 0.25); var an := smoothstep(0.08, 0.2, f) * smoothstep(0.92, 0.8, f) # an: hin und wieder zurueck
+	match n:
+		14: sk.position.y = absf(k) * 0.035 - 0.02; r(HIPS, 0, -c * 0.1); r(CHEST, 0.03, c * 0.16); r(HEAD, 0, -c * 0.07); arms(c * 0.42, 0.6, -c * 0.42, 0.6); elbow(0.3 - c * 0.14, 0.3 + c * 0.14); legs(-c * 0.44 - 0.04, c * 0.44 - 0.04, 0.12 + 0.75 * maxf(0, -k) * (0.55 + 0.45 * absf(k)), 0.12 + 0.75 * maxf(0, k) * (0.55 + 0.45 * absf(k)))
+		15: run(w, 0.72)
+		16: hip(c * 0.045); r(HIPS, 0, 0, c * 0.03); r(CHEST, 0, 0.04 * k, -c * 0.04); r(HEAD, 0.03, c * 0.12); legs(0, 0, 0.05 + 0.08 * maxf(0, c), 0.05 + 0.08 * maxf(0, -c))
+		17: r(HEAD, -0.05 + 0.05 * k, c * 0.75); r(CHEST, 0, c * 0.25); hip(c * 0.03); arms(0.25, 0.75, 0.25, 0.75); elbow(1.2, 1.2) # Haende in die Hueften, umsehen
+		18: _hand(-1.15, 0.35, 2.35, -0.1 + 0.15 * c, 0.6, 0.5 + 0.35 * maxf(0, sin(w * 3))); r(HEAD, 0.04, -0.12 + c * 0.25, -0.14); r(CHEST, 0, c * 0.2); hip(c * 0.06) # telefonieren
+		19: arms(-0.62, 0.62, -0.62, 0.62); elbow(1.55 + 0.05 * sin(w * 6), 1.55 - 0.05 * sin(w * 7)); r(HEAD, 0.5, c * 0.05); r(CHEST, 0.1); hip(c * 0.02) # aufs Handy schauen
+		20: arms(-0.55 - 0.35 * sin(w * 2), 0.5 - 0.2 * sin(w * 3), -0.55 + 0.4 * sin(w * 2 + 1), 0.5 - 0.25 * sin(w * 3 + 2)); elbow(1.2 + 0.3 * sin(w * 3), 1.2 - 0.35 * sin(w * 2)); r(HEAD, 0.05 * sin(w * 4), 0.15 * c); r(CHEST, 0.04, 0.12 * sin(w * 2)); hip(c * 0.03) # mit den Haenden reden
+		21: var z := 0.5 + 0.5 * c; r(CHEST, -0.1 + 0.22 * z, 0, 0.03 * sin(w * 4)); r(HEAD, -0.28 + 0.3 * z); arms(-0.35, 0.45, -0.35, 0.45); elbow(1.5, 1.5); legs(-0.1 * z, -0.1 * z, 0.2 * z, 0.2 * z); sk.position.y = 0.012 * sin(w * 4) # lachen
+		22: arms(0.05, 0.6, -2.75, 0.35 + 0.35 * sin(w * 2)); elbow(0.25, 0.35 + 0.35 * sin(w * 2)); r(HEAD, -0.1, 0, 0.08); r(CHEST, 0, 0, 0.05) # winken
+		23: _hand(lerpf(-0.6, -1.35, an), lerpf(0.45, 0.2, an), lerpf(1.2, 2.05, an), 0.05, 0.6, 0.3); r(HEAD, -0.28 * an); hip(c * 0.03) # trinken
+		24: _hand(-1.45 * an, lerpf(0.6, 0.15, an), lerpf(0.25, 0.08, an), 0.05, 0.6, 0.3); r(CHEST, 0, 0.3 * an); r(HEAD, -0.05, 0.2 * an) # zeigen
+		25: sk.position.y = -0.5 * an; legs(-1.75 * an, -0.35 * an, 1.9 * an, 1.95 * an); r(CHEST, 0.75 * an); r(HEAD, 0.35 * an); arms(-0.9 * an, 0.62, -0.9 * an, 0.62); elbow(0.25 + 0.15 * sin(w * 8) * an, 0.25 - 0.15 * sin(w * 8) * an) # Schuh binden
+		26:
+			if f < 0.5: arms(0, -1.7, 0, 0.5); elbow(0.5, 0.9); r(CHEST, 0, 0, -0.32 * absf(sin(w))); r(HIPS, 0, 0, 0.05)
+			else: arms(0, 0.5, 0, -1.7); elbow(0.9, 0.5); r(CHEST, 0, 0, 0.32 * absf(sin(w))); r(HIPS, 0, 0, -0.05) # dehnen
+		27: var z := 0.5 - 0.5 * k; sk.position.y = -0.36 * z; legs(-1.35 * z, -1.35 * z, 1.75 * z, 1.75 * z); arms(-1.5 * z, 0.5, -1.5 * z, 0.5); elbow(0.1, 0.1); r(CHEST, 0.3 * z); r(HEAD, -0.15 * z) # Kniebeugen
+		28: var z := 0.5 - 0.5 * k; sk.position.y = absf(c) * 0.16; arms(0, lerpf(0.62, -2.0, z), 0, lerpf(0.62, -2.0, z)); elbow(0.15, 0.15); r(LEGL, 0, 0, -0.38 * z); r(LEGR, 0, 0, 0.38 * z) # Hampelmann
+		29: var a := maxf(0, c); var b := maxf(0, -c); arms(-1.0 - 0.5 * a, 0.35, -1.0 - 0.5 * b, 0.35); elbow(2.1 * (1 - a * 0.95), 2.1 * (1 - b * 0.95)); r(CHEST, 0.12, c * 0.4); sk.position.y = absf(sin(w * 2)) * 0.05 - 0.05; legs(-0.35, 0.15, 0.4, 0.35); r(HEAD, 0.05, -c * 0.25) # boxen
+		30: arms(-0.75 + 0.2 * c, 0.15 + 0.3 * c, -0.55 + 0.2 * c, 0.55 - 0.35 * c); elbow(0.9, 0.55); r(CHEST, 0.3, c * 0.45); r(HEAD, 0.3, -c * 0.15); legs(-0.2, 0.1, 0.25, 0.1); hip(c * 0.05) # kehren
+		31: arms(-0.65, 0.15, -0.35, 0.5); elbow(1.5, 1.45 + 0.4 * sin(w * 2)); r(CHEST, 0.18 + 0.12 * k, 0.25); r(HEAD, 0.25 * k, 0.1); legs(-0.35, 0.15, 0.55 + 0.15 * k, 0.3); sk.position.y = -0.06 + 0.02 * k # Luftgitarre
+		32: r(CHEST, 0.75 * an); r(HIPS, 0.12 * an); r(HEAD, 0.25 * an); arms(-0.1, 0.6 - 0.2 * an, -0.7 * an, 0.6 - 0.35 * an); elbow(0.3, 0.25 + 1.6 * an) # verbeugen
+		33: _hand(0.05, 0.6, 0.3, -0.85 * an, 0.6 - 0.35 * an, 0.25 + 1.5 * an); r(HEAD, 0.42 * an, -0.25 * an); hip(c * 0.04) # auf die Uhr sehen
+		34: reset(-0.08, 0.13 - HY); arms(0.45, 0.5, -0.35 + 0.25 * maxf(0, c), 0.5); elbow(0.12, 0.9); legs(-1.5, -1.05 + 0.03 * c, 0.15, 1.1); r(HEAD, 0.08, c * 0.35) # auf dem Boden sitzen
+		35: sk.rotation = Vector3(PI * an, 0, 0); sk.position.y = 2.28 * an * (0.8 + 0.2 * an); sk.position.z = -0.9 * sin(an * PI) * 0.4; arms(0, lerpf(0.6, -2.3, smoothstep(0.0, 0.5, an)), 0, lerpf(0.6, -2.3, smoothstep(0.0, 0.5, an))); elbow(0.05, 0.05); legs(0.25 * an * c, -0.25 * an * c, 0.3 * an, 0.3 * an) # Handstand
 const NAMEN := ["Hände hoch", "Käfig-Twist", "Pumpen", "Kreisel", "Faust", "Shuffle", "Nicken", "Klatschen", "Winken", "Headbang", "Springen", "Zweierschritt"]
 func _hand(ax: float, az: float, el: float, bx: float, bz: float, bl: float) -> void: arms(bx, bz, ax, az); elbow(bl, el) # rechte Hand oben, linke locker
 func kart(st: float) -> void: reset(-0.12, 0.4 - HY); arms(-1.05 - st * 0.22, 0.82, -1.05 + st * 0.22, 0.82); elbow(0.45, 0.45); legs(-1.42, -1.42, 0.3, 0.3)
@@ -93,11 +121,13 @@ static func _ohne_augen(m: Mesh) -> Mesh: # alte Kugelaugen stecken noch in der 
 static var taenze := {}
 static func tanz_bild(form: String) -> ImageTexture:
 	if taenze.has(form): return taenze[form]
-	var A := Affe.new("classic" if form == "affe" else "lena" if form == "frau" else "jonas"); var D := PackedFloat32Array(); D.resize(64 * 3 * 4 * TAENZE * 11); var T: Array[Transform3D] = []; T.resize(11); var N := K.size()
-	for t in TAENZE:
+	var A := Affe.new("classic" if form == "affe" else "lena" if form == "frau" else "jonas"); var D := PackedFloat32Array(); D.resize(64 * 3 * 4 * POSEN * 11); var T: Array[Transform3D] = []; T.resize(11); var N := K.size()
+	for t in POSEN:
 		for f in 64:
-			A.dance(f / 16.0 + 0.0001, t); var W := Transform3D(Basis.from_euler(A.sk.rotation), A.sk.position)
+			if t < TAENZE: A.dance(f / 16.0 + 0.0001, t)
+			else: A.tu(t, f / 64.0)
+			var W := Transform3D(Basis.from_euler(A.sk.rotation), A.sk.position)
 			for n in N:
 				var e: int = K[n][1]; T[n] = (T[e] if e >= 0 else W) * Transform3D(Basis(A.sk.get_bone_pose_rotation(n)), A.sk.get_bone_pose_position(n)); var M := T[n] * Transform3D(Basis(), -A.G[n]); var o := ((t * 11 + n) * 192 + f * 3) * 4
 				for z in 3: D[o + z * 4] = M.basis.x[z]; D[o + z * 4 + 1] = M.basis.y[z]; D[o + z * 4 + 2] = M.basis.z[z]; D[o + z * 4 + 3] = M.origin[z]
-	A.free(); taenze[form] = ImageTexture.create_from_image(Image.create_from_data(192, TAENZE * 11, false, Image.FORMAT_RGBAF, D.to_byte_array())); return taenze[form]
+	A.free(); taenze[form] = ImageTexture.create_from_image(Image.create_from_data(192, POSEN * 11, false, Image.FORMAT_RGBAF, D.to_byte_array())); return taenze[form]

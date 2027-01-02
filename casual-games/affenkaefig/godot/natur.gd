@@ -43,5 +43,5 @@ static func hecken(l: Array, stufe: int) -> MultiMeshInstance3D: # l: [Lage, Lae
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = blattkarte(); mm.instance_count = T.size()
 	for i in T.size(): mm.set_instance_transform(i, T[i]); mm.set_instance_custom_data(i, C[i])
 	if not laub_mat: laub_mat = ShaderMaterial.new(); laub_mat.shader = load("res://shaders/blatt.gdshader"); stoff(laub_mat, stufe == 2)
-	var o2 := MultiMeshInstance3D.new(); o2.multimesh = mm; o2.material_override = laub_mat; o2.custom_aabb = w.grow(1); o2.visibility_range_end = [60.0, 90.0, 190.0][stufe]; return o2
+	var o2 := MultiMeshInstance3D.new(); o2.multimesh = mm; o2.material_override = laub_mat; o2.custom_aabb = w.grow(1); o2.visibility_range_end = [60.0, 90.0, 190.0][stufe] * Himmel.mal(1.6); return o2
 static func stoff(m: ShaderMaterial, fein: bool) -> void: m.set_shader_parameter("karten", ebenen("karten" if fein else "karten_k")); m.set_shader_parameter("karten_n", ebenen("karten_n")); m.set_shader_parameter("rinde", ebenen("rinde"))

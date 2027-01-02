@@ -35,6 +35,7 @@ environment/defaults/default_clear_color=Color(0.078, 0.047, 0.07, 1)
 [shader_globals]
 beat={ "type": "float", "value": 0.0 }
 night={ "type": "float", "value": 0.0 }
+volk={ "type": "float", "value": 0.0 }
 rimc={ "type": "color", "value": Color(0.17, 0.17, 0.16, 1) }
 g_pl={ "type": "vec4", "value": Vector4(0, 0, 0, 0) }
 g_pt={ "type": "vec4", "value": Vector4(0, 0, 0, 0) }

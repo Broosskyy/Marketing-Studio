@@ -16,9 +16,9 @@ func _ready() -> void:
 	s = get_parent(); s.himmel.uhr = 60; s.ui.los(); var z: Netz = s.netz
 	ok("nur sichere Adressen", Netz.erlaubt("wss://a.example") and not Netz.erlaubt("ws://a.example") and not Netz.erlaubt("https://a.example") and not Netz.erlaubt("ws://localhost.example:1")); ok("Raumcode wird gesaeubert", Netz.sauber("ab-c 12!xyz") == "ABC12X")
 	var echt := z.url; z.url = ""; z.rein(); ok("ohne Adresse bleibt es offline", not z.wunsch and s.ui.texte.toast.text.contains("noch nicht")); z.url = echt; ok("Testserver angegeben", echt != "")
-	z.rein("test1"); await warte(1.5); ok("verbunden", z.online(), z.name_); ok("Raumcode steht im Bild", s.ui.texte.strasse.text.contains("TEST1"), s.ui.texte.strasse.text.replace("\n", " | "))
-	b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 3, look = "gold", raum = "TEST1"}); await warte(0.5); ok("zweiter Spieler da", bid > 0 and z.andere.has(bid), z.andere.keys())
-	var p := Geo.P[Geo.near(0, 60, true)]; s.hin(p.x, p.y, 0); ort[0] = p.x; ort[2] = p.y + 9; geht = true; await warte(1.0); var g: Dictionary = z.andere.get(bid, {})
+	s.einwohner.ruhe = true; z.rein("test1"); await warte(1.5); ok("verbunden", z.online(), z.name_); ok("Raumcode steht im Bild", s.ui.texte.strasse.text.contains("TEST1"), s.ui.texte.strasse.text.replace("\n", " | "))
+	b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 3, look = "gold", raum = "TEST1"}); var p := Geo.P[Geo.near(0, 60, true)]; s.hin(p.x, p.y, 0); ort[0] = p.x; ort[2] = p.y + 9; geht = true; await warte(0.9); ok("zweiter Spieler da", bid > 0 and z.andere.has(bid), z.andere.keys())
+	await warte(0.6); var g: Dictionary = z.andere.get(bid, {})
 	ok("steht als Figur in der Welt", g.get("o") != null and g.o.position.distance_to(s._p3_abs() + Vector3(0, 0, 9)) < 2.5, g.o.position if g.get("o") else ""); ok("Name darueber", g.tafel.text == g.name, g.name); ok("mein Ort kommt an", letzte("s").size() and letzte("s").p.size() and absf(letzte("s").p[0][1] - s.me.x) < 1.0)
 	var gross := 0.0; var alt: Vector3 = g.o.position; ort[4] = 6.0; 
 	for i in 25: ort[0] += 0.6; await warte(0.1)
