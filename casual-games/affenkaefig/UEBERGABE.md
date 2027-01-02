@@ -31,7 +31,13 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 
 ## Geprüft und nicht geprüft
 
-PRUEFSTAND
+- Alle Spieltests bestanden, nach dem Einbau der neuen Menschen und Möbel gelaufen: 1 (45), 2 (51), 3 (31), 4 (17, 11, 7), 5 (71), 6 (31, 10), 7 (25), 10 (70), 11 (50), 12 (49), 13 (26), 14 (21),
+  gegen lokale Server 8 (36), 9 (26) und 15 (9, mit 1000 nachgestellten Spielern im Gedränge). Server: `online.mjs` 22, `online-royale.mjs` 23. Browserfassung startet in Chromium, Touch-Test ohne Fehler.
+- Rechenzeit der Einwohner je Bild: 0,14 ms am Marktplatz, 0,35 ms am Festival (Handystufe).
+- 10.000 Spieler nur mit nachgestellten Spielern auf einem Rechner gemessen (Zahlen in `README.md`), nie über das Internet.
+- Nie geprüft: echtes Handy, echter PC mit Grafikkarte (also keine Bildrate, auch nicht für 4K, 8K oder 240), Gamepad, Ton nach Gehör. Windows- und Android-App sind gebaut, aber nicht gestartet.
+- Artifact: https://claude.ai/artifact/57dBYoGnZwta8dcCo4TARb (letzte eigene Version `1798895510-f58b`). Dateien mit der Endung `.pck` bekommt dort nur, wer angemeldet und eingeladen ist.
+  Für Besucher mit öffentlichem Link braucht das Spiel einen eigenen Webspeicher.
 
 ## Wartet auf den Nutzer
 

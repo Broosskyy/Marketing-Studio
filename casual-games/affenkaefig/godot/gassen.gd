@@ -59,7 +59,7 @@ func _kommt(k: Vector2i, _spots: Array) -> void: # in kleinen Schritten, damit n
 	var alt: Array = E.moebel; if Moebel.da(): alt = []; var neu := {}; _gescannt(E, neu, alt); st.arbeit.append([k, func() -> void: Moebel.setze(g, neu, [70.0, 110.0, 180.0][s.stufe] * Himmel.mal(1.6)); _gruen(g, neu)])
 	for i in range(0, alt.size(), 12): st.arbeit.append([k, func() -> void: for m: Array in alt.slice(i, i + 12): _moebelstueck(g, q3, m)])
 	for h: Dictionary in E.halte: st.arbeit.append([k, func() -> void: _haltestelle(g, q3, h)])
-	if E.moebel.size() + E.halte.size(): st.arbeit.append([k, func() -> void: var o := q3.bau([160, 230, 320][s.stufe], s.stufe > 1); g.add_child(o)])
+	if E.moebel.size() + E.halte.size(): st.arbeit.append([k, func() -> void: if q3.V.size(): var o := q3.bau([160, 230, 320][s.stufe], s.stufe > 1); g.add_child(o)])
 	var q4 := Quader.new(); for i in range(0, E.dach.size(), 24): st.arbeit.append([k, func() -> void: for d: Array in E.dach.slice(i, i + 24): _dachding(q4, d)])
 	if E.dach.size(): st.arbeit.append([k, func() -> void: var o := q4.bau([260, 420, 640][s.stufe], s.stufe > 1); g.add_child(o)])
 	if E.schilder.size(): st.arbeit.append([k, func() -> void: _tafeln(g, E.schilder)])

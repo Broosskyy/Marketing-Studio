@@ -11,7 +11,7 @@ func _ready() -> void:
 		je[o[0]] = 0; for i in v.ort.size(): if v.ort[i].distance_to(o[1]) < o[2]: je[o[0]] += v.ab[i + 1] - v.ab[i]
 	ok("am Festival und in der Stadt ist viel los", je.Festival > 5000 and je.Marktplatz > 1500 and je.Bahnhof > 700, je)
 	# zwei Rechner, dieselbe Uhrzeit: gleiche Leute, gleicher Ort, gleiche Taetigkeit
-	var z := Einwohner.new(s); var gleich := true; var anders := 0; var tun := {}; var im_haus := 0; var punkte := 0; var us := 0; var zahl := 0; var lang := 0.0; var arten := [0, 0, 0]; var wasser := 0
+	var z := Einwohner.new(s); var gleich := true; var anders := 0; var tun := {}; var im_haus := 0; var punkte := 0; var us := 0; var zahl := 0; var lang := 0.0; var arten := []; arten.resize(Einwohner.FORMEN.size()); arten.fill(0); var wasser := 0
 	for k in 260:
 		var nest := (k * 7919 + 13) % v.ort.size(); var a0 := Time.get_ticks_usec(); var A := v.plane(nest); us += Time.get_ticks_usec() - a0; var B := z.plane(nest); gleich = gleich and A.size() == B.size() and A.size() == v.ab[nest + 1] - v.ab[nest]
 		for j in A.size():
@@ -19,7 +19,7 @@ func _ready() -> void:
 			for t: float in [1.798e9, 1.798e9 + 37.3]: e.k = Einwohner.stueck(e, t); f.k = Einwohner.stueck(f, t); gleich = gleich and e.i == f.i and e.k == f.k and Einwohner.wo(e, t) == Einwohner.wo(f, t); tun[e.tu[e.k]] = 1
 			for x in e.a.size(): punkte += 1; im_haus += int(Geo.solid(e.a[x].x, e.a[x].z, 0)); wasser += int(Geo.water(e.a[x].x, e.a[x].z)); if x: anders += int(e.a[x].distance_to(e.b[x - 1]) > 0.02)
 	ok("zwei Rechner sehen dasselbe", gleich and zahl > 800, zahl); ok("Runden ohne Spruenge", anders == 0, anders); ok("kaum jemand in Waenden oder im Wasser", im_haus < punkte * 0.01 and wasser < punkte * 0.02, "%d und %d von %d Punkten" % [im_haus, wasser, punkte])
-	ok("viele verschiedene Taetigkeiten", tun.size() >= 30, tun.size()); ok("Affen, Frauen, Maenner", arten.min() > zahl * 0.12, arten); ok("Planung ist billig", us / float(zahl) < 400, "%.0f Mikrosekunden je Person, Runde im Mittel %.0f s" % [us / float(zahl), lang / zahl]); z.free()
+	ok("viele verschiedene Taetigkeiten", tun.size() >= 30, tun.size()); ok("alle Gestalten kommen vor", arten[0] > zahl * 0.06 and arten.slice(1).min() > zahl * 0.03, arten); ok("Planung ist billig", us / float(zahl) < 400, "%.0f Mikrosekunden je Person, Runde im Mittel %.0f s" % [us / float(zahl), lang / zahl]); z.free()
 	# in der Welt
 	for o: Array in [["Marktplatz", -2060, -968], ["Festival", 0, 70]]:
 		s.hin(o[1], o[2], 0); await warte(4.0); var da := 0; var P: Vector2 = s._p(); for e: Dictionary in v.wer.values(): var p := Einwohner.wo(e, v.t); da += int(Vector2(p.x, p.z).distance_to(P) < v.weit)

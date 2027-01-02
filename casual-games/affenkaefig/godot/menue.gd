@@ -3,7 +3,7 @@ class_name Menue extends ColorRect
 const REITER := [["spielen", "Spielen", "start"], ["reisen", "Reisen", "reisen"], ["figur", "Figur", "figur"], ["steuerung", "Steuerung", "steuern"], ["bild", "Bild & Ton", "bild"]]
 const GRAU := Color("#332831"); const GELB := Color("#ffb80a")
 const ZIELE := [["Festival und Orte", ["fest", "camp", "bahnhof", "bahn", "rathaus", "abtei", "see", "wand"]], ["Musik, Rennen, Sport", ["set", "halle", "platz", "drift", "ziel", "taxi"]], ["Kämpfe und Abenteuer", ["vulkan", "kaefig", "koloss", "waechter", "himmel", "keller", "trommel"]], ["Einkaufen", ["getraenke", "bananen"]]]
-const NAMEN := {"vulkan": "Der Berg erwacht", "fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt", "koloss": "Basaltkoloss", "waechter": "Kristallwächter", "trommel": "Klangschrein", "himmel": "Himmelsduell", "ziel": "Zielbahn", "taxi": "Affentaxi", "set": "DJ-Set Hangar 5"}
+const NAMEN := {"vulkan": "Vulkan", "fest": "Festival", "halle": "Kart-Halle", "platz": "Kart draußen", "drift": "Driftplatz", "kaefig": "Käfigkampf", "getraenke": "Getränke-Käfig", "bananen": "Bananenmarkt", "koloss": "Basaltkoloss", "waechter": "Kristallwächter", "trommel": "Klangschrein", "himmel": "Himmelsduell", "ziel": "Zielbahn", "taxi": "Affentaxi", "set": "DJ-Set Hangar 5"}
 static var seite := "spielen"
 var ui: Oberflaeche; var s: Node; var inhalt: VBoxContainer; var br := 500.0; var warte := ""; var hoch := false; var rolle: ScrollContainer
 func _init(u: Oberflaeche) -> void: ui = u; s = u.spiel; color = Color(0.06, 0.035, 0.055, 0.86); set_anchors_preset(PRESET_FULL_RECT)
