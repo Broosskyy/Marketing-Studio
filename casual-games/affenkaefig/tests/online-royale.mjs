@@ -2,16 +2,17 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
+import { ortBytes, lies } from './paket.mjs';
 const PORT = 18100 + process.pid % 400; let bad = 0, n = 0;
 const ok = (t, v, d = '') => { n++; if (!v) bad++; console.log(`${v ? 'ok   ' : 'FEHLT'} ${t}  ${d}`); }, wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = spawn('node', [fileURLToPath(new URL('../server/server.mjs', import.meta.url))], { env: { ...process.env, PORT, MAX_PER_IP: 40, ROYALE_WAIT: 1, ROYALE_SPEED: 12 }, stdio: ['ignore', 'pipe', 'inherit'] }); srv.on('exit', k => { if (k) { console.log('SERVER WEG', k); process.exit(1); } });
 await new Promise(r => srv.stdout.once('data', r));
-const join = () => new Promise((res, rej) => { const ws = new WebSocket(`ws://127.0.0.1:${PORT}`), c = { ws, log: [], say: m => ws.send(JSON.stringify(m)), of: t => c.log.filter(m => m.t === t), at: null, f: 0 }; ws.on('message', d => { const m = JSON.parse(d); c.log.push(m); if (m.t === 'you') { c.id = m.id; res(c); } }); ws.on('error', rej); ws.on('open', () => { c.say({ t: 'hi', v: 2, look: 'classic', raum: 'R1' }); setInterval(() => c.at && ws.readyState === 1 && c.say({ t: 'p', p: [...c.at, 0, 0, -1, -1, 1, c.f, 0] }), 100); }); });
+const join = () => new Promise((res, rej) => { const ws = new WebSocket(`ws://127.0.0.1:${PORT}`), c = { ws, log: [], say: m => ws.send(JSON.stringify(m)), of: t => c.log.filter(m => m.t === t), at: null, f: 0 }; ws.on('message', (d, bin) => { const m = lies(d, bin); c.log.push(m); if (m.t === 'you') { c.id = m.id; res(c); } }); ws.on('error', rej); ws.on('open', () => { c.say({ t: 'hi', v: 3, look: 'classic', raum: 'R1' }); setInterval(() => c.at && ws.readyState === 1 && ws.send(ortBytes([...c.at, 0, 0, -1, -1, 1, c.f, 0])), 100); }); });
 try {
   const [a, b, c, z] = [await join(), await join(), await join(), await join()]; for (const q of [a, b, c, z]) q.at = [0, 0, 0]; await wait(200);
   a.say({ t: 'bau', q: [0, 1, 1, 0, 2] }); a.say({ t: 'bau', q: [2, 0, 0, 1, 0] }); a.say({ t: 'bau', q: [0, 1, 1, 0, 2] }); await wait(150); ok('Bauteile kommen bei anderen an', b.of('bau').length === 2 && a.of('bau').length === 0, JSON.stringify(b.of('bau')));
   a.say({ t: 'bau', q: [0, 100, 1, 0, 2] }); a.say({ t: 'bau', q: [0, 1, 1, 50, 2] }); a.say({ t: 'bau', q: [0, 1.5, 1, 0, 2] }); a.say({ t: 'bau', q: [9, 1, 1, 0, 2] }); await wait(150); ok('zu weit, zu hoch, krumm: abgelehnt', b.of('bau').length === 2 && a.of('bauweg').flatMap(m => m.l).join(' ') === 'wand2100,1,0 wand21,1,50', a.of('bauweg').flatMap(m => m.l).join(' '));
-  const spaet = await join(); await wait(150); ok('wer spaeter kommt, sieht sie auch', spaet.of('bau').flatMap(m => m.l).length === 2);
+  const spaet = await join(); spaet.at = [0, 0, 0]; await wait(900); ok('wer spaeter kommt, sieht sie auch', spaet.of('bau').flatMap(m => m.l).length === 2);
   b.say({ t: 'bruch', k: 'wand21,1,0', n: 100 }); await wait(80); ok('haelt einen Treffer aus', !a.of('bauweg').some(m => m.l[0] === 'wand21,1,0')); c.say({ t: 'bruch', k: 'wand21,1,0', n: 60 }); b.say({ t: 'bruch', k: '__proto__', n: 60 }); await wait(120); ok('zerbricht fuer alle', spaet.of('bauweg').some(m => m.l[0] === 'wand21,1,0'));
   await wait(1000); for (let i = 0; i < 20; i++) a.say({ t: 'bau', q: [1, i % 4, -(i >> 2), 0, 0] }); await wait(1000); ok('Bautempo begrenzt', b.of('bau').length <= 2 + 9, b.of('bau').length);
   a.say({ t: 'royal', an: true }); await wait(1300); ok('allein startet nichts', b.of('rw').at(-1)?.n === 1 && b.of('rw').at(-1).in === -1 && !b.of('rs').length);

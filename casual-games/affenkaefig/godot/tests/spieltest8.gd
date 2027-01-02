@@ -7,8 +7,8 @@ func warte(sek: float) -> void: # echte Zeit, denn der Server laeuft in echter Z
 	var ende := Time.get_ticks_msec() + int(sek * 1000); var t := 0
 	while Time.get_ticks_msec() < ende:
 		await get_tree().process_frame; b.poll()
-		while b.get_available_packet_count(): var m: Dictionary = JSON.parse_string(b.get_packet().get_string_from_utf8()); log_.append(m); if m.t == "you": bid = int(m.id)
-		if geht and Time.get_ticks_msec() - t > 90 and b.get_ready_state() == WebSocketPeer.STATE_OPEN: t = Time.get_ticks_msec(); sag({t = "p", p = ort})
+		while b.get_available_packet_count(): var q := b.get_packet(); var m: Dictionary = JSON.parse_string(q.get_string_from_utf8()) if b.was_string_packet() else {t = "s", p = Netz.stand(q)} if q[0] == 2 else {t = "karte"}; log_.append(m); if m.t == "you": bid = int(m.id)
+		if geht and Time.get_ticks_msec() - t > 90 and b.get_ready_state() == WebSocketPeer.STATE_OPEN: t = Time.get_ticks_msec(); b.send(Netz.packe(ort))
 func letzte(t: String) -> Dictionary:
 	for i in range(log_.size() - 1, -1, -1): if log_[i].t == t: return log_[i]
 	return {}
@@ -17,9 +17,9 @@ func _ready() -> void:
 	ok("nur sichere Adressen", Netz.erlaubt("wss://a.example") and not Netz.erlaubt("ws://a.example") and not Netz.erlaubt("https://a.example") and not Netz.erlaubt("ws://localhost.example:1")); ok("Raumcode wird gesaeubert", Netz.sauber("ab-c 12!xyz") == "ABC12X")
 	var echt := z.url; z.url = ""; z.rein(); ok("ohne Adresse bleibt es offline", not z.wunsch and s.ui.texte.toast.text.contains("noch nicht")); z.url = echt; ok("Testserver angegeben", echt != "")
 	z.rein("test1"); await warte(1.5); ok("verbunden", z.online(), z.name_); ok("Raumcode steht im Bild", s.ui.texte.strasse.text.contains("TEST1"), s.ui.texte.strasse.text.replace("\n", " | "))
-	b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 2, look = "gold", raum = "TEST1"}); await warte(0.5); ok("zweiter Spieler da", bid > 0 and z.andere.has(bid), z.andere.keys())
+	b.connect_to_url(echt); await warte(0.6); sag({t = "hi", v = 3, look = "gold", raum = "TEST1"}); await warte(0.5); ok("zweiter Spieler da", bid > 0 and z.andere.has(bid), z.andere.keys())
 	var p := Geo.P[Geo.near(0, 60, true)]; s.hin(p.x, p.y, 0); ort[0] = p.x; ort[2] = p.y + 9; geht = true; await warte(1.0); var g: Dictionary = z.andere.get(bid, {})
-	ok("steht als Figur in der Welt", g.get("o") != null and g.o.position.distance_to(s._p3_abs() + Vector3(0, 0, 9)) < 2.5, g.o.position if g.get("o") else ""); ok("Name darueber", g.tafel.text == g.name, g.name); ok("mein Ort kommt an", letzte("s").size() and absf(letzte("s").p[0][1] - s.me.x) < 1.0)
+	ok("steht als Figur in der Welt", g.get("o") != null and g.o.position.distance_to(s._p3_abs() + Vector3(0, 0, 9)) < 2.5, g.o.position if g.get("o") else ""); ok("Name darueber", g.tafel.text == g.name, g.name); ok("mein Ort kommt an", letzte("s").size() and letzte("s").p.size() and absf(letzte("s").p[0][1] - s.me.x) < 1.0)
 	var gross := 0.0; var alt: Vector3 = g.o.position; ort[4] = 6.0; 
 	for i in 25: ort[0] += 0.6; await warte(0.1)
 	ok("laeuft mit", g.o.position.distance_to(alt) > 12, "%.1f m" % g.o.position.distance_to(alt))
@@ -42,5 +42,5 @@ func _ready() -> void:
 	await warte(2.6); for i in 4: sag({t = "hit", id = z.id, w = "blaster", n = 60}); await warte(0.3)
 	ok("ich werde gebonkt", s.kampf.tot > 0 and letzte("aus").get("id") == z.id); await warte(5.0); ok("und stehe wieder auf", s.kampf.tot <= 0 and s.kampf.leben > 50, s.kampf.leben)
 	sag({t = "ruf", n = 2}); await warte(0.4); ok("Ruf ist zu sehen", g.get("sagt") == Netz.RUFE[2] and s.ui.texte.toast.text.contains(Netz.RUFE[2])); s.ui.funk(); ok("Rufmenue geht auf", s.ui.funk_feld != null); s.ui.funk(); ok("und zu", s.ui.funk_feld == null); z.ruf(5); await warte(0.3); ok("mein Ruf kommt an", letzte("ruf").get("n") == 5.0)
-	s.ui.menue(); await warte(0.2); s.ui.los(); ok("Menue mit Online-Teil geht", s.ui.menu == null); b.close(); await warte(0.5); ok("Abmeldung raeumt auf", z.andere.is_empty() and z.get_child_count() == 0, z.get_child_count()); z.raus(); await warte(0.2); ok("offline ohne Reste", not z.wunsch and z.id < 0 and not s.ui.texte.strasse.text.contains("online"))
+	s.ui.menue(); await warte(0.2); s.ui.los(); ok("Menue mit Online-Teil geht", s.ui.menu == null); b.close(); await warte(3.0); ok("Abmeldung raeumt auf", z.andere.is_empty() and z.get_child_count() == 0, z.get_child_count()); z.raus(); await warte(0.2); ok("offline ohne Reste", not z.wunsch and z.id < 0 and not s.ui.texte.strasse.text.contains("online"))
 	print("ERGEBNIS Teil 8: ", n - schlecht, " von ", n); get_tree().quit(1 if schlecht else 0)

@@ -1,11 +1,12 @@
 class_name Netz extends Node3D
-# Online: gemeinsam durch Mendig. Gegenstelle ist ../server/server.mjs (Fassung 2).
+# Online: gemeinsam durch Mendig. Gegenstelle ist ../server/server.mjs (Fassung 3): eine Welt fuer alle, Orte binaer, jeder bekommt seine Umgebung.
 # Adresse: ?server=wss://..., im Web <meta name="game-server">, in der App die Projekteinstellung affenkaefig/server. Raum mit Freunden: ?raum=CODE
 const RUFE := ["Los geht's!", "Folgt mir!", "Treffpunkt Festival", "Treffpunkt Bahnhof", "Wer will ein Rennen?", "Duell?", "Stark!", "Affengeil!"]
 const TAKT := 0.1
 const SPRUNG := 60.0 # weiter weg: nicht gleiten, sondern umsetzen
 var s: Node; var ws: WebSocketPeer; var id := -1; var name_ := ""; var raum := ""; var duell := false; var punkte := 0; var tanz := 0
 var andere := {}; var ziele: Array[Dictionary] = []; var versuche := 0; var warten := 0.0; var sende := 0.0; var schaden := {}; var wunsch := false; var runde: Runde; var brueche := {}; var url := ""; var still := 0.0
+var welt := 0; var dichte := PackedByteArray(); var vorher := PackedByteArray(); var ruhig := 0; var rang := 0.0 # Spieler insgesamt, Karte aller Spieler, letzte eigene Meldung
 
 func _init(spiel: Node) -> void:
 	s = spiel; runde = Runde.new(spiel, self); url = adresse(s.probe); raum = sauber(str(s.probe.get("raum", "")))
@@ -28,7 +29,7 @@ func online() -> bool: return ws != null and id >= 0
 func zeile() -> String:
 	if not wunsch: return ""
 	if not online(): return "Verbinde …"
-	return "%s%d online%s" % ["%s  ·  " % raum if raum else "", andere.size() + 1, "\n" + runde.zeile() if runde.zeile() else "\nDuell  ·  %d Punkte" % punkte if duell else ""]
+	return "%s%d online%s" % ["%s  ·  " % raum if raum else "", maxi(welt, andere.size() + 1) if raum == "" else andere.size() + 1, "\n" + runde.zeile() if runde.zeile() else "\nDuell  ·  %d Punkte" % punkte if duell else ""]
 
 func rein(code := "") -> void:
 	raus(); raum = sauber(code)
@@ -40,7 +41,7 @@ func raus() -> void:
 	_leer()
 func _leer() -> void:
 	if s.netz == self: runde.leer(); s.bau.leeren(true)
-	ws = null; id = -1; schaden.clear(); brueche.clear()
+	ws = null; id = -1; welt = 0; dichte.clear(); vorher.clear(); schaden.clear(); brueche.clear()
 	for i: int in andere.keys(): _weg(i)
 func _verbinde() -> void:
 	ws = WebSocketPeer.new(); ws.inbound_buffer_size = 1 << 18; warten = 0.0; still = 0.0
@@ -61,38 +62,58 @@ func tick(dt: float) -> void:
 	ws.poll(); still += dt; var st := ws.get_ready_state()
 	if st == WebSocketPeer.STATE_CLOSED or st == WebSocketPeer.STATE_CONNECTING and still > 10: _abbruch(); return
 	if st != WebSocketPeer.STATE_OPEN: return
-	if id < 0 and not ws.has_meta("hi"): ws.set_meta("hi", true); ws.send_text(JSON.stringify({t = "hi", v = 2, look = s.look, raum = raum}))
+	if id < 0 and not ws.has_meta("hi"): ws.set_meta("hi", true); ws.send_text(JSON.stringify({t = "hi", v = 3, look = s.look, raum = raum}))
 	while ws != null and ws.get_available_packet_count() > 0:
-		var m: Variant = JSON.parse_string(ws.get_packet().get_string_from_utf8()); if m is Dictionary: _lies(m)
+		var b := ws.get_packet(); if not ws.was_string_packet(): _bytes(b); continue
+		var m: Variant = JSON.parse_string(b.get_string_from_utf8()); if m is Dictionary: _lies(m)
 	if not online(): return
 	sende -= dt; if sende <= 0: sende = TAKT; _melde()
 	for q: int in schaden: _sag({t = "hit", id = q, w = schaden[q][0], n = snappedf(schaden[q][1], 0.1)})
 	for k: String in brueche: _sag({t = "bruch", k = k, n = snappedf(brueche[k], 0.1)})
 	brueche.clear(); runde.tick(dt)
 	schaden.clear(); ziele.clear(); visible = Geo.tief == null and not s.kaefig.an
+	rang -= dt; if rang <= 0: rang = 0.4; _ordne()
 	for g: Dictionary in andere.values(): _bewege(g, dt)
 func _melde() -> void: # wer unten im Keller oder im Kaefig ist, bleibt fuer die anderen vor der Tuer stehen
 	if Geo.tief or s.kaefig.an: return
 	var me: Dictionary = s.me; var c: Auto = s.auto; var fl := (1 if s.gleit else 0) + (2 if s.schwebt else 0) + (4 if duell else 0) + (8 if s.mit else 0)
 	var v: float = c.v if c else Vector2(me.vx, me.vz).length(); var l := [me.x, me.y, me.z, fposmod(c.a if c else me.a, TAU), v, Auto.T.keys().find(c.art) if c else -1, me.emote, Kampf.REIHE.find(s.kampf.hand), fl, clampf(s.blick.y, -1.5, 1.5)]
-	_sag({t = "p", p = l.map(func(w: float) -> float: return snappedf(w, 0.01))})
+	var b := packe(l); ruhig = ruhig + 1 if b == vorher else 0; if ruhig % 10 and ruhig > 3: return # wer stillsteht, meldet sich nur einmal je Sekunde
+	vorher = b; if online() and ws.get_ready_state() == WebSocketPeer.STATE_OPEN: ws.send(b)
+static func packe(l: Array) -> PackedByteArray: # x y z Richtung Tempo Auto Tanz Waffe Schalter Neigung -> 22 Bytes, siehe server/leitung.mjs
+	var b := PackedByteArray(); b.resize(22); b[0] = 1; for i in 3: b.encode_float(1 + i * 4, l[i])
+	b.encode_s16(13, int(wrapf(l[3], -PI, PI) * 10000)); b.encode_s16(15, int(clampf(l[4], -30, 120) * 100)); for i in 4: b.encode_s8(17 + i, l[5 + i])
+	b.encode_s8(21, int(l[9] * 80)); return b
+static func stand(b: PackedByteArray) -> Array: # Umgebung: je Mitspieler [Nummer, x, y, z, Richtung, Tempo, Auto, Tanz, Waffe, Schalter, Neigung, draussen]
+	var L := []; var o := Vector3(b.decode_float(1), b.decode_float(5), b.decode_float(9))
+	for i in range(13, b.size() - 19, 20): L.append([b.decode_u32(i), o.x + b.decode_s16(i + 4) / 64.0, o.y + b.decode_s16(i + 6) / 20.0, o.z + b.decode_s16(i + 8) / 64.0, b.decode_s16(i + 10) / 5000.0, b.decode_s16(i + 12) / 100.0, b.decode_s8(i + 14), b.decode_s8(i + 15), b.decode_s8(i + 16), b.decode_s8(i + 17), b.decode_s8(i + 18) / 80.0, b.decode_s8(i + 19)])
+	return L
+func _bytes(b: PackedByteArray) -> void:
+	if b.size() >= 13 and b[0] == 2: for e: Array in stand(b): if andere.has(e[0]): _stand(andere[e[0]], e)
+	if b.size() >= 5 and b[0] == 3: welt = b.decode_u32(1); dichte = b.slice(5) # je Feld von 64 m: x, z, Anzahl
+func _ordne() -> void: # die Naechsten als volle Figur, der Rest als einfache Gestalt in der Menge
+	var P: Vector2 = s._p(); var l := andere.values().filter(func(g: Dictionary) -> bool: return g.da); for g: Dictionary in l: g.weit = Vector2(g.x, g.z).distance_to(P)
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.weit < b.weit); var voll: int = [10, 20, 48][s.stufe]; for i in l.size(): l[i].voll = i < voll or l[i].car >= 0 and i < voll * 2
 
 func _lies(m: Dictionary) -> void:
 	match m.get("t"):
 		"you":
 			id = int(m.id); name_ = str(m.name).left(24); versuche = 0; s.himmel.uhr = fposmod(float(m.get("zeit", 0)), 790.0); s.ui.toast("Online als %s%s" % [name_, "  ·  Raum %s" % raum if raum else ""]) # gleiche Tageszeit fuer alle
+		"alt": wunsch = false; s.ui.toast("Bitte das Spiel aktualisieren, der Server ist neuer"); _leer()
+		"welt": welt = int(m.n); if int(m.rw) and not runde.dabei: s.ui.toast("Battle Royale: %d warten. Mach mit über das Menü" % int(m.rw))
+		"npc": if visible: s.einwohner.fern(int(m.i), int(m.w), _ort(andere[int(m.von)]) if andere.has(int(m.von)) else Vector3.ZERO)
+		"bauleer":
+			for k: String in s.bau.teile.keys(): var q: Dictionary = s.bau.teile[k]; if q.get("fern", false) and floori(q.z.x * 3 / 64.0) == int(m.f[0]) and floori(q.z.y * 3 / 64.0) == int(m.f[1]): s.bau.weg(k)
 		"full": wunsch = false; s.ui.toast("Der Server ist gerade voll"); _leer()
 		"da":
 			for e: Array in m.l: if int(e[0]) != id: _da(int(e[0]), str(e[1]).left(24), str(e[2]))
-		"bye": runde.raus(int(m.id), 0); _weg(int(m.id))
+		"bye": for i: float in m.l: _weg(int(i))
 		"bau": for q: Array in m.l: _teil(q)
 		"bauweg":
 			for k: String in m.l:
 				if s.bau.teile.has(k) and visible: var ort: Vector3 = s.bau.teile[k].o.position; if ort.distance_to(s._p3_abs()) < 90: s.splitter.los(ort, 12, 4, [Color("#8a5a30")]); s.ton.fx("smash")
 				s.bau.weg(k)
 		"rw", "rs", "rl", "rk", "re", "kiste": runde.lies(m)
-		"s":
-			for e: Array in m.p: if andere.has(int(e[0])) and e.size() >= 12: _stand(andere[int(e[0])], e)
 		"ruf": var g: Dictionary = andere.get(int(m.id), {}); if g.size() and int(m.n) in range(RUFE.size()): g.ruf = 4.0; g.sagt = RUFE[int(m.n)]; _schild(g); s.ui.toast("%s: %s" % [g.name, g.sagt])
 		"f": if visible: var a := _vek(m.a); s.kampf._spur(a, _vek(m.b)); if a.distance_to(s._p3_abs()) < 80: s.ton.fx("shot")
 		"hit": # Leben fuehrt der Server
@@ -116,9 +137,10 @@ func _aus(wer: int, von: int, n: int, platz: int, auf: bool) -> void:
 	else: s.ui.toast("%s hat %s gebonkt" % [a, g.name])
 
 func _da(i: int, n: String, look: String) -> void:
-	var neu := not andere.has(i); if not neu: _weg(i)
-	andere[i] = {id = i, name = n, look = look if Bau.D.looks.has(look) else "classic", o = null, auto = null, waffe = null, schirm = null, tafel = null, x = 0.0, y = 0.0, z = 0.0, a = 0.0, v = 0.0, car = -1, emo = -1, hand = 0, fl = 0, neig = 0.0, aus = false, hp = 100.0, ph = 0.0, t = 0.0, da = false, von = Vector4.ZERO, nach = Vector4.ZERO, ruf = 0.0, sagt = "", art = "spieler"}
-	if neu and id >= 0 and s.spielt: s.ui.toast("%s ist da" % n)
+	var neu := not andere.has(i); if not neu: if andere[i].look == look: return
+	if not neu: _weg(i)
+	andere[i] = {id = i, name = n, look = look if Bau.D.looks.has(look) else "classic", o = null, auto = null, waffe = null, schirm = null, tafel = null, x = 0.0, y = 0.0, z = 0.0, a = 0.0, v = 0.0, car = -1, emo = -1, hand = 0, fl = 0, neig = 0.0, aus = false, hp = 100.0, ph = 0.0, t = 0.0, da = false, von = Vector4.ZERO, nach = Vector4.ZERO, ruf = 0.0, sagt = "", art = "spieler", takt = TAKT, voll = true, weit = 0.0}
+	if neu and id >= 0 and s.spielt and raum: s.ui.toast("%s ist da" % n)
 func _weg(i: int) -> void:
 	var g: Dictionary = andere.get(i, {}); if g.is_empty(): return
 	_nackt(g); andere.erase(i)
@@ -126,15 +148,16 @@ func _nackt(g: Dictionary) -> void:
 	for k: String in ["o", "auto", "schirm"]: if g[k]: g[k].queue_free(); g[k] = null
 	g.waffe = null; g.tafel = null; g.erase("hat")
 func _stand(g: Dictionary, e: Array) -> void: # Zwischen zwei Meldungen wird geglitten
+	if g.da: g.takt = clampf(lerpf(g.takt, g.t, 0.5), TAKT, 0.8)
 	var n := Vector4(e[1], e[2], e[3], e[4]); g.von = Vector4(g.x, g.y, g.z, g.a) if g.da and Vector2(n.x - g.x, n.z - g.z).length() < SPRUNG else n; g.nach = n; g.t = 0.0; g.da = true
 	g.v = float(e[5]); g.car = int(e[6]); g.emo = int(e[7]); g.hand = clampi(int(e[8]), 0, Kampf.REIHE.size() - 1); g.fl = int(e[9]); g.neig = float(e[10]); g.aus = int(e[11]) == 1; if not g.aus and g.hp <= 0: g.hp = 100.0
 func _ort(g: Dictionary) -> Vector3: return Vector3(g.x, Geo.alt(g.x, g.z, g.y), g.z)
 
 func _bewege(g: Dictionary, dt: float) -> void:
 	if not g.da: return
-	g.t += dt; var k: float = minf(1.6, g.t / (TAKT * 1.25)); g.x = lerpf(g.von.x, g.nach.x, k); g.y = maxf(0, lerpf(g.von.y, g.nach.y, k)); g.z = lerpf(g.von.z, g.nach.z, k); g.a = lerp_angle(g.von.w, g.nach.w, minf(1, k))
+	g.t += dt; var k: float = minf(1.6, g.t / (g.takt * 1.25)); g.x = lerpf(g.von.x, g.nach.x, k); g.y = maxf(0, lerpf(g.von.y, g.nach.y, k)); g.z = lerpf(g.von.z, g.nach.z, k); g.a = lerp_angle(g.von.w, g.nach.w, minf(1, k))
 	var d := Vector2(g.x, g.z).distance_to(s._p())
-	if d > 420:
+	if d > 420 or not g.voll:
 		if g.o: _nackt(g)
 		return
 	if g.o == null:

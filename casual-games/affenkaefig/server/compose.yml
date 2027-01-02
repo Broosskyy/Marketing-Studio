@@ -4,7 +4,7 @@ services:
   spiel:
     build: .
     restart: unless-stopped
-    environment: { PROXY: "1", ORIGINS: "${ORIGINS:-}", MAX_PLAYERS: "${MAX_PLAYERS:-32}" }
+    environment: { PROXY: "1", ORIGINS: "${ORIGINS:-}", MAX_WELT: "${MAX_WELT:-12000}" }
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
