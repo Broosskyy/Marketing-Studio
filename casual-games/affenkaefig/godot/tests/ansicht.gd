@@ -8,7 +8,8 @@ func _autos(s: Node) -> void: # Fuhrpark vor die Kamera stellen: autos=1
 func _ready() -> void:
 	var s := get_parent(); s.ui.visible = false; s.vulkan.naechste = 1e9; s.wetter.fest_ = true; var L: PackedStringArray = str(s.probe.get("orte", "1,2,3,4")).split(",")
 	for n in L:
-		var t := Time.get_ticks_msec(); var o: Array = O[n]; if s.probe.has("nass"): s.wetter.nass = float(s.probe.nass)
+		var t := Time.get_ticks_msec(); var o: Array = O.get(n, Array(str(s.probe.get("hier", "")).split_floats(","))); # hier=Uhr,x,z,Blick als Ort 0
+		if s.probe.has("nass"): s.wetter.nass = float(s.probe.nass)
 		s.himmel.uhr = o[0]; s.himmel.letzte = -99.0; s.hin(o[1], o[2], o[3]); s.ui.visible = false; s.stadt.update(s._p3(), 3); while s.stadt.update(s._p3(), 3) > 0: pass
 		if s.probe.has("autos"): _autos(s)
 		for i in 50: await get_tree().process_frame

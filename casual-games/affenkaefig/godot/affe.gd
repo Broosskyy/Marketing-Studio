@@ -3,16 +3,22 @@ class_name Affe extends Node3D
 const K := [["hips", -1, Vector3(0, 0.85, 0)], ["chest", 0, Vector3(0, 1.1, 0)], ["head", 1, Vector3(0, 1.76, 0)], ["armL", 1, Vector3(-0.43, 1.5, 0)], ["foreL", 3, Vector3(-0.8, 1.15, 0)], ["armR", 1, Vector3(0.43, 1.5, 0)], ["foreR", 5, Vector3(0.8, 1.15, 0)], ["legL", 0, Vector3(-0.21, 0.78, 0)], ["shinL", 7, Vector3(-0.27, 0.44, 0.05)], ["legR", 0, Vector3(0.21, 0.78, 0)], ["shinR", 9, Vector3(0.27, 0.44, 0.05)]]
 enum { HIPS, CHEST, HEAD, ARML, FOREL, ARMR, FORER, LEGL, SHINL, LEGR, SHINR }
 var sk := Skeleton3D.new()
-var fell: MeshInstance3D
+var fell: MeshInstance3D; var koerper: MeshInstance3D; var haar: MeshInstance3D; static var fein := false # fein: auch Umstehende in voller Aufloesung
 var AL := Vector3(-0.68, 0.73, 0).normalized()
 var AR := Vector3(-0.68, -0.73, 0).normalized()
 static var haeute := {}
-# Menschen teilen Knochenfolge und Posen mit den Affen, haben aber eigene Gelenke (data/form/mann.bin, frau.bin)
-const MENSCH := {"lena": ["frau", "Lena"], "jonas": ["mann", "Jonas"], "aylin": ["frau", "Aylin"], "emre": ["mann", "Emre"], "zoe": ["frau", "Zoe"], "malik": ["mann", "Malik"], "mia": ["frau", "Mia"], "finn": ["mann", "Finn"], "nova": ["frau", "Nova"], "rave": ["mann", "Raver"], "ida": ["frau", "Ida"], "security": ["mann", "Crew"]}
-var art := "affe"; var G: Array[Vector3] = []; var HY := 0.85
+# Menschen teilen Knochenfolge und Posen mit den Affen, haben aber eigene Gelenke (data/form/<name>.bin, gebaut mit tools/leute)
+const MENSCH := {"lena": "Lena", "jonas": "Jonas", "aylin": "Aylin", "emre": "Emre", "zoe": "Zoe", "malik": "Malik", "mia": "Mia", "finn": "Finn", "nova": "Nova", "rave": "Raver", "ida": "Ida", "security": "Crew"}
+var eng := 0.0; var art := "affe"; var G: Array[Vector3] = []; var HY := 0.85
+# Oberteile der Menge: erst dunkle Farben (fuer hellen Aufdruck), dann helle; Nummer 0 ist die eigene Farbe
+const HEMD := ["", "1b1c20", "7c1a1e", "27456a", "3b5439", "4a4d55", "5a2f5e", "8a4a22", "1f3a3c", "243028", "e8e4da", "c8a45a", "7fa3b5", "d8b8b4", "9aa58a", "b9bcc0", "c98f6a"]
+static func hemd(f: String, n: int) -> int: # Farbe fuer Gestalt f aus einer Zufallszahl, passend zum Aufdruck
+	if f == "affe": return 0
+	var k: Dictionary = Form.lade(f).kopf; return 0 if k.hemd == "" or n % 4 == 0 else 1 + n / 4 % 9 if k.druck_hell else 10 + n / 4 % 7
+func faerbe(n: int) -> void: if koerper and art != "affe": koerper.set_instance_shader_parameter("hemd", Color(Color(HEMD[n]), 1.0) if n > 0 else Color(0, 0, 0, 0))
 static func melde_an() -> void: # als waehlbare Figuren eintragen
-	for id: String in MENSCH: Bau.D.looks[id] = {"wear": {}, "info": {"id": id, "name": MENSCH[id][1], "cost": 0.0, "mensch": true}}
-static func jemand(affen := 0.35) -> String: # gemischtes Volk
+	for id: String in MENSCH: Bau.D.looks[id] = {"wear": {}, "info": {"id": id, "name": MENSCH[id], "cost": 0.0, "mensch": true}}
+static func jemand(affen := 0.15) -> String: # gemischtes Volk
 	return ["classic", "shades", "bucket", "tactic", "circus", "storm", "white", "cyber"].pick_random() if randf() < affen else MENSCH.keys().pick_random()
 static func gelenke(a: String) -> Array[Vector3]:
 	var L: Array[Vector3] = []
@@ -23,14 +29,16 @@ static func gelenke(a: String) -> Array[Vector3]:
 		L.assign([v.call("hips", 1), v.call("chest", 1), v.call("head", 1), v.call("arm", -1), v.call("fore", -1), v.call("arm", 1), v.call("fore", 1), v.call("leg", -1), v.call("shin", -1), v.call("leg", 1), v.call("shin", 1)])
 	return L
 func _init(id := "classic", held := false) -> void:
-	var L: Dictionary = Bau.D.looks[id]; var i: Dictionary = L.info; add_child(sk); art = MENSCH[id][0] if MENSCH.has(id) else "affe"; G = gelenke(art); HY = G[0].y
+	var L: Dictionary = Bau.D.looks[id]; var i: Dictionary = L.info; add_child(sk); art = id if MENSCH.has(id) else "affe"; G = gelenke(art); HY = G[0].y
 	for b: Array in K: var n := sk.add_bone(b[0]); if b[1] >= 0: sk.set_bone_parent(n, b[1]); 
 	for n in K.size(): var p: Vector3 = G[n] - (G[K[n][1]] if K[n][1] >= 0 else Vector3.ZERO); sk.set_bone_rest(n, Transform3D(Basis(), p)); sk.set_bone_pose_position(n, p)
+	if art != "affe": eng = -0.1 if Form.lade(art).kopf.get("frau", false) else 0.12
 	if not i.get("block", false):
 		if not haeute.has(art):
 			haeute[art] = Skin.new()
 			for n in K.size(): haeute[art].add_bind(n, Transform3D(Basis(), -G[n]))
-		var F := Form.lade(art); id_ = id; _netz(F.netze[0 if held else 1], "affe", 0 if held else 1)
+		var F := Form.lade(art); id_ = id; var st := F.stufe(0 if held or fein and art != "affe" else 1); koerper = _netz(F.netz(st), "affe" if art == "affe" else "mensch", st)
+		if F.haar(st): haar = _netz(F.haar(st), "haar", st); haar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if st == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if held and art == "affe": fell = _netz(F.pelz(9), "fell", 0); fell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for b: String in L.wear:
 		var a := BoneAttachment3D.new(); a.bone_name = b; sk.add_child(a)
@@ -40,11 +48,17 @@ func _init(id := "classic", held := false) -> void:
 	if held and i.get("aura", false): var l := OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.1); l.light_energy = 2; l.omni_range = 5; l.position.y = 1.4; add_child(l)
 var id_ := ""; static var stoffe := {}
 func _netz(m: Mesh, s: String, stufe: int) -> MeshInstance3D:
-	var k := s + id_ + str(stufe); if not stoffe.has(k): var q := ShaderMaterial.new(); var F := Form.lade(art); q.shader = load("res://shaders/%s.gdshader" % s); q.set_shader_parameter("farbe", F.bild("n%d%s" % [stufe, id_])); q.set_shader_parameter("relief", F.bild("n%drel" % stufe)); stoffe[k] = q
+	var k := s + id_ + str(stufe)
+	if not stoffe.has(k):
+		var q := ShaderMaterial.new(); var F := Form.lade(art); q.shader = load("res://shaders/%s.gdshader" % s); stoffe[k] = q
+		if s == "haar": q.set_shader_parameter("haar", Form.lade("haar").bild("haar")); q.set_shader_parameter("ton", Color(F.kopf.haar))
+		else: q.set_shader_parameter("farbe", F.bild("n%d%s" % [stufe, id_])); q.set_shader_parameter("relief", F.bild("n%drel" % stufe)); q.set_shader_parameter("grund", Color(F.kopf.get("hemd", "") if F.kopf.get("hemd", "") else "808080"))
 	var o := MeshInstance3D.new(); o.mesh = m; o.skin = haeute[art]; o.material_override = stoffe[k]; sk.add_child(o); o.skeleton = NodePath(".."); o.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); return o
 func r(n: int, x := 0.0, y := 0.0, z := 0.0) -> void: sk.set_bone_pose_rotation(n, Quaternion(Basis.from_euler(Vector3(x, y, z), EULER_ORDER_XYZ)))
 func elbow(l: float, q: float) -> void: sk.set_bone_pose_rotation(FOREL, Quaternion(AL, l)); sk.set_bone_pose_rotation(FORER, Quaternion(AR, q))
-func arms(a: float, b: float, c: float, d: float) -> void: r(ARML, a, 0, b); r(ARMR, c, 0, -d)
+func arms(a: float, b: float, c: float, d: float) -> void:
+	if art != "affe": b += eng * smoothstep(0.1, 0.5, b); d += eng * smoothstep(0.1, 0.5, d) # Menschen halten die Arme naeher am Koerper
+	r(ARML, a, 0, b); r(ARMR, c, 0, -d)
 func legs(a: float, b: float, c: float, d: float) -> void: r(LEGL, a); r(LEGR, b); r(SHINL, c); r(SHINR, d)
 func hip(x: float) -> void: sk.set_bone_pose_position(HIPS, Vector3(x, HY, 0))
 func reset(bx := 0.0, y := 0.0) -> void: r(HIPS); r(CHEST); r(HEAD); hip(0); sk.rotation = Vector3(bx, 0, 0); sk.position.y = y
@@ -121,7 +135,7 @@ static func _ohne_augen(m: Mesh) -> Mesh: # alte Kugelaugen stecken noch in der 
 static var taenze := {}
 static func tanz_bild(form: String) -> ImageTexture:
 	if taenze.has(form): return taenze[form]
-	var A := Affe.new("classic" if form == "affe" else "lena" if form == "frau" else "jonas"); var D := PackedFloat32Array(); D.resize(64 * 3 * 4 * POSEN * 11); var T: Array[Transform3D] = []; T.resize(11); var N := K.size()
+	var A := Affe.new("classic" if form == "affe" else form); var D := PackedFloat32Array(); D.resize(64 * 3 * 4 * POSEN * 11); var T: Array[Transform3D] = []; T.resize(11); var N := K.size()
 	for t in POSEN:
 		for f in 64:
 			if t < TAENZE: A.dance(f / 16.0 + 0.0001, t)

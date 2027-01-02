@@ -13,14 +13,15 @@ var kampf: Kampf; var bau := Bauen.new(); var bahn: Bahn; var orte: Orte; var ei
 var bananen := 0; var gesamt := 0; var fruechte: Array[Dictionary] = []; var stand := ConfigFile.new(); var look := "classic"; var fps := 60.0; var fpsT := 0.0; var skala := 1.0
 
 func _ready() -> void:
-	randomize(); var q := ""
+	randomize(); var q := ""; if OS.has_feature("web"): for p: String in ["/tmp/welt.pck", "/tmp/leute.pck"]: if FileAccess.file_exists(p): ProjectSettings.load_resource_pack(p) # Pflanzen, Autos und Menschen kommen im Browser als eigene Pakete
 	if OS.has_feature("web"): q = str(JavaScriptBridge.eval("location.search.slice(1)"))
 	else: for s in OS.get_cmdline_user_args(): q += s + "&"
 	for s in q.split("&", false): var p := s.split("="); probe[p[0]] = p[1] if p.size() > 1 else "1"
 	if probe.has("bild") or probe.get("probe") in ["messung", "film", "ansicht"]: RenderingServer.render_loop_enabled = false # Pruefbild ohne Grafikkarte: nur die letzten Bilder zeichnen (braucht --fixed-fps)
 	stand.load("user://stand.cfg"); look = stand.get_value("s", "look", "classic"); bananen = stand.get_value("s", "bananen", 0); xp = stand.get_value("s", "xp", 0)
 	var handy := DisplayServer.is_touchscreen_available(); stufe = int(probe.get("q", stand.get_value("s", "stufe", 1 if handy else 2)))
-	Himmel.ultra = stufe == 2 and bool(probe.get("ultra", stand.get_value("s", "ultra", false))); _schatten(); add_child(ton); ui = Oberflaeche.new(); ui.spiel = self; var ebene := CanvasLayer.new(); add_child(ebene); ebene.add_child(ui); bildwerte(); ui.lade(0.02, "Höhen von Mendig …")
+	Himmel.ultra = stufe == 2 and bool(probe.get("ultra", stand.get_value("s", "ultra", false))); Affe.fein = Himmel.ultra; Einwohner.wenige = stufe == 0; if not OS.has_feature("web"): Form.waerme_vor(["haar"] + Einwohner.FORMEN)
+	_schatten(); add_child(ton); ui = Oberflaeche.new(); ui.spiel = self; var ebene := CanvasLayer.new(); add_child(ebene); ebene.add_child(ui); bildwerte(); ui.lade(0.02, "Höhen von Mendig …")
 	cam.fov = 58; cam.near = 0.25; cam.far = 9000; add_child(cam); await _pause(); Bau.load_all(); Bau.stoff("ding"); Geo.load_height(); ui.lade(0.25, "13.535 Häuser …"); await _pause(); Geo.load_houses(); ui.lade(0.45, "Straßennetz …"); await _pause(); Geo.load_roads(); ui.lade(0.6, "145.804 Bäume …"); await _pause()
 	himmel = Himmel.new(stufe); add_child(himmel); stadt.stufe = stufe; stadt.lampen_mat = Bau.stoff("ding"); add_child(stadt); stadt.setup(Bau.D); stadt.gebaut.connect(func(k: Vector2i, s: Array) -> void: var l: Array[Dictionary] = []; for e: Array in s: l.append({x = e[0], z = e[1], a = e[2], r = e[3], c = null, weg = false}); spots[k] = l); stadt.weg_damit.connect(func(k: Vector2i) -> void: spots.erase(k))
 	fest = Festival.new(stufe); add_child(fest); for i in 4: var b := Bau.strahl(Bau.ROT if i % 2 else Bau.GELB); b.scale = Vector3(5, 9, 5); b.position = Vector3(-30 + i * 20, 0, -34); add_child(b); fest.fern.append(b)

@@ -17,5 +17,5 @@ window.gameReady=()=>{box.style.opacity=0;setTimeout(()=>box.remove(),450)};
 window.paket={};window.ladePaket=(p,n=3)=>F(p+'.pck').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{engine.copyToFS('/tmp/'+p+'.pck',b);paket[p]='da'}).catch(()=>n>1?setTimeout(()=>ladePaket(p,n-1),3000):paket[p]='fehlt');
 const fail=e=>{msg.textContent='Das Spiel konnte nicht starten: '+(e?.message||e)};
 const miss=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
-if(miss.length)fail(miss.join(', '));else engine.startGame({onProgress(a,t){if(t>0){bar.style.width=100*a/t+'%';msg.textContent=a<t?`Mendig wird geladen … ${Math.round(100*a/t)} %`:'Die Welt wird gebaut …'}}}).catch(fail);
+if(miss.length)fail(miss.join(', '));else Promise.all([engine.preloadFile('welt.pck','/tmp/welt.pck'),engine.preloadFile('leute.pck','/tmp/leute.pck')]).catch(()=>0).then(()=>engine.startGame({onProgress(a,t){if(t>0){bar.style.width=100*a/t+'%';msg.textContent=a<t?`Mendig wird geladen … ${Math.round(100*a/t)} %`:'Die Welt wird gebaut …'}}})).catch(fail);
 }</script></body></html>

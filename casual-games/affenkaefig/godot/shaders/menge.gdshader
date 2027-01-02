@@ -1,7 +1,7 @@
 shader_type spatial;
 #include "form.gdshaderinc"
 // Publikum: jede Figur tanzt einen eigenen, in tanz gebackenen Tanz (affe.gd tanz_bild); ic: Kleidung, Zufall, Taenze ruhig + 16 * wild, Leuchtstab
-uniform vec2 grenze = vec2(-1., 1e5); uniform sampler2DArray lagen : filter_linear_mipmap; uniform sampler2D tanz : filter_nearest, repeat_disable;
+uniform vec2 grenze = vec2(-1., 1e5); uniform vec4 grund : source_color = vec4(0.); uniform sampler2DArray lagen : filter_linear_mipmap; uniform sampler2D tanz : filter_nearest, repeat_disable;
 varying flat vec4 ic; varying float hand;
 void vertex() {
 	ic = INSTANCE_CUSTOM; float ph = ic.y, weit = distance(MODEL_MATRIX[3].xz, g_pl.xz); hand = CUSTOM0.w;
@@ -14,5 +14,5 @@ void vertex() {
 	lp = VERTEX;
 }
 void fragment() {
-	vec3 c = texture(lagen, vec3(UV, floor(ic.x + .5))).rgb; float ao = texture(relief, UV).z; vec3 em = vec3(0.); ALBEDO = c * (.35 + .65 * ao); ROUGHNESS = .8; SPECULAR = .3; rand(NORMAL, VIEW, .8, em); EMISSION = em + c * abend(NORMAL, VERTEX, INV_VIEW_MATRIX) * 1.8 + step(.5, ic.w) * smoothstep(.3, .7, hand) * mix(vec3(.1, 2., 2.4), vec3(2.4, .4, .1), step(.5, fract(ic.y * 7.))) * min(night + .1, 1.);
+	vec3 c = kleid(texture(lagen, vec3(UV, grund.a < .5 ? floor(ic.x + .5) : 0.)), ic.x, grund); float ao = texture(relief, UV).z; vec3 em = vec3(0.); ALBEDO = c * (.35 + .65 * ao); ROUGHNESS = .8; SPECULAR = .3; rand(NORMAL, VIEW, .8, em); EMISSION = em + c * abend(NORMAL, VERTEX, INV_VIEW_MATRIX) * 1.8 + step(.5, ic.w) * smoothstep(.3, .7, hand) * mix(vec3(.1, 2., 2.4), vec3(2.4, .4, .1), step(.5, fract(ic.y * 7.))) * min(night + .1, 1.);
 }

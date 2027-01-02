@@ -1,5 +1,8 @@
 #include "ding.gdshaderinc"
 uniform sampler2D farbe : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D relief : filter_linear_mipmap_anisotropic; // relief: Normale xy, Verschattung, Rauheit
+// Oberteile der Menge (affe.gd HEMD), c.a = 0: darf umgefaerbt werden; g.a = 0: Affe, dort waehlt die Nummer das Kostuem
+const vec3 HEMD[17] = vec3[](vec3(.5), vec3(.011, .012, .014), vec3(.202, .01, .013), vec3(.02, .06, .144), vec3(.044, .089, .041), vec3(.069, .074, .091), vec3(.102, .028, .112), vec3(.254, .069, .016), vec3(.014, .042, .045), vec3(.018, .03, .021), vec3(.807, .775, .701), vec3(.578, .371, .102), vec3(.212, .366, .462), vec3(.687, .479, .456), vec3(.323, .376, .254), vec3(.485, .503, .527), vec3(.584, .275, .144));
+vec3 kleid(vec4 c, float n, vec4 g) { int i = int(n + .5); return g.a < .5 || i < 1 ? c.rgb : mix(c.rgb, HEMD[i] * clamp(dot(c.rgb, vec3(.33)) / max(dot(g.rgb, vec3(.33)), .004), .3, 2.2), 1. - c.a); }
 // Tangentenraum aus Ableitungen, passend zu tools/form/sdf.py
 vec3 kante(vec3 v, vec3 n, vec2 u, vec2 m, float k) { vec3 px = dFdx(v), py = dFdy(v); vec2 a = dFdx(u), b = dFdy(u); float d = a.x * b.y - b.x * a.y; if (abs(d) < 1e-12) return n; vec3 t = (px * b.y - py * a.y) / d, w = (py * a.x - px * b.x) / d; t = normalize(t - n * dot(t, n)); vec3 c = cross(n, t); c *= sign(dot(c, w)); m *= k; return normalize(t * m.x + c * m.y + n * sqrt(max(.05, 1. - dot(m, m)))); }
 vec3 spiegel(vec3 r) { float d = 1. - min(night, 1.); return mix(vec3(.09, .08, .07) * (.15 + .85 * d), mix(vec3(.55, .62, .7), vec3(.16, .3, .56), smoothstep(.05, .7, r.y)) * d + rimc.rgb * .25 * (1. - d), smoothstep(-.06, .12, r.y)); }

@@ -70,19 +70,22 @@ godot --path godot -- server=ws://127.0.0.1:8090                   # Spiel dazu,
 node tests/online.mjs; node tests/online-royale.mjs                # Server prüfen
 godot --headless --path godot -- probe=test8 q=1 server=ws://127.0.0.1:8090   # Spiel gegen den Server prüfen
 # test9 (Royale) braucht einen Server im Zeitraffer: ROYALE_WAIT=2 ROYALE_SPEED=6
-node tests/online-last.mjs 96                                      # Lasttest
+node tests/online-last.mjs 10000 30                                # Lasttest: 10.000 Spieler, 30 Sekunden; mit "eng" dahinter alle auf einem Haufen
 ```
 
 Für den Betrieb: auf einem Rechner mit Docker `DOMAIN=spiel.example.de ORIGINS=https://www.example.de docker compose up -d` im Ordner `server/`.
 Die Adresse kommt dann in `godot/shell.html` (`<meta name="game-server" content="wss://...">`) und für die App in `godot/project.godot` (`affenkaefig/server`).
 **Noch nicht gehostet**, bis dahin zeigt das Menü keinen Online-Teil.
 
-- Räume zu 32: öffentlich oder mit Code (`?raum=CODE`). Gleiche Tageszeit für alle.
+- Eine Welt für alle (`MAX_WELT`, sonst 12.000 Spieler) und eigene Räume mit Code (`?raum=CODE`, je bis `MAX_PLAYERS` = 100). Gleiche Tageszeit für alle.
+- Jeder bekommt nur seine Umgebung geschickt: die 16 Nächsten zehnmal je Sekunde, bis 64 weitere seltener, dazu alle paar Sekunden eine grobe Karte, wo wie viele sind. Die Leitungen laufen in mehreren Arbeitern (`server/leitung.mjs`), die Lage liegt in gemeinsamem Speicher (`server/lage.mjs`).
+- Gemessen auf 4 Kernen, auf denen auch die 10.000 nachgestellten Spieler liefen: 2,7 Kerne, 0,8 GB, rund 50 MB je Sekunde hinaus, 8 Lagen je Sekunde, 99 % unter 230 ms, niemand verloren. Übers Internet ist das nicht geprüft.
+- 100.000 Einwohner (`godot/einwohner.gd`) mit 36 Tätigkeiten folgen aus Nummer und Serverzeit. Alle sehen dieselben, ohne dass etwas über die Leitung geht.
 - Kein freier Chat, nur feste Rufe (Taste T). Zufallsnamen. Der Server speichert nichts und schreibt keine Adressen mit.
-- Battle Royale gegen echte Leute (`godot/runde.gd`): ab zwei Angemeldeten startet nach 20 Sekunden eine Runde je Raum am Flugplatz, Marktplatz oder Bahnhof. Kreis, Leben, Schild und Kisten führt der Server, nach höchstens etwa fünf Minuten ist Schluss. Ohne Computer-Affen.
-- Bauteile sehen alle im Raum, der Server lässt sie zerbrechen und räumt sie nach 15 Minuten weg.
+- Battle Royale gegen echte Leute (`godot/runde.gd`): ab zwei Angemeldeten startet nach 20 Sekunden eine Runde bis 100 Leute am Flugplatz, Marktplatz oder Bahnhof. Kreis, Leben, Schild und Kisten führt der Server, nach höchstens etwa fünf Minuten ist Schluss. Ohne Computer-Affen.
+- Bauteile sehen alle in der Nähe, der Server lässt sie zerbrechen und räumt sie nach 15 Minuten weg.
 - Duell nur, wenn beide es einschalten. Leben, Reichweite und Schaden begrenzt der Server. Orte meldet das Spiel selbst, Fliegen durch Wände könnte jemand also schummeln.
-- Verkehr, Passanten und Aufträge sieht noch jeder nur bei sich. Schild aus Getränken zählt online nicht, nur das aus Kisten.
+- Verkehr und Aufträge sieht noch jeder nur bei sich. Schild aus Getränken zählt online nicht, nur das aus Kisten.
 
 ### App
 
@@ -99,14 +102,14 @@ von Hand geht das mit `Affenkaefig.exe --rendering-method gl_compatibility`.
 
 Fehlende Kollisionskörper für Anbauten baut `godot/tools/anbauten.gd`, `godot/tools/dachluecken.gd` misst nach, wie viel Dachfläche noch keinen hat.
 
-Autos entstehen mit `tools/modell/auto.py` (eigene Formen, keine echten Marken) und `godot/tools/autobacken.gd`. Figuren entstehen mit `tools/form/*.py` (Blender als Python-Modul), Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
+Autos entstehen mit `tools/modell/auto.py` (eigene Formen, keine echten Marken) und `godot/tools/autobacken.gd`. Die Affen entstehen mit `tools/form/*.py` (Blender als Python-Modul), die Menschen mit `tools/leute/person.py <name> godot/data/form/<name>.bin`: Körper aus dem MakeHuman-Grundnetz (CC0), Kleidung als Stoff simuliert, Haare, Schuhe und Bemalung eigen. Jede Figur hat vier Stufen, die feinste liegt in `<name>_nah.bin` und fehlt im Browser. Ansehen mit `godot/tools/schau_leute.gd`, Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
 
 **Frei erfunden oder geschätzt:** Lage der Kartbahn draußen und des Driftplatzes, Aufbau der Bühnen, das Innere der Hallen und Märkte.
 Die Märkte stehen auf echten Grundrissen, tragen aber eigene Namen. Die Schriftzüge von Affenkäfig, RheinAudio, EVT Media und TEA Mendig
 sind eigene Entwürfe und keine offiziellen Logos.
 
 **Quellen:** Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet) · Karte © OpenStreetMap-Mitwirkende, ODbL ·
-Oberflächen, Himmel, Rinde, Zweige und Gräser zum Teil Poly Haven, CC0 · Godot Engine, MIT. Die Nennung im Menü muss bleiben.
+Oberflächen, Himmel, Rinde, Zweige und Gräser zum Teil Poly Haven, CC0 · Körper der Menschen aus MakeHuman (hm08), CC0 · Godot Engine, MIT. Die Nennung im Menü muss bleiben.
 
 ## Ältere Fassung (three.js)
 

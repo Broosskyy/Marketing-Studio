@@ -165,32 +165,32 @@ static func fan_netz(form: String, st: String) -> Array: # Netz und Material je 
 	if fan.has(form + st): return fan[form + st]
 	var F := Form.lade(form); var netz := tanz_netz(form, st)
 	var L: Array[Image] = []; for id: String in Bau.D.looks: if F.hat(st + id): var im := F.bild(st + id).get_image(); L.append(im)
-	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); menge_mat.set_shader_parameter("tanz", Affe.tanz_bild(form)); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
+	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("grund", Color(F.kopf.hemd if F.kopf.get("hemd", "") else "808080", 0.0 if form == "affe" else 1.0)); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); menge_mat.set_shader_parameter("tanz", Affe.tanz_bild(form)); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
 func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
-	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var nx := maxi(1, roundi((x1 - x0) / 14)); var nz := maxi(1, roundi((z1 - z0) / 14))
+	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var breit := 14.0 if stufe == 0 else 28.0; var nx := maxi(1, roundi((x1 - x0) / breit)); var nz := maxi(1, roundi((z1 - z0) / breit))
 	var fern_ := {}
 	for i in nx:
 		for j in nz:
 			var l := []; var bx := (x1 - x0) / nx; var bz := (z1 - z0) / nz; var d := ziel * lerpf(1.35, 0.55, j / maxf(1, nz - 1))
 			for k in int(bx * bz * d): var p := Vector3(x0 + (i + randf()) * bx, 0, z0 + (j + randf()) * bz); if frei.is_null() or frei.call(p): var W := T * p; p.y = Geo.ground(W.x, W.z) - T.origin.y; l.append(p)
 			if l.is_empty(): continue
-			var gr := {}; var arten := ["affe", "frau", "mann"]; if stufe == 0: arten = [["affe", "frau"], ["affe", "mann"], ["frau", "mann"]].pick_random()
+			var gr := {}; var arten := Einwohner.FORMEN.slice(0, 5 if stufe == 0 else 13); if stufe == 0: arten.shuffle(); arten = arten.slice(0, 2)
 			for p: Vector3 in l:
 				var ar: String = arten.pick_random()
 				if not gr.has(ar): gr[ar] = []
 				gr[ar].append(p)
-			for ar: String in gr: _gruppe(s, ar, gr[ar], fern_, "%s %d %d" % [ar, i / 3, j / 3])
+			for ar: String in gr: _gruppe(s, ar, gr[ar], fern_, "%s %d %d" % [ar, i * int(breit) / 42, j * int(breit) / 42])
 	for k: String in fern_: _traube(s, k.get_slice(" ", 0), fern_[k][0], fern_[k][1], true)
 const RUHIG := [6, 6, 6, 5, 11, 11, 8, 7, 12, 13, 1, 2, 9, 4]; const WILD := [10, 10, 10, 10, 4, 4, 0, 5, 9, 8, 8, 12, 3] # Taenze im ruhigen und im lauten Teil
 func _gruppe(s: Dictionary, form: String, l: Array, sammel: Dictionary, key: String) -> void: # nah je Feld ein feines Netz, fern neun Felder zusammen ein leichtes
 	var wo: Array[Transform3D] = []; var was: Array[Color] = []; var anz: int = fan_netz(form, "n2")[2]
-	for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * (randf_range(0.7, 0.88) if form == "affe" else randf_range(0.76, 0.86))), l[k])); was.append(Color(randi() % anz, randf(), RUHIG.pick_random() + 16 * WILD.pick_random(), float(randf() < 0.12)))
+	for k in l.size(): wo.append(Transform3D(Basis(Vector3.UP, PI + randf_range(-0.35, 0.35)).scaled(Vector3.ONE * (randf_range(0.7, 0.88) if form == "affe" else randf_range(0.76, 0.86))), l[k])); was.append(Color(randi() % anz if form == "affe" else Affe.hemd(form, randi() % 1000), randf(), RUHIG.pick_random() + 16 * WILD.pick_random(), float(randf() < 0.12)))
 	_traube(s, form, wo, was, false); if not sammel.has(key): sammel[key] = [[], []]
 	sammel[key][0].append_array(wo); sammel[key][1].append_array(was)
 func _traube(s: Dictionary, form: String, wo: Array, was: Array, e: bool) -> void:
 	var nah: float = [18.0, 30.0, 70.0][stufe]; var f := fan_netz(form, "n3" if e else "n2"); f[1].set_shader_parameter("grenze", Vector2(nah, 1e5) if e else Vector2(-1, nah)); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = wo.size()
 	for k in wo.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_end = [150.0, 260.0, 440.0][stufe] if e else nah + 16; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and not e else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o); if e: o.set_meta("fern", true)
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_end = [150.0, 260.0, 440.0][stufe] if e else nah + 26; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and not e else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o); if e: o.set_meta("fern", true)
 func _riesenrad() -> void:
 	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-62, 0, 66); r.scale = Vector3.ONE * 1.35; r.rotation.y = 0.9; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
 	for i in 84: var w := i / 84.0 * TAU; l.append([Vector3(cos(w) * 14, sin(w) * 14, 0.95), Bau.ROT if i % 3 else Bau.WEISS, i / 6.0])

@@ -56,7 +56,8 @@ func _kommt(k: Vector2i, _spots: Array) -> void: # in kleinen Schritten, damit n
 		for h: Array in E.hecken: if h[3] == 0: var f := Vector2i((h[0] / 64).floor()); if not fe.has(f): fe[f] = []
 		for h: Array in E.hecken: if h[3] == 0: fe[Vector2i((h[0] / 64).floor())].append(h)
 		for f: Vector2i in fe: st.arbeit.append([k, func() -> void: var o := Natur.hecken(fe[f].map(func(h: Array) -> Array: return [_heckenlage(h), h[2], h[4], h[5]]), s.stufe); if o: g.add_child(o)])
-	for i in range(0, E.moebel.size(), 12): st.arbeit.append([k, func() -> void: for m: Array in E.moebel.slice(i, i + 12): _moebelstueck(g, q3, m)])
+	var alt: Array = E.moebel; if Moebel.da(): alt = []; var neu := {}; _gescannt(E, neu, alt); st.arbeit.append([k, func() -> void: Moebel.setze(g, neu, [70.0, 110.0, 180.0][s.stufe] * Himmel.mal(1.6)); _gruen(g, neu)])
+	for i in range(0, alt.size(), 12): st.arbeit.append([k, func() -> void: for m: Array in alt.slice(i, i + 12): _moebelstueck(g, q3, m)])
 	for h: Dictionary in E.halte: st.arbeit.append([k, func() -> void: _haltestelle(g, q3, h)])
 	if E.moebel.size() + E.halte.size(): st.arbeit.append([k, func() -> void: var o := q3.bau([160, 230, 320][s.stufe], s.stufe > 1); g.add_child(o)])
 	var q4 := Quader.new(); for i in range(0, E.dach.size(), 24): st.arbeit.append([k, func() -> void: for d: Array in E.dach.slice(i, i + 24): _dachding(q4, d)])
@@ -97,7 +98,8 @@ func _vor(q: Quader, d: Dictionary) -> void: # was auf dem Gehweg steht
 	var T := _lage(d); q.T = T; var f: String = d.A.f; var i := 0
 	for t: Vector2 in _moebel(d):
 		var w: Vector3 = T * Vector3(t.x, 0, t.y); var o := Vector3(t.x, Geo.ground(w.x, w.z) - T.origin.y, t.y); i += 1
-		if d.art in ["cafe", "eis", "pizza", "kneipe"]:
+		if d.art in ["cafe", "eis", "pizza", "kneipe"] and Moebel.da(): pass # kommt aus _gescannt
+		elif d.art in ["cafe", "eis", "pizza", "kneipe"]:
 			q.rohr(o, o + Vector3(0, 0.72, 0), 0.04, 0.04, "2a2a2e", 0.4, 8); q.rohr(o + Vector3(0, 0.72, 0), o + Vector3(0, 0.76, 0), 0.42, 0.42, "d8cbb0" if d.art != "kneipe" else "6a4526", 0.5, 14); q.rohr(o, o + Vector3(0, 0.03, 0), 0.26, 0.24, "2a2a2e", 0.5, 10)
 			for e: float in [-0.75, 0.75]: var r := o + Vector3(e, 0, 0.05); q.kiste(Vector3(0.44, 0.05, 0.44), r + Vector3(0, 0.46, 0), f, 0.6); q.kiste(Vector3(0.05, 0.5, 0.42), r + Vector3(signf(e) * 0.22, 0.72, 0), f, 0.6); for u: Vector2 in [Vector2(-0.18, -0.18), Vector2(0.18, -0.18), Vector2(-0.18, 0.18), Vector2(0.18, 0.18)]: q.stab(r + Vector3(u.x, 0, u.y), r + Vector3(u.x, 0.45, u.y), 0.03, "b8bec4")
 			q.rohr(o + Vector3(0.1, 0.76, 0.1), o + Vector3(0.1, 0.87, 0.1), 0.035, 0.045, "ffffff", 0.3, 8); q.rohr(o + Vector3(-0.12, 0.76, -0.05), o + Vector3(-0.12, 0.92, -0.05), 0.035, 0.04, ["ffb80a", "e86a9a", "c0301c"][i % 3], 0.2, 8)
@@ -148,6 +150,25 @@ func _tafeln(g: Node3D, S: Array) -> void: # blaue Strassenschilder mit den echt
 			var w: float = t[2 + i * 2]; var name_: String = t[3 + i * 2]; var br := clampf(Bau.schrift.get_string_size(name_, 0, -1, 32).x * 0.0052 + 0.2, 0.8, 2.6); var B := Basis(Vector3.UP, w - PI / 2); var m := B * Vector3(br / 2 + 0.05, 0, 0) + Vector3(0, 2.75 - i * 0.36, 0); q.kiste(Vector3(br + 0.05, 0.33, 0.025), m, "f4f4f0", 0.4, 0, 0, B); q.kiste(Vector3(br, 0.28, 0.035), m, "143c8c", 0.4, 0.15, 0, B)
 			for e in 2: var l := Label3D.new(); l.text = name_; l.font_size = 40; l.outline_size = 0; l.pixel_size = (br - 0.14) / maxf(1, ThemeDB.fallback_font.get_string_size(name_, 0, -1, 40).x); l.pixel_size = minf(l.pixel_size, 0.0052); l.shaded = false; l.alpha_cut = Label3D.ALPHA_CUT_DISCARD; l.visibility_range_end = 45; l.transform = Transform3D(B * Basis(Vector3.UP, e * PI), o + m + B * Vector3(0, 0, 0.024 * (1 - e * 2))); g.add_child(l)
 	g.add_child(q.bau(200, false))
+func _gescannt(E: Dictionary, neu: Dictionary, alt: Array) -> void: # verteilt die Moebel: gescanntes Modell, wo es eins gibt, sonst das gebaute
+	var dazu := func(n: String, p: Vector2, w: float, v := Vector3.ZERO, gr := 1.0) -> void:
+		var q := p + Vector2(cos(w) * v.x + sin(w) * v.z, -sin(w) * v.x + cos(w) * v.z); if not neu.has(n): neu[n] = []
+		neu[n].append(Transform3D(Basis(Vector3.UP, w).scaled(Vector3.ONE * gr), Vector3(q.x, Geo.ground(q.x, q.y) + v.y, q.y)))
+	for m: Array in E.moebel:
+		var p: Vector2 = m[0]; var w: float = m[1]; var z := int(absf(p.x * 7 + p.y * 3))
+		match m[2]:
+			0: dazu.call("bank", p, w); dazu.call("tonne", p, w + 0.4, Vector3(-1.5, 0, 0).rotated(Vector3.UP, -0.4), 0.9)
+			2: dazu.call("kuebel" if z % 2 else "kuebel2", p, w)
+			4:
+				dazu.call("kasten" if z % 3 else "kasten2", p, w); if z % 5 == 0: dazu.call("sack", p, w + z, Vector3(0.9, 0, 0.1).rotated(Vector3.UP, -z))
+			7: dazu.call("tonne", p, w, Vector3.ZERO, 0.9)
+			14: dazu.call("fels1" if z % 2 else "fels2", p, w + z, Vector3(0, -0.15, 0), 0.6)
+			_: alt.append(m)
+	for d: Dictionary in E.laeden:
+		if d.art in ["cafe", "eis", "pizza", "kneipe"]: for t: Vector2 in _moebel(d): dazu.call("tisch", d.p, d.w, Vector3(t.x, 0, t.y)); var l: Array = neu.tisch; l[-1].basis = l[-1].basis * Basis(Vector3.UP, PI / 2)
+func _gruen(g: Node3D, neu: Dictionary) -> void: # Pflanzen in den Kuebeln
+	var l := []; for n: String in ["kuebel", "kuebel2"]: for T: Transform3D in neu.get(n, []): l.append([Transform3D(T.basis * Basis(Vector3.UP, PI / 2), T.origin + Vector3(0, 0.34, 0)), 1.0 if n == "kuebel" else 0.72, 0.34, 0.26])
+	if l.size() and Natur.da(): var o := Natur.hecken(l, s.stufe); if o: g.add_child(o)
 func _moebelstueck(g: Node3D, q: Quader, m: Array) -> void:
 	var p: Vector2 = m[0]; q.T = Transform3D(Basis(Vector3.UP, m[1]), Vector3(p.x, Geo.ground(p.x, p.y), p.y)); var z := int(absf(p.x * 7 + p.y * 3))
 	match m[2]:

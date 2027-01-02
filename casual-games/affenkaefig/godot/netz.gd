@@ -196,17 +196,17 @@ var schar: Array = []; static var wahl := {}
 static func gestalt(look: String) -> Vector2i: # Koerperform und Nummer der Kleidung
 	if not wahl.has(look):
 		wahl[look] = Vector2i(0, 0)
-		for f in 3:
+		for f in Einwohner.FORMEN.size():
 			var F := Form.lade(Einwohner.FORMEN[f]); var l := []; for id: String in Bau.D.looks: if F.hat("n2" + id): l.append(id)
 			if look in l: wahl[look] = Vector2i(f, l.find(look))
 	return wahl[look]
 func _schar() -> void:
-	var je := [[], [], []]; for g: Dictionary in andere.values(): if g.da and not g.voll and not g.aus and g.car < 0: je[gestalt(g.look).x].append(g)
+	var je := Einwohner.FORMEN.map(func(_x: String) -> Array: return []); for g: Dictionary in andere.values(): if g.da and not g.voll and not g.aus and g.car < 0: je[gestalt(g.look).x].append(g)
 	if schar.is_empty():
 		if je.all(func(l: Array) -> bool: return l.is_empty()): return
-		for f in 3: for j in 2: schar.append(_netz_schar(f, j))
+		for f in je.size(): for j in 2: schar.append(_netz_schar(f, j))
 	var jetzt: float = s.einwohner.t - s.einwohner.nullt
-	for f in 3:
+	for f in je.size():
 		var l: Array = je[f]; var n := mini(l.size(), 64)
 		for j in 2: var mm: MultiMesh = schar[f * 2 + j].multimesh; mm.visible_instance_count = n; for i in n: var g: Dictionary = l[i]; var was: int = g.emo if g.emo >= 0 and g.v < 1 else 16 if g.v < 0.3 else 14 if g.v < 2.2 else 15; mm.set_instance_transform(i, Transform3D(Basis(Vector3(jetzt, 0, 0.82), Vector3(sin(g.a), 0, cos(g.a)), Vector3(0, was, fposmod(g.ph / TAU, 1))), _ort(g))); mm.set_instance_custom_data(i, Color(gestalt(g.look).y, 0, 0, 0))
 func _netz_schar(f: int, j: int) -> MultiMeshInstance3D:

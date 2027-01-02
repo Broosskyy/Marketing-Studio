@@ -6,41 +6,35 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 ## Was gewünscht ist
 
 - Offene Welt Mendig nach echten Geodaten, Festival am Flugplatz 11./12. Juni 2027, Story, Battle Royale, Online.
-- Zuletzt: „Ich brauche ein grafisches Update in Richtung GTA 5/6“ und „Ohne Browser, aber mobile und PC“.
-- Nachfragen „Sicher Godot?“ und „Und Unity?“: Antwort war, auf dem PC sähe Unreal am besten aus, dann Unity, dann Godot. In der Cloud lässt sich nur Godot bauen und prüfen,
-  ein Wechsel hieße den Spielcode neu schreiben. Verabredet: erst sichtbarer Sprung in Godot, Vorher/Nachher zeigen, dann entscheidet der Nutzer. **Diese Entscheidung steht aus.**
+- Neues Ziel: Grafik Richtung GTA 5/6, bis 4K/8K und 120 bis 240 Bilder je Sekunde, vor allem online: mindestens 10.000 Spieler und 100.000 Einwohner mit vielen Aktionen auf einer Karte,
+  **auch im Browser**. Grafik nie herunterschrauben, sondern hoch. Dem Nutzer ist gesagt: alles zusammen (GTA 6, 8K, 240 Bilder, Browser) schafft heute kein Rechner, 10.000 Spieler und 100.000 Einwohner gehen.
+- Dass jeder nur seine Umgebung geschickt bekommt, hat der Nutzer bestätigt.
 
-## Grafik-Update: fertig
+## Stand
 
-- Pflanzen: Laubbäume, Fichten, Büsche, Hecken und Wiese aus gescannten Zweigen. `tools/modell/` (hol.py, blattkarten.py, baum.py, pack_natur.py) erzeugt `godot/data/natur/`,
-  `natur.gd` lädt es, Shader `baum_neu`, `blatt`, `gras_neu`, `laub.gdshaderinc`. Drei Stufen: nah einzeln, `_m` (PC), `_k` (Handy). Ganz fern noch die alten Bildkarten.
-- Häuser: Fenster mit Tiefe (`haus.gdshader`), dazu `zierde.gd`: Rinnen und Fallrohre, nur auf dem PC auch Fensterbänke und Klappläden.
-- Licht (ACES, weniger Dunst), Himmel ohne Lila, dunklerer Asphalt mit Rissen, Klarlack, Radhäuser und runde Spiegel an den Autos.
-- 943 Schornsteine und Gauben, unter denen kein Haus steht, werden nicht mehr gezeichnet.
+- **Online:** eine Welt für alle, dazu Räume mit Code. Aufbau, Messwerte und Grenzen in `README.md`, Abschnitt Online.
+- **Einwohner:** 100.000, 36 Tätigkeiten, `godot/einwohner.gd`. Ort und Tun folgen aus Nummer und Serverzeit, deshalb bei allen gleich.
+- **Menschen:** zwölf realistische Figuren aus `tools/leute/` (MakeHuman-Grundnetz CC0, Stoff simuliert, Haarsträhnen, eigene Bemalung). Vier Stufen: rund 26.000, 9.000, 1.500 und 320 Dreiecke.
+  Für die zwei groben Stufen verschmilzt `guss` alle Hüllen zu einer geschlossenen Haut, sonst reißen beim Vereinfachen Löcher. Ein Bau dauert rund eine Minute je Figur, höchstens drei zugleich (Speicher).
+  Braucht `bpy`, `xatlas`, `scikit-image` und die MakeHuman-Daten aus dem PyPI-Paket `anny` (Ordner `data/mpfb2`, Umgebungsvariable `MH`). Nur diesen Ordner nehmen, andere Teile des Pakets sind nicht CC0.
+- **Straßenmöbel:** Bänke, Tonnen, Stromkästen, Pflanzkübel, Cafétische, Felsen aus Poly Haven. `tools/modell/hol.py` holt, `tools/modell/moebel.py` packt nach `godot/data/moebel/`, `moebel.gd` setzt sie.
+  Schon gepackt, aber noch nirgends aufgestellt: abgedecktes Auto (`plane`), Betonwand, Kiste, Klimagerät.
+- **Grafikmenü:** Sparsam bis Ultra, Auflösung bis 8K, Begrenzung 30 bis 240 oder offen, Bildrate einblendbar.
+- **Browser:** wieder auf dem Stand der Apps. Pflanzen, Autos, Möbel und Menschen kommen als eigene Pakete (`welt.pck`, `leute.pck`) vor dem Start. Nur die feinste Stufe der Menschen fehlt dort.
 
-- Autos: sieben neue Fahrzeuge ohne echte Vorbilder (Kombi, Kleinwagen, Limousine, SUV, Sportwagen, Festival-Van, Shuttlebus). `tools/modell/auto.py` schneidet sie als Volumen
-  (numpy, scipy, manifold3d), `godot/tools/autobacken.gd` macht daraus `godot/data/autos/*.res`, `autonetz.gd` setzt sie ein. Nah mit Innenraum und Glas (rund 30.000 bis 43.000 Dreiecke),
-  fern grob (rund 5.000, Bus 8.000), Wechsel bei 38 m am PC und 20 m am Handy. Ansehen im Studio: `godot --path godot -s tools/schau_auto.gd -- bild.png kombi:0.02,sport:0.3 0.6`.
-  Im Browserpaket fehlen sie, dort zeichnet weiter `karosse.gd`.
+## Grafik: offen
 
-## Grafik-Update: offen
-
-1. Figuren sind einfach gebaut und der größte Abstand zu GTA. Trecker, Kart, Motorrad und Monstertruck-Fahrwerk sind noch die alten Formen.
+1. Trecker, Kart, Motorrad und Monstertruck-Fahrwerk sind noch die alten Formen. Die Affen sind noch die alten Modelle.
 2. Kurzes Gras zeigt von oben noch kantige Büschel. Ferne Bäume (`baumbild.bin`) sind noch die alten.
-3. Straßen sind leer: Straßenmöbel aus Poly Haven (hydrant, utility_box, street_lamp, trash_can ...).
-4. Feinere Oberflächen (2k) für den PC, plastische Dachkanten und Haustüren.
+3. Feinere Oberflächen (2k) für den PC, plastische Dachkanten und Haustüren.
+4. Verkehr und Aufträge sieht online noch jeder nur bei sich.
 
 ## Geprüft und nicht geprüft
 
-- Alle Spieltests bestanden, nach der letzten Spieländerung gelaufen: 1 (45), 2 (51), 3 (31), 4halle 17, 4platz 11, 4drift 7, 5 (71), 6 (31), 6hoch 10, 7 (25), 10 (70), 11 (50), 12 (49), 13 (26), dazu 8 (36) und 9 (26) gegen einen lokalen Server.
-- Dreiecke auf Handystufe fast wie vorher (Festival 1,30 zu 1,29 Mio., Bahnhof 0,61 zu 0,68 Mio.), gemessen vor der letzten Gras- und Heckenverdichtung. Bildspeicher etwa 40 MB mehr.
-- Windows- und Android-App sind gebaut, aber nicht gestartet. Nie geprüft: echtes Handy, echter PC mit Grafikkarte (also auch die Bildrate), Gamepad, Internetbetrieb, Ton nach Gehör.
-- Die Browserfassung ist nicht neu gebaut. Sie blieb absichtlich beim Stand vor dem Grafik-Update; `data/natur` und `data/autos` sind vom Web-Export ausgenommen.
-  Artifact: https://claude.ai/artifact/57dBYoGnZwta8dcCo4TARb (letzte eigene Version `1798484381-af87`).
+PRUEFSTAND
 
 ## Wartet auf den Nutzer
 
-- Bei Godot bleiben oder wechseln (siehe oben).
 - Soll der Branch nach `main`? Gefragt, keine Antwort. Es gibt keinen Pull Request.
 - Das Repo ist öffentlich. Wie man es privat stellt, wurde erklärt.
 - Server und Webadresse für Online, offizielle Logos und Okay der Partner (die Schriftzüge sind eigene Entwürfe), fester Android-Schlüssel, für iPhone ein Mac mit Apple-Konto.
@@ -55,6 +49,7 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 ## Fallen
 
 - Handy-Renderer: MultiMesh mit `use_custom_data` ohne `use_colors` liefert zufällige Farben (Bäume wurden schwarz). Farbe ausdrücklich weiß setzen. Änderungen an Pflanzen und Licht in beiden Renderern ansehen.
+- `tools/leute` und das Spiel nicht zugleich laufen lassen, der Speicher (16 GB) reicht dafür nicht.
 - Rückseiten: Godot dreht bei `cull_disabled` die Normale um, Blattkarten müssen das zurückdrehen, sonst werden sie schwarz.
 - GDScript: Einzeiler `for/if/while: a; b` nehmen den Rest der Zeile mit, danach darf nichts eingerückt folgen. `var x := <ohne Typ>` ist ein Fehler.
 - Godot-Skripte mit `-s` brauchen am Ende `quit()`, sonst hängen sie.

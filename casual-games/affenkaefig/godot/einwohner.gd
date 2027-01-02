@@ -1,7 +1,7 @@
 class_name Einwohner extends Node3D
 # 100.000 Einwohner und Gaeste. Wo jemand ist und was er tut, folgt allein aus seiner Nummer und der Uhrzeit des Servers: alle Spieler sehen dasselbe, ohne dass etwas uebertragen wird.
 # Jeder wohnt an einem Nest (Strassenknoten oder Stueck Wiese) und hat eine Runde aus Wegen und Taetigkeiten. Gerechnet wird nur ringsum: je Wegstueck einmal, das Gehen selbst macht der Shader.
-const ZAHL := 100000; const ZELLE := 128.0; const FORMEN := ["affe", "frau", "mann"]
+const ZAHL := 100000; const ZELLE := 128.0; const FORMEN := ["affe", "lena", "jonas", "aylin", "emre", "zoe", "malik", "mia", "finn", "nova", "rave", "ida", "security"]; static var wenige := false # wenige: auf schwachen Geraeten nur fuenf Gestalten
 const DICHTE := [0.5, 1.5, 1.5, 1.1, 1.0, 0.3, 0.0, 1.5, 1.0] # Leute je Meter und Strassenart, wird auf die Gesamtzahl umgerechnet
 const WIESEN := [[Rect2(-300, -190, 520, 310), 15000], [Rect2(-980, -500, 1500, 300), 11000], [Rect2(105, 5, 130, 115), 2500], [Rect2(-700, -190, 400, 330), 3500]] # Festival, Vorfeld und Bahn, Camping, Westwiese
 const SPERRE := [Rect2(25, 125, 230, 110)] # Kartbahn und Driftplatz bleiben frei
@@ -39,7 +39,7 @@ func _verteile() -> void: # Nester anlegen und die Nummern darauf aufteilen
 	ab.append(ZAHL)
 	for n in ort.size(): if ab[n + 1] > ab[n]: var k := Vector2i((ort[n] / ZELLE).floor()); felder.get_or_add(k, PackedInt32Array()); felder[k].append(n)
 static func _gesperrt(p: Vector2) -> bool: return SPERRE.any(func(r: Rect2) -> bool: return r.has_point(p))
-static func form(i: int) -> int: return [0, 1, 2, 1, 2, 0, 1, 2, 1, 2][i % 10] # drei von zehn sind Affen
+static func form(i: int) -> int: return 0 if i % 10 == 0 else 1 + (i * 7 + i / 10) % (4 if wenige else 12) # jeder Zehnte ist ein Affe
 
 # Alle Gruppen eines Nests. Nur eigener Zufall, damit es bei allen gleich ausgeht.
 func plane(n: int) -> Array:
@@ -103,9 +103,9 @@ static func stueck(e: Dictionary, zeit: float) -> int: # laufendes Stueck; t0 is
 static func wo(e: Dictionary, zeit: float) -> Vector3: var k: int = e.k; return e.a[k].lerp(e.b[k], clampf((zeit - e.t0) / (e.zt[k + 1] - e.zt[k]), 0, 1))
 
 func _oeffne(k: Vector2i) -> void: # Platz in der Menge fuer ein Feld anlegen, gefuellt wird nach und nach
-	var zahl := [0, 0, 0]; for n: int in felder[k]: for i in range(ab[n], ab[n + 1]): zahl[form(i)] += 1
-	var z := {k = k, mm = [], frei = [0, 0, 0], l = [], o = []}; aktiv[k] = z
-	for f in 3:
+	var zahl := []; zahl.resize(FORMEN.size()); zahl.fill(0); for n: int in felder[k]: for i in range(ab[n], ab[n + 1]): zahl[form(i)] += 1
+	var z := {k = k, mm = [], frei = zahl.map(func(_x: int) -> int: return 0), l = [], o = []}; aktiv[k] = z
+	for f in FORMEN.size():
 		var paar := []; z.mm.append(paar); if zahl[f] == 0: continue
 		for j in 2:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = Festival.fan_netz(FORMEN[f], ["n2", "n3"][j])[0]; mm.instance_count = zahl[f]; for i in zahl[f]: mm.set_instance_transform(i, Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)); mm.set_instance_color(i, Color.WHITE)
@@ -114,8 +114,8 @@ func _oeffne(k: Vector2i) -> void: # Platz in der Menge fuer ein Feld anlegen, g
 	for n: int in felder[k]: bauen.append([z, n])
 func _stoff(f: int, j: int) -> ShaderMaterial:
 	if stoffe.is_empty():
-		for a in 6:
-			var q: ShaderMaterial = Festival.fan_netz(FORMEN[a / 2], ["n2", "n3"][a % 2])[1]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/einwohner.gdshader"); for p: String in ["lagen", "relief", "tanz"]: m.set_shader_parameter(p, q.get_shader_parameter(p))
+		for a in FORMEN.size() * 2:
+			var q: ShaderMaterial = Festival.fan_netz(FORMEN[a / 2], ["n2", "n3"][a % 2])[1]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/einwohner.gdshader"); for p: String in ["lagen", "relief", "tanz", "grund"]: m.set_shader_parameter(p, q.get_shader_parameter(p))
 			m.set_shader_parameter("dauer", Affe.DAUER); stoffe.append(m)
 	stoffe[f * 2 + j].set_shader_parameter("grenze", Vector2(nah, weit) if j else Vector2(-1, nah)); return stoffe[f * 2 + j]
 func _schliesse(k: Vector2i) -> void:
@@ -129,15 +129,17 @@ func _stelle(e: Dictionary) -> void: # aktuelles Stueck in die Menge schreiben u
 func _schreibe(e: Dictionary) -> void:
 	var k: int = e.k; var a: Vector3 = e.a[k]; var d: Vector3 = e.b[k] - a; var la := d.length(); var dauer: float = e.zt[k + 1] - e.zt[k]; var r: Vector3 = d / la if la > 0.01 else Vector3(sin(e.dr[k]), 0, cos(e.dr[k]))
 	# Die Matrix ist keine Drehung, sondern traegt: (Beginn, Tempo, Groesse), (Richtung), (Laenge, Taetigkeit, Zufall), (Anfang). Siehe einwohner.gdshader
-	var T := Transform3D(Basis(Vector3(e.t0 - nullt, la / dauer, 0.0 if e.voll else e.gr), r, Vector3(la, e.tu[k], fposmod(e.i * 0.6180339, 1))), a); var c := Color(e.i * 7 % _kleider(e.f), 0, 0, 0)
+	var T := Transform3D(Basis(Vector3(e.t0 - nullt, la / dauer, 0.0 if e.voll else e.gr), r, Vector3(la, e.tu[k], fposmod(e.i * 0.6180339, 1))), a); var c := Color(_kleid(e), 0, 0, 0)
 	for mm: MultiMesh in e.zelle.mm[e.f]: mm.set_instance_transform(e.slot, T); mm.set_instance_custom_data(e.slot, c)
-static func _kleider(f: int) -> int: return Festival.fan_netz(FORMEN[f], "n2")[2]
+static func _kleid(e: Dictionary) -> int: return e.i * 7 % Festival.fan_netz(FORMEN[e.f], "n2")[2] if e.f == 0 else Affe.hemd(FORMEN[e.f], e.i * 11 + e.i / 120) # Affen: Nummer des Kostuems, Menschen: Farbe des Oberteils
 static func look(e: Dictionary) -> String: # dieselbe Kleidung wie in der Menge
+	if e.f > 0: return FORMEN[e.f]
 	var F := Form.lade(FORMEN[e.f]); var l := []; for id: String in Bau.D.looks: if F.hat("n2" + id): l.append(id)
 	return l[e.i * 7 % l.size()]
 
 func _nimm(e: Dictionary) -> void: # nahe: als volle Figur, ansprechbar fuer Autos, Treffer und Spieler
-	var o := Affe.new(look(e)); o.scale = Vector3.ONE * e.gr; add_child(o); e.voll = true; _schreibe(e); var p := wo(e, t); e.p = {o = o, e = e, x = p.x, z = p.z, y = 0.0, fly = 0.0, vy = 0.0, fx = 0.0, fz = 0.0, ab = false, gruss = 0.0, gesagt = false}; s.leute.append(e.p)
+	var o := Affe.new(look(e)); o.scale = Vector3.ONE * e.gr; if e.f > 0: o.faerbe(_kleid(e))
+	add_child(o); e.voll = true; _schreibe(e); var p := wo(e, t); e.p = {o = o, e = e, x = p.x, z = p.z, y = 0.0, fly = 0.0, vy = 0.0, fx = 0.0, fz = 0.0, ab = false, gruss = 0.0, gesagt = false}; s.leute.append(e.p)
 func _entlasse(e: Dictionary) -> void:
 	e.p.o.queue_free(); s.leute.erase(e.p); e.erase("p"); e.voll = false; if not e.tot: _schreibe(e)
 func fern(i: int, _was: int, von: Vector3) -> void: # ein Mitspieler hat jemanden umgeworfen

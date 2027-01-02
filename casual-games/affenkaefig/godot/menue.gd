@@ -79,7 +79,7 @@ func _bild() -> void:
 	if not OS.has_feature("web"):
 		var g2 := gitter(2); if not OS.has_feature("mobile"): kachel(g2, "Vollbild (F11)", ui._vollbild, "bild")
 		kachel(g2, "Beenden", ui._ende, "raus")
-	kopf_("Quellen"); absatz("Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet). Kartendaten © OpenStreetMap-Mitwirkende, ODbL. Oberflächen und Himmel zum Teil von Poly Haven, CC0. Godot Engine, MIT-Lizenz. Festival, RheinAudio, EVT Media und TEA Mendig: Schriftzüge im Spiel sind eigene Entwürfe, keine offiziellen Logos.", 15)
+	kopf_("Quellen"); absatz("Geodaten © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de (Daten bearbeitet). Kartendaten © OpenStreetMap-Mitwirkende, ODbL. Oberflächen und Himmel zum Teil von Poly Haven, CC0. Körper der Menschen auf Grundlage von MakeHuman, CC0. Godot Engine, MIT-Lizenz. Festival, RheinAudio, EVT Media und TEA Mendig: Schriftzüge im Spiel sind eigene Entwürfe, keine offiziellen Logos.", 15)
 func nimm_taste(e: InputEventKey) -> bool: # Tastenbelegung: die naechste Taste gehoert der gewaehlten Aktion
 	if warte == "" or not e.pressed or e.echo: return false
 	if e.keycode != KEY_ESCAPE: if not ui.E.belege(warte, e.keycode): return true
