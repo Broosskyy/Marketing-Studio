@@ -35,8 +35,9 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
   gegen lokale Server 8 (36), 9 (26) und 15 (9, mit 1000 nachgestellten Spielern im Gedränge). Server: `online.mjs` 22, `online-royale.mjs` 23. Browserfassung startet in Chromium, Touch-Test ohne Fehler.
 - Rechenzeit der Einwohner je Bild: 0,14 ms am Marktplatz, 0,35 ms am Festival (Handystufe).
 - 10.000 Spieler nur mit nachgestellten Spielern auf einem Rechner gemessen (Zahlen in `README.md`), nie über das Internet.
-- Nie geprüft: echtes Handy, echter PC mit Grafikkarte (also keine Bildrate, auch nicht für 4K, 8K oder 240), Gamepad, Ton nach Gehör. Windows- und Android-App sind gebaut, aber nicht gestartet.
-- Artifact: https://claude.ai/artifact/57dBYoGnZwta8dcCo4TARb (letzte eigene Version `1798895510-f58b`). Dateien mit der Endung `.pck` bekommt dort nur, wer angemeldet und eingeladen ist.
+- Nie geprüft: echtes Handy, echter PC mit Grafikkarte (also keine Bildrate, auch nicht für 4K, 8K oder 240), Gamepad, Ton nach Gehör. Windows- und Android-App sind gebaut, aber nicht auf Geräten gestartet (nur der Spielinhalt der Windows-Datei lief hier ohne Bild fehlerfrei).
+- Ultra (Vulkan) ohne Grafikkarte klein gerendert: Das Streulicht braucht rund 45 Bilder, bis es eingeschwungen ist. Vorher sind Schatten fast schwarz, das ist kein Fehler.
+- Artifact: https://claude.ai/artifact/57dBYoGnZwta8dcCo4TARb (letzte eigene Version `1798898186-a18c`). Dateien mit der Endung `.pck` bekommt dort nur, wer angemeldet und eingeladen ist.
   Für Besucher mit öffentlichem Link braucht das Spiel einen eigenen Webspeicher.
 
 ## Wartet auf den Nutzer
