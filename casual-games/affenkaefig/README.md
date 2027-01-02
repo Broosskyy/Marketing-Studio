@@ -1,5 +1,7 @@
 # Affenkäfig – das Spiel
 
+> Aktueller Arbeitsstand und offene Punkte: [UEBERGABE.md](UEBERGABE.md)
+
 Es gibt zwei Fassungen: das **Hauptspiel in Godot 4.8** (Ordner `godot/`) und die ältere three.js-Fassung (Ordner `src/`, weiter unten).
 
 ## Hauptspiel (Godot 4.8, Browser und App)
