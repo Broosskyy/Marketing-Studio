@@ -5,6 +5,7 @@
 cd "$(dirname "$0")/.." || exit 1; G=${GODOT:-godot}
 command -v "$G" >/dev/null || { echo "Godot nicht gefunden: GODOT=/pfad/zu/godot setzen"; exit 1; }
 mkdir -p dist-app; Z0=$PWD/dist-app
+[ "$1" = android ] || [ -f godot/data/h/stoff_farbe.bin ] || echo "Hinweis: die 2k-Oberflaechen fehlen (data/h), die App nimmt die 1k-Fassung. Siehe README, tools/pack-stoffe.py"
 # Im Browser kommen Luftbilder als eigene Pakete nach, in der App stecken sie mit drin: Bau aus einer Kopie ohne .gdignore
 K=$(mktemp -d); trap 'rm -rf "$K"' EXIT; cp -r godot/. "$K"; rm -f "$K"/data/*/.gdignore; cd "$K" || exit 1
 case "$1" in

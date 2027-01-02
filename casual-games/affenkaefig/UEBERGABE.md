@@ -1,4 +1,4 @@
-# Übergabe (Stand 02.01.2027)
+# Übergabe (Stand 02.01.2027, abends)
 
 3D-Spiel „Affenkäfig: Mendig“, Godot 4.8. Branch: `claude/youthful-keller-x58mkh`, Ordner `casual-games/affenkaefig/`.
 Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade ist.
@@ -17,6 +17,10 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 - **Menschen:** zwölf realistische Figuren aus `tools/leute/` (MakeHuman-Grundnetz CC0, Stoff simuliert, Haarsträhnen, eigene Bemalung). Vier Stufen: rund 26.000, 9.000, 1.500 und 320 Dreiecke.
   Für die zwei groben Stufen verschmilzt `guss` alle Hüllen zu einer geschlossenen Haut, sonst reißen beim Vereinfachen Löcher. Ein Bau dauert rund eine Minute je Figur, höchstens drei zugleich (Speicher).
   Braucht `bpy`, `xatlas`, `scikit-image` und die MakeHuman-Daten aus dem PyPI-Paket `anny` (Ordner `data/mpfb2`, Umgebungsvariable `MH`). Nur diesen Ordner nehmen, andere Teile des Pakets sind nicht CC0.
+- **Gorilla:** neue Spielfigur aus derselben Werkstatt wie die Menschen (`tier.py`, `putz.py`), elf Kostüme, auch als Riese hinter der Hauptbühne (`koloss.gd`). Die feinste Stufe lädt der Browser mit `foto.pck` nach.
+- **Publikum:** feine Netze bekommen nur Leute in der Nähe (`_naehe` in `festival.gd` und `einwohner.gd`), Schatten werfen die groben. Vor der Hauptbühne sank die Last von 94 auf rund 40 Millionen Dreiecke je Bild.
+- **Geprüfte Wege zu GTA-6-Grafik:** Godot bleibt. Raytracing-Abzweig von NVIDIA (MIT, Versuchsstadium, nur RTX-PC), DLSS 5 (nur RTX 50, über Streamline), Unreal mit Pixel Streaming (je Spieler und Stunde Serverkosten), WebGPU (in Godot noch nicht fertig),
+  Drohnenaufnahmen als Gaussian Splats (GDGS, MIT, PC; braucht Aufnahmen vom Gelände).
 - **Straßenmöbel:** Bänke, Tonnen, Stromkästen, Pflanzkübel, Cafétische, Felsen aus Poly Haven. `tools/modell/hol.py` holt, `tools/modell/moebel.py` packt nach `godot/data/moebel/`, `moebel.gd` setzt sie.
   Schon gepackt, aber noch nirgends aufgestellt: abgedecktes Auto (`plane`), Betonwand, Kiste, Klimagerät.
 - **Grafikmenü:** Sparsam bis Ultra, Auflösung bis 8K, Begrenzung 30 bis 240 oder offen, Bildrate einblendbar.
@@ -24,9 +28,9 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 
 ## Grafik: offen
 
-1. Trecker, Kart, Motorrad und Monstertruck-Fahrwerk sind noch die alten Formen. Die Affen sind noch die alten Modelle.
-2. Kurzes Gras zeigt von oben noch kantige Büschel. Ferne Bäume (`baumbild.bin`) sind noch die alten.
-3. Feinere Oberflächen (2k) für den PC, plastische Dachkanten und Haustüren.
+1. Trecker, Kart, Motorrad und Monstertruck-Fahrwerk sind noch die alten Formen.
+2. Ferne Bäume (`baumbild.bin`) sind noch die alten. Dächer wirken aus der Ferne flach, Haustüren sind nicht plastisch.
+3. Weste, Rucksack und Cyber-Arm der alten Affen sind am neuen Gorilla noch nicht nachgebaut.
 4. Verkehr und Aufträge sieht online noch jeder nur bei sich.
 
 ## Geprüft und nicht geprüft

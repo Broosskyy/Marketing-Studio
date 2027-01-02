@@ -206,6 +206,11 @@ func lebe(p: Dictionary, dt: float, P: Vector2) -> void: # volle Figur: folgt ih
 	else: p.x = q.x; p.z = q.z
 	var n := Vector2(p.x - P.x, p.z - P.y); var l := n.length()
 	if l < 0.85 and not s.auto and s.me.y < 1.5: n = n / maxf(l, 0.01) * (0.85 - l); p.x += n.x; p.z += n.y; p.ab = true
+	p.eng = weg > 1.6 or p.get("eng", false) and weg > 0.1 # zwischen zwei Autos haengen geblieben: dann hindurch
+	if not p.eng: for c: Auto in s.autos: # um stehende Autos herum
+		if absf(c.position.x - p.x) > 4.0 or absf(c.position.z - p.z) > 4.0: continue
+		var r := Vector2(p.x - c.position.x, p.z - c.position.z).rotated(c.rotation.y); if absf(r.y) > 3.4 or absf(r.x) > 1.3: continue
+		var h := Vector2((1.0 if r.x >= 0 else -1.0) * minf(4.0 * dt, 1.3 - absf(r.x)), 0).rotated(-c.rotation.y); p.x += h.x; p.z += h.y; p.ab = true
 	if l < 7 and s.me.emote >= 0 and not s.auto: o.dance(s.beat, s.me.emote); w = atan2(P.x - p.x, P.y - p.z) # feiert mit
 	else:
 		if l < 4 and p.gruss <= -20 and e.i % 3 == 0 and was in [14, 16, 17, 13, 20]: p.gruss = 1.8

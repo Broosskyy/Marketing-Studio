@@ -102,7 +102,10 @@ von Hand geht das mit `Affenkaefig.exe --rendering-method gl_compatibility`.
 
 Fehlende Kollisionskörper für Anbauten baut `godot/tools/anbauten.gd`, `godot/tools/dachluecken.gd` misst nach, wie viel Dachfläche noch keinen hat.
 
-Autos entstehen mit `tools/modell/auto.py` (eigene Formen, keine echten Marken) und `godot/tools/autobacken.gd`. Die Affen entstehen mit `tools/form/*.py` (Blender als Python-Modul), die Menschen mit `tools/leute/person.py <name> godot/data/form/<name>.bin`: Körper aus dem MakeHuman-Grundnetz (CC0), Kleidung als Stoff simuliert, Haare, Schuhe und Bemalung eigen. Jede Figur hat vier Stufen, die feinste liegt in `<name>_nah.bin` und fehlt im Browser. Ansehen mit `godot/tools/schau_leute.gd`, Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
+Autos entstehen mit `tools/modell/auto.py` (eigene Formen, keine echten Marken) und `godot/tools/autobacken.gd`. Der Gorilla entsteht mit `tools/leute/tier.py` (Kopf, Fell, Haut; Kostümliste aus `tools/form/affe.py`), sein Kopfputz mit `tools/leute/putz.py`, die Menschen mit `tools/leute/person.py <name> godot/data/form/<name>.bin`: Körper aus dem MakeHuman-Grundnetz (CC0), Kleidung als Stoff simuliert, Haare, Schuhe und Bemalung eigen. Jede Figur hat vier Stufen, die feinste liegt in `<name>_nah.bin` und fehlt im Browser. Ansehen mit `godot/tools/schau_leute.gd`, Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
+
+Oberflächen packt `python3 tools/pack-stoffe.py <Zwischenordner>` in drei Größen: 512 in `data/`, 1024 in `data/g/`, 2048 in `data/h/`. Die großen liegen nicht im Repo (30 MB) und stecken nur in der PC-App:
+vor `tools/app.sh windows` einmal packen, sonst nimmt die App die 1024er. Die Höhenbilder geben auf der höchsten Stufe echte Tiefe (`stoff.gdshaderinc`, `tiefer`). Gras sind einzelne Halme (`halm.gdshader`, `stadt.gd`).
 
 **Frei erfunden oder geschätzt:** Lage der Kartbahn draußen und des Driftplatzes, Aufbau der Bühnen, das Innere der Hallen und Märkte.
 Die Märkte stehen auf echten Grundrissen, tragen aber eigene Namen. Die Schriftzüge von Affenkäfig, RheinAudio, EVT Media und TEA Mendig
