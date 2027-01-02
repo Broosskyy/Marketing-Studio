@@ -43,7 +43,7 @@ func _camping() -> void:
 		for i in lager[t].size(): mm.set_instance_transform(i, lager[t][i][0]); mm.set_instance_color(i, lager[t][i][1])
 		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; g.add_child(o)
 	for i in 6: # Busse am Rand
-		var x := -46.0 + i * 18.4; var z := -44.0; var b := Karosse.baue("van", 0); b.position = Vector3(x, _y(CAMP, x, z), z); b.rotation.y = 0.3; g.add_child(b); hart.append([CAMP.x + x, CAMP.y + z, 2.0]); for q: float in [-1.45, 1.5]: for s: float in [-0.88, 0.88]: Karosse._kiste(b, Vector3(0.24, 0.7, 0.7), Vector3(s, 0.36, q), "101013", 0.85)
+		var x := -46.0 + i * 18.4; var z := -44.0; var l: Array[Node3D] = []; var b := Node3D.new(); b.add_child(Autonetz.baue("van", 0, l, b) if Autonetz.da() else Karosse.baue("van", 0)); b.position = Vector3(x, _y(CAMP, x, z), z); b.rotation.y = 0.3; g.add_child(b); hart.append([CAMP.x + x, CAMP.y + z, 2.0]); for q: float in ([] if Autonetz.da() else [-1.45, 1.5]): for s: float in [-0.88, 0.88]: Karosse._kiste(b, Vector3(0.24, 0.7, 0.7), Vector3(s, 0.36, q), "101013", 0.85)
 	for p: Vector2 in [Vector2(0, 0), Vector2(-19, 0), Vector2(19, 0)]:
 		feuer.append(CAMP + p); var y := _y(CAMP, p.x, p.y); hart.append([CAMP.x + p.x, CAMP.y + p.y, 0.9])
 		for k in 5: Karosse._kiste(g, Vector3(0.22, 0.22, 1.5), Vector3(p.x, y + 0.14, p.y), "4a2f1a", 0.95); g.get_child(-1).rotation = Vector3(0.25, k * TAU / 5, 0)

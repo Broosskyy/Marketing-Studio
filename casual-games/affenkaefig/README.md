@@ -99,7 +99,7 @@ von Hand geht das mit `Affenkaefig.exe --rendering-method gl_compatibility`.
 
 Fehlende Kollisionskörper für Anbauten baut `godot/tools/anbauten.gd`, `godot/tools/dachluecken.gd` misst nach, wie viel Dachfläche noch keinen hat.
 
-Figuren entstehen mit `tools/form/*.py` (Blender als Python-Modul), Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
+Autos entstehen mit `tools/modell/auto.py` (eigene Formen, keine echten Marken) und `godot/tools/autobacken.gd`. Figuren entstehen mit `tools/form/*.py` (Blender als Python-Modul), Schilder mit `tools/marken.py`, Geräusche mit `tools/geraeusche.py`.
 
 **Frei erfunden oder geschätzt:** Lage der Kartbahn draußen und des Driftplatzes, Aufbau der Bühnen, das Innere der Hallen und Märkte.
 Die Märkte stehen auf echten Grundrissen, tragen aber eigene Namen. Die Schriftzüge von Affenkäfig, RheinAudio, EVT Media und TEA Mendig

@@ -46,6 +46,7 @@ static func _ring(z: float, W: float, g: float, top: float, unten: float, dachH:
 	for i in range(P.size() - 2, -1, -1): R.append([Vector3(-P[i][0].x, P[i][0].y, P[i][0].z), P[i][1]])
 	return R
 static func baue(typ: String, r: float) -> Node3D:
+	if Autonetz.da(): var l: Array[Node3D] = []; return Autonetz.baue(typ, r, l, null)
 	var g := Node3D.new(); var f: Dictionary = F[typ]; var farbe: String = "e8a400" if typ == "patrol" else "a8141c" if typ == "van" else LACK[int(r * LACK.size()) % LACK.size()]; var key := typ + farbe
 	if not stoffe.has(key): var m := ShaderMaterial.new(); m.shader = load("res://shaders/auto.gdshader"); m.set_shader_parameter("lack", Color(farbe)); m.set_shader_parameter("rad", f.rad); m.set_shader_parameter("mass", Vector4(f.b, f.guertel, f.dachH, f.art)); m.set_shader_parameter("ende", Vector2(f.dach[0][0], f.dach[-1][0])); stoffe[key] = m
 	var h := MeshInstance3D.new(); h.mesh = netz(typ); h.material_override = stoffe[key]; g.add_child(h); var lang: float = f.dach[-1][0] - f.dach[0][0]

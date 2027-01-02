@@ -18,9 +18,14 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 - Licht (ACES, weniger Dunst), Himmel ohne Lila, dunklerer Asphalt mit Rissen, Klarlack, Radhäuser und runde Spiegel an den Autos.
 - 943 Schornsteine und Gauben, unter denen kein Haus steht, werden nicht mehr gezeichnet.
 
+- Autos: sieben neue Fahrzeuge ohne echte Vorbilder (Kombi, Kleinwagen, Limousine, SUV, Sportwagen, Festival-Van, Shuttlebus). `tools/modell/auto.py` schneidet sie als Volumen
+  (numpy, scipy, manifold3d), `godot/tools/autobacken.gd` macht daraus `godot/data/autos/*.res`, `autonetz.gd` setzt sie ein. Nah mit Innenraum und Glas (rund 30.000 bis 43.000 Dreiecke),
+  fern grob (rund 5.000, Bus 8.000), Wechsel bei 38 m am PC und 20 m am Handy. Ansehen im Studio: `godot --path godot -s tools/schau_auto.gd -- bild.png kombi:0.02,sport:0.3 0.6`.
+  Im Browserpaket fehlen sie, dort zeichnet weiter `karosse.gd`.
+
 ## Grafik-Update: offen
 
-1. Autos und Bus wirken noch wie Spielzeug, Figuren einfach. Idee: in Blender neu modellieren.
+1. Figuren sind einfach gebaut und der größte Abstand zu GTA. Trecker, Kart, Motorrad und Monstertruck-Fahrwerk sind noch die alten Formen.
 2. Kurzes Gras zeigt von oben noch kantige Büschel. Ferne Bäume (`baumbild.bin`) sind noch die alten.
 3. Straßen sind leer: Straßenmöbel aus Poly Haven (hydrant, utility_box, street_lamp, trash_can ...).
 4. Feinere Oberflächen (2k) für den PC, plastische Dachkanten und Haustüren.
@@ -30,7 +35,7 @@ Technik, Bau und Quellen stehen in `README.md`. Hier steht, wo die Arbeit gerade
 - Alle Spieltests bestanden, nach der letzten Spieländerung gelaufen: 1 (45), 2 (51), 3 (31), 4halle 17, 4platz 11, 4drift 7, 5 (71), 6 (31), 6hoch 10, 7 (25), 10 (70), 11 (50), 12 (49), 13 (26), dazu 8 (36) und 9 (26) gegen einen lokalen Server.
 - Dreiecke auf Handystufe fast wie vorher (Festival 1,30 zu 1,29 Mio., Bahnhof 0,61 zu 0,68 Mio.), gemessen vor der letzten Gras- und Heckenverdichtung. Bildspeicher etwa 40 MB mehr.
 - Windows- und Android-App sind gebaut, aber nicht gestartet. Nie geprüft: echtes Handy, echter PC mit Grafikkarte (also auch die Bildrate), Gamepad, Internetbetrieb, Ton nach Gehör.
-- Die Browserfassung ist nicht neu gebaut. Sie blieb absichtlich beim Stand vor dem Grafik-Update; `data/natur` ist vom Web-Export ausgenommen.
+- Die Browserfassung ist nicht neu gebaut. Sie blieb absichtlich beim Stand vor dem Grafik-Update; `data/natur` und `data/autos` sind vom Web-Export ausgenommen.
   Artifact: https://claude.ai/artifact/57dBYoGnZwta8dcCo4TARb (letzte eigene Version `1798484381-af87`).
 
 ## Wartet auf den Nutzer

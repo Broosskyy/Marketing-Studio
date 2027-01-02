@@ -6,10 +6,10 @@ func _init(spiel: Node, D: Dictionary) -> void:
 	s = spiel; for i in range(0, D.weg.size(), 2): W.append(Vector2(D.weg[i], D.weg[i + 1]))
 	laenge = W.size() * 1.5
 	for h: Array in D.halte: halte.append({s = h[0] * 1.5, n = h[1], p = Vector2(h[2], h[3]), w = h[4], haus = h[5] > 0})
-	var netz := _korpus(); for i in ANZAHL:
-		var g := Node3D.new(); add_child(g); var m := MeshInstance3D.new(); m.mesh = netz.mesh; m.material_override = netz.material_override; m.visibility_range_end = 700; g.add_child(m)
+	var neu := Autonetz.da(); var netz := MeshInstance3D.new() if neu else _korpus(); for i in ANZAHL:
+		var g := Node3D.new(); add_child(g); var m := MeshInstance3D.new(); m.mesh = netz.mesh; m.material_override = netz.material_override; m.visibility_range_end = 700; g.add_child(m); var rl: Array[Node3D] = []; if neu: m.add_child(Autonetz.baue("bus", 0, rl, m))
 		for e: Array in [["AFFENKÄFIG SHUTTLE", 6.2, Vector3(1.29, 2.08, 0.4), PI / 2], ["AFFENKÄFIG SHUTTLE", 6.2, Vector3(-1.29, 2.08, 0.4), -PI / 2]]: _wort(g, e[0], e[1], e[2], e[3])
-		var ziel := _wort(g, "FESTIVAL", 1.7, Vector3(0, 2.14, 5.25), 0); var hinten := _wort(g, "FESTIVAL", 1.7, Vector3(0, 2.14, -5.25), PI); B.append({o = g, s = 20.0 + laenge * i / ANZAHL, v = 0.0, warte = 0.0, a = 0.0, m = Vector2.ZERO, blockt = 0.0, frei = 0.0, halt = null, war = {}, schild = [ziel, hinten], gaeste = [], y = 0.0})
+		var ziel := _wort(g, "FESTIVAL", 1.7, Vector3(0, 2.14, 5.25), 0); var hinten := _wort(g, "FESTIVAL", 1.7, Vector3(0, 2.14, -5.25), PI); B.append({o = g, s = 20.0 + laenge * i / ANZAHL, rad = rl, v = 0.0, warte = 0.0, a = 0.0, m = Vector2.ZERO, blockt = 0.0, frei = 0.0, halt = null, war = {}, schild = [ziel, hinten], gaeste = [], y = 0.0})
 	netz.free(); for b in B: _stelle(b, 0)
 func _wort(g: Node3D, t: String, br: float, p: Vector3, w: float) -> Label3D: var l := Bau.schrift_label(t, br, Bau.GELB, 130); l.position = p; l.rotation.y = w; g.add_child(l); return l
 func _korpus() -> MeshInstance3D: # Nase nach +z
@@ -30,6 +30,7 @@ func _korpus() -> MeshInstance3D: # Nase nach +z
 func punkt(x: float) -> Vector2: x = fposmod(x, laenge) / 1.5; var i := int(x); return W[i % W.size()].lerp(W[(i + 1) % W.size()], x - i)
 func _stelle(b: Dictionary, dt: float) -> void:
 	var v := punkt(b.s + 3.1); var h := punkt(b.s - 3.1); b.m = (v + h) / 2; b.a = atan2(v.x - h.x, v.y - h.y); var yv := Geo.ground(v.x, v.y); var yh := Geo.ground(h.x, h.y); b.y = (yv + yh) / 2 + 0.02; b.o.position = Vector3(b.m.x, b.y, b.m.y)
+	for w: Node3D in b.rad: w.rotation.x = fposmod(b.s / 0.48, TAU)
 	var n := -atan2(yv - yh, 6.2); b.o.rotation = Vector3(n if dt == 0 else lerpf(b.o.rotation.x, n, minf(1, dt * 6)), b.a, 0)
 func lokal(b: Dictionary, p: Vector2) -> Vector2: var d: Vector2 = p - b.m; var si := sin(b.a); var co := cos(b.a); return Vector2(d.x * co - d.y * si, d.x * si + d.y * co) # quer, laengs
 func stosse(e: Vector3, r: float, y: float) -> Vector3: # niemand laeuft oder faehrt durch den Bus

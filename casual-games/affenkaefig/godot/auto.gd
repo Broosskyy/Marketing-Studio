@@ -12,7 +12,7 @@ var x := 0.0; var y := 0.0; var z := 0.0; var a := 0.0; var v := 0.0; var vx := 
 var steer := 0.0; var spin := 0.0; var tilt := 0.0; var pitch := 0.0; var slip := 0.0; var on := false; var fly := false
 var k := 0.0; var kx := 0.0; var kz := 0.0; var ks := 0.0; var fall := false; var keep := false; var spot := {}
 var von := -1; var zu := -1; var lane := 9; var rt := 0.0; var pfad := PackedVector2Array(); var pi := 0; var stuck := 0.0
-var griff := 1.0; var grenze := 999.0; var korpus := Node3D.new(); var raeder: Array[MeshInstance3D] = []; var rotoren: Array[Node3D] = []; var dreh := 0.0
+var griff := 1.0; var grenze := 999.0; var korpus := Node3D.new(); var raeder: Array[Node3D] = []; var rotoren: Array[Node3D] = []; var dreh := 0.0
 var kol: Koloss; var ph := 0.0; var treib := 1.0; var platt := 1.0; var hopp := 0.0; var hoppv := 0.0; var duesen: Array[MeshInstance3D] = []
 func _init(typ: String, r := -1.0) -> void:
 	art = typ; t = T[typ]; fly = typ in ["plane", "heli", "jet"]; add_child(korpus)
@@ -25,6 +25,7 @@ func _init(typ: String, r := -1.0) -> void:
 	if typ == "monster": _monster(); return
 	if typ == "kart": _kart(r if r >= 0 else randf()); return
 	if typ == "drift": typ = "sport"
+	if Autonetz.da() and Autonetz.ART.has(typ): korpus.add_child(Autonetz.baue(typ, r if r >= 0 else randf(), raeder, self)); Bau.prop(Bau.D.cars[typ][0].extra, korpus); return
 	var L: Array = Bau.D.cars[typ]; r = r if r >= 0 else randf(); var q: Dictionary = L[int(r * L.size()) % L.size()]; var rund: bool = Karosse.F.has(typ)
 	if rund: korpus.add_child(Karosse.baue(typ, r))
 	else: Bau.prop(q.body, korpus)
