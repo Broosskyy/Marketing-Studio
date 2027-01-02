@@ -23,6 +23,7 @@ func _ready() -> void:
 	Himmel.ultra = stufe == 2 and int(probe.get("ultra", int(stand.get_value("s", "ultra", false)))) > 0; Affe.fein = Himmel.ultra; Einwohner.wenige = stufe == 0; if not OS.has_feature("web"): Form.waerme_vor(["haar"] + Einwohner.FORMEN)
 	_schatten(); add_child(ton); ui = Oberflaeche.new(); ui.spiel = self; var ebene := CanvasLayer.new(); add_child(ebene); ebene.add_child(ui); bildwerte(); ui.lade(0.02, "Höhen von Mendig …")
 	cam.fov = 58; cam.near = 0.25; cam.far = 9000; add_child(cam); await _pause(); Bau.load_all(); Bau.stoff("ding"); Geo.load_height(); ui.lade(0.25, "13.535 Häuser …"); await _pause(); Geo.load_houses(); ui.lade(0.45, "Straßennetz …"); await _pause(); Geo.load_roads(); ui.lade(0.6, "145.804 Bäume …"); await _pause()
+	RenderingServer.global_shader_parameter_set("tiefe", float(probe.get("tiefe", 1.0 if stufe == 2 else 0.0)))
 	himmel = Himmel.new(stufe); add_child(himmel); stadt.stufe = stufe; stadt.lampen_mat = Bau.stoff("ding"); add_child(stadt); stadt.setup(Bau.D); stadt.gebaut.connect(func(k: Vector2i, s: Array) -> void: var l: Array[Dictionary] = []; for e: Array in s: l.append({x = e[0], z = e[1], a = e[2], r = e[3], c = null, weg = false}); spots[k] = l); stadt.weg_damit.connect(func(k: Vector2i) -> void: spots.erase(k))
 	fest = Festival.new(stufe); add_child(fest); for i in 4: var b := Bau.strahl(Bau.ROT if i % 2 else Bau.GELB); b.scale = Vector3(5, 9, 5); b.position = Vector3(-30 + i * 20, 0, -34); add_child(b); fest.fern.append(b)
 	fest.laut = func(n: String, p: Vector3, db: float) -> void: ton.fern_fx(n, cam.position.distance_to(p), db)
@@ -34,7 +35,7 @@ func _ready() -> void:
 	aufgabe = Aufgabe.new(self); add_child(aufgabe); kaefig = Kaefig.new(self); add_child(kaefig); marken = Marken.new(stufe); add_child(marken); rennen = Rennen.new(self); add_child(rennen); laden = Laden.new(self); add_child(laden); gassen = Gassen.new(self); add_child(gassen); einwohner = Einwohner.new(self); add_child(einwohner); welt = Welt.new(self); add_child(welt); kampf.leben = kampf.voll(); dienst = Dienst.new(self); add_child(dienst); wetter = Wetter.new(self); add_child(wetter); netz = Netz.new(self); add_child(netz); vulkan = Vulkan.new(self); add_child(vulkan); rucksack = Rucksack.new(self); add_child(rucksack); pult = Pult.new(self); add_child(pult); bau.netz = netz; var am := CapsuleMesh.new(); am.radius = 0.85; am.height = 2.6; am.rings = 24; am.radial_segments = 40; aura = Bau.effekt(am, "aura", Color("#40c8ff")); aura.visible = false; add_child(aura); bereit = true; ui.menue(); if OS.has_feature("web"): JavaScriptBridge.eval("window.gameReady&&gameReady()"); _luftbilder()
 	else:
 		_luft_da("res://../luft.pck")
-		if stufe == 2 and FileAccess.file_exists("res://data/g/stoff_farbe.bin"): Bau.foto("res://data/g/"); stadt.feiner() # in der Handy-App nicht dabei
+		if stufe == 2 and FileAccess.file_exists("res://data/g/stoff_farbe.bin"): Bau.foto("res://data/h/" if Himmel.stark() and FileAccess.file_exists("res://data/h/stoff_hoehe.bin") else "res://data/g/"); stadt.feiner() # in der Handy-App nicht dabei
 	if probe.has("probe"): _probe()
 func _pause() -> void: await get_tree().process_frame; await get_tree().process_frame
 func _schatten() -> void:
@@ -48,7 +49,7 @@ func bildwerte() -> void: # Aufloesung und Bildrate aus dem Menue
 func fest_skala() -> float: var g := get_window().size; return clampf(ui.E.w.aufl / maxf(1, mini(g.x, g.y)), 0.25, 2.0) # ueber 1 wird feiner gerechnet als der Schirm zeigt
 func _luftbilder() -> void: # Weitere Pakete holt die Webseite nach dem Start selbst, damit das Spiel schnell losgeht
 	if await _paket("luft"): _luft_da("/tmp/luft.pck"); print("Luftbilder geladen")
-	if stufe == 2 and await _paket("foto") and ProjectSettings.load_resource_pack("/tmp/foto.pck"): Bau.foto("res://data/g/"); stadt.feiner(); print("Feine Texturen geladen")
+	if stufe == 2 and await _paket("foto") and ProjectSettings.load_resource_pack("/tmp/foto.pck"): Bau.foto("res://data/g/"); stadt.feiner(); Form.lade("affe").nah = false; _figur(); print("Feine Texturen geladen")
 func stufe_xp() -> int: return int(sqrt(xp / 60.0)) + 1
 func erfahrung(n: int) -> void:
 	var a := stufe_xp(); xp += n; if stufe_xp() > a: ui.gross_text("LEVEL %d" % stufe_xp(), "Mehr Kraft, mehr Schutz und ein Talentpunkt"); ton.fx("super"); kampf.leben = kampf.voll()
@@ -212,7 +213,7 @@ func _process(dt: float) -> void:
 	if Geo.tief == null: rennen.tick(dt)
 	kaefig.tick(dt); kampf.tick(dt); macht.tick(dt); welt.tick(dt); beute.tick(dt); cyber.tick(dt); dienst.tick(dt); rucksack.tick(dt); einsatz.tick(dt); aufgabe.tick(dt); keller.tick(dt); if ui.gross == null: laden.tick(dt)
 	gassen.tick(dt); netz.tick(dt); pult.tick(dt)
-	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras.material_override.set_shader_parameter("mitte", Vector2(p.x, p.z) + Vector2(sin(blick.x), cos(blick.x)) * (17 if stadt.stufe == 2 else 10)); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900 and Geo.tief == null; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt)
+	var p := _p3(); stadt.update(p, 1); stadt.nacht = himmel.nacht; stadt.gras.visible = stufe > 0 and p.y < 25; stadt.gras_mitte(Vector2(p.x, p.z), Vector2(sin(blick.x), cos(blick.x))); var fern := Vector2(p.x, p.z).length(); fest.visible = fern < 900 and Geo.tief == null; fest.spieler = p; fest.tick(beat, himmel.nacht, fern < 500); splitter.tick(dt)
 	rennen.visible = Geo.tief == null; marken.visible = rennen.visible; if marken.visible: marken.tick(beat * 60 / 132.0, dt, himmel.nacht)
 	if Geo.tief == null: _leben(dt, Vector2(p.x, p.z), p.y); _wracks(dt); _fruechte(dt, Vector2(p.x, p.z))
 	ton.ort(fern, auto, p.distance_to(Hangar.stelle(0, 0, 0)) if Geo.tief == null else 999.0)

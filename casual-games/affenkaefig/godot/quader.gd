@@ -80,7 +80,7 @@ func traverse(a: Vector3, b: Vector3, d := 0.45, f := "9aa0a6") -> Quader: # Dre
 	return self
 func netz() -> ArrayMesh: var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = Z; a[Mesh.ARRAY_INDEX] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 func bau(weit := 0.0, schatten := true) -> MeshInstance3D:
-	if not mat: mat = ShaderMaterial.new(); mat.shader = load("res://shaders/quader.gdshader"); mat.set_shader_parameter("farbe", Bau.farbe); mat.set_shader_parameter("relief", Bau.relief)
+	if not mat: mat = ShaderMaterial.new(); mat.shader = load("res://shaders/quader.gdshader"); mat.set_shader_parameter("farbe", Bau.farbe); mat.set_shader_parameter("relief", Bau.relief); mat.set_shader_parameter("hoehe", Bau.hoehe)
 	var o := MeshInstance3D.new(); o.mesh = netz(); o.material_override = mat; o.visibility_range_end = weit; if not schatten: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return o
 

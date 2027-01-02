@@ -8,7 +8,7 @@ varying flat float lage;
 void vertex() {
 	vec3 was = MODEL_MATRIX[0].xyz, dir = MODEL_MATRIX[1].xyz, wie = MODEL_MATRIX[2].xyz, p = MODEL_MATRIX[3].xyz; float seit = max(0., volk - was.x), weg = min(seit * was.y, wie.x), zu = wie.z; p += dir * weg; lage = INSTANCE_CUSTOM.x;
 	float weit = distance(p.xz, g_pl.xz); int tu = int(wie.y + .5); vec3 w = p, n = vec3(0., 1., 0.);
-	if (was.z > 0. && weit >= grenze.x && weit < grenze.y) {
+	if (was.z > 0. && (weit >= grenze.x || (IN_SHADOW_PASS && weit < 90.)) && weit < grenze.y) { // das leichte Netz wirft auch fuer die Nahen den Schatten
 		float ph = tu < 14 ? (beat + floor(zu * 7.)) * .25 : tu < 16 ? weg / (dauer[tu] * was.z) + zu : seit / dauer[tu] + zu; int f = int(fract(ph) * 64.) * 3, z = tu * 11; ivec2 k = ivec2(CUSTOM0.xy * 255. + .5);
 		vec4 a0 = texelFetch(tanz, ivec2(f, z + k.x), 0), a1 = texelFetch(tanz, ivec2(f + 1, z + k.x), 0), a2 = texelFetch(tanz, ivec2(f + 2, z + k.x), 0); float g = CUSTOM0.z;
 		if (g < .98) { a0 = mix(texelFetch(tanz, ivec2(f, z + k.y), 0), a0, g); a1 = mix(texelFetch(tanz, ivec2(f + 1, z + k.y), 0), a1, g); a2 = mix(texelFetch(tanz, ivec2(f + 2, z + k.y), 0), a2, g); }

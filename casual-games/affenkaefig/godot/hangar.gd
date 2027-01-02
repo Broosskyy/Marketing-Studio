@@ -19,9 +19,7 @@ func _buehne(f: Festival, q: Quader, T: Transform3D) -> void:
 	# Podest und Kaefigbogen um das Pult
 	q.kiste(Vector3(6.4, 0.9, 3.2), Vector3(0, h + 0.45, -t + PULT + 0.2), "17171b", 0.5); q.kiste(Vector3(6.4, 0.1, 0.05), Vector3(0, h + 0.5, -t + PULT + 1.82), "ffb80a", 0.3, -4.0); f._dj(s, q, Vector3(0, h + 0.9, -t + PULT), "rave")
 	for e: float in [-1.0, 1.0]: for i in 5: var w := i / 4.0; q.stab(Vector3(e * (3.5 + w * 1.6), h, -t + 7.6 - w * 5.2), Vector3(e * (3.5 + w * 1.6), 6.9 - w * 0.6, -t + 7.0 - w * 5.2), 0.13, "d8a020", 0.3, -1.4)
-	riese = Koloss.new("stahl"); riese.position = Vector3(0, -1.5, -t + 3.4); add_child(riese); var k := Quader.new()
-	for r: Array in [[1.02, 1.42, "17171b", 0.0], [0.6, 1.5, "ff3018", -4.0], [0.36, 1.54, "ffb80a", -5.0]]: k.rohr(Vector3(0, 1.0, r[1] - 0.2), Vector3(0, 1.0, r[1] + 0.4), r[0], r[0] * 0.96, r[2], 0.35, 24, r[3])
-	riese.brust.add_child(k.bau(120))
+	riese = Koloss.new("affe"); riese.position = Vector3(0, -1.5, -t + 3.4); add_child(riese)
 	for x: float in [-15.0, -10.5, -6.0, 6.0, 10.5, 15.0]: var qu := QuadMesh.new(); qu.size = Vector2(2.2, 6.4); var m := Bau.effekt(qu, "nebel"); m.position = Vector3(x, h + 3.2, -t + 8.5); m.set_instance_shader_parameter("o", x * 1.7); add_child(m); co2.append(m); q.rohr(Vector3(x, h, -t + 8.5), Vector3(x, h + 0.35, -t + 8.5), 0.2, 0.12, "3a3d42", 0.4, 10)
 	for i in 4: # Taenzer auf leuchtenden Podesten
 		var x: float = [-10.5, 10.5, -8.5, 8.5][i]; var z: float = -t + 5.6 if i < 2 else 3.0; var y := h if i < 2 else 0.0; q.rohr(Vector3(x, y, z), Vector3(x, y + 1.0, z), 1.25, 1.25, "17171b", 0.4, 24); q.rohr(Vector3(x, y + 0.78, z), Vector3(x, y + 0.92, z), 1.29, 1.29, "ff2a50" if i % 2 else "30c8ff", 0.3, 24, -4.0, false)

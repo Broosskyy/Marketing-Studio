@@ -31,9 +31,9 @@ vec3 zimmer(vec2 p, vec3 r, vec2 a, vec2 b, vec2 h, float tief, out float t) {
           float nx2=max(1.,floor(vExt.z/2.7)),w2=vExt.z/nx2,cx2=floor((q.x+hw)/w2);vec2 l=vec2(q.x+hw-(cx2+.5)*w2,y-1.1);if(vExt.z>2.2&&(f+.9)*fh<max(vExt.x,vExt.y-1.5)){float b=.52,h=1.35,R=1.04;vec2 a=vec2(abs(l.x),l.y);float dd=l.y<h?max(a.x-b,-l.y):length(vec2(a.x+R-b,l.y-h))-R;
             float o=1.-smoothstep(.17-e,.17+e,dd),i2=1.-smoothstep(-e,e,dd);c=mix(c,hell,o);c*=1.-.4*o*(1.-i2)*step(a.x,b)*step(l.y,0.);float m=min(1.,(1.-smoothstep(.03,.03+e,abs(l.x)))+(1.-smoothstep(.03,.03+e,abs(l.y-h+.05)))+(1.-smoothstep(.05,.05+e,-dd)));float lit=step(.6,h21(vec2(cx2+sd,f)));vec3 g=mix(vec3(.02,.025,.03),vec3(.16,.09,.05),m);c=mix(c,g,i2);re*=1.-o;gl=i2*(1.-m);vec3 v1=normalize(cam-vW);float f1=.16+.75*pow(max(1.-clamp(dot(v1,vWn),0.,1.), 0.),3.);em+=gl*(lit*night*vec3(1.5,.85,.38)+max(0.,1.-night)*(vec3(.10,.085,.06)*(.5+.5*l.y)+spiegel(reflect(-v1,vWn),sd,d)*f1*.8));}
           return c;}
-        float ly=kd==5.||kd==7.?STEIN:kd==8.?KLINKER:PUTZ;vec2 uw=p/(ly==STEIN?1.9:ly==KLINKER?1.35:2.4)+vec2(sd*.37,0.);vec3 ma=stoff(ly,uw),rr=rel(ly,uw);re=rr.xy;ro=clamp(rr.z,.6,.95);bmp=1.;
+        float ly=kd==5.||kd==7.?STEIN:kd==8.?KLINKER:PUTZ;vec2 uw=vec2(p.x,-p.y)/(ly==STEIN?1.9:ly==KLINKER?1.35:2.4)+vec2(sd*.37,0.);float tk=1.-smoothstep(10.,22.,d);if(tk>0.&&ly!=PUTZ){vec3 v0=normalize(cam-vW);uw=tiefer(ly,uw,vec3(dot(v0,normalize(vec3(-vWn.z,0.,vWn.x))),-v0.y,dot(v0,vWn)),tk);}vec3 ma=stoff(ly,uw),rr=rel(ly,uw);re=rr.xy;ro=clamp(rr.z,.6,.95);bmp=1.;
         float na=1.-smoothstep(6.,26.,d);
-        float n=mix(.5,fbm(vec3(p*.7,sd)),1.-smoothstep(60.,160.,d)),f=clamp(ma.g*.5,0.,1.);if(ly==KLINKER)base=mix(base,vec3(dot(base,vec3(.33))),.45);vec3 c=base*(.92+.16*n)*(ly==PUTZ?mix(vec3(1.),ma,.75):ma*1.08);
+        float n=mix(.5,fbm(vec3(p*.7,sd)),1.-smoothstep(60.,160.,d)),f=clamp(ma.g*.5,0.,1.);if(ly!=PUTZ)ma=mix(vec3(1.),ma,ly==KLINKER?.62:.8)*mulde(ly,uw,tk);if(ly==KLINKER)base=mix(base,vec3(dot(base,vec3(.33))),.58)*1.3;vec3 c=base*(.92+.16*n)*(ly==PUTZ?mix(vec3(1.),ma,.75):ma*1.08);
         if(kd==4.){float r=fract(p.x*3.4);re=vec2((smoothstep(.0,.2,r)-smoothstep(.5,.7,r)-.5)*.5*nr,0.);c=base*(.9+.12*n);ro=.55;me=.25;}
         float pl=1.-smoothstep(.55-e,.55+e,p.y);if(kd<3.5||kd==8.)c=mix(c,vec3(.25,.24,.225)*(.8+.4*f),pl);
         c*=1.-.28*smoothstep(1.4,0.,p.y)*(.5+n); 
@@ -65,13 +65,13 @@ vec3 zimmer(vec2 p, vec3 r, vec2 a, vec2 b, vec2 h, float tief, out float t) {
             g*=1.-.6*(1.-smoothstep(0.,.16,b.y-lc.y))-.3*(1.-smoothstep(0.,.1,lc.x-a.x));}
           g*=mix(1.,.55+.45*smoothstep(0.,.14,min(min(lc.x-a.x,b.x-lc.x),b.y-lc.y)),step(.01,ti));c=mix(c,mix(lai,g,in2),i);bmp*=1.-max(i,o);}
         return c;}
-      vec3 roof(vec3 base, vec3 vv, inout float ro, inout float bmp, inout vec2 re){vec2 p=vWin.xy;float d=length(vv),nr=1.-smoothstep(12.,60.,d);vec3 c=base;float na=1.-smoothstep(30.,140.,d);if(org.z>.5){vec2 g=(vW.xz-org.xy)/256.;c=mix(texture(luft,g).rgb,textureLod(luft,g,3.5).rgb,na*.8);}c=photo(c);
-        float ly=vWn.y>.96?SCHOTTER:c.r>c.b*1.9?ZIEGEL:SCHIEFER;vec2 u=p/(ly==SCHIEFER?1.7:2.4);vec3 ma=stoff(ly,u),rr=rel(ly,u);c*=mix(vec3(1.),vec3(dot(ma,vec3(.33))),ly==SCHOTTER?.5:1.);if(ly!=SCHOTTER)c=mix(c,mix(vec3(.16,.165,.175),vec3(.34,.12,.07),step(8.5,ly))*ma,na*.45);re=rr.xy;ro=clamp(rr.z,.5,.95);bmp=1.;return c*1.05;}
+      vec3 roof(vec3 base, vec3 vv, vec3 cam, inout float ro, inout float bmp, inout vec2 re){vec2 p=vWin.xy;float d=length(vv),nr=1.-smoothstep(12.,60.,d);vec3 c=base;float na=1.-smoothstep(30.,140.,d);if(org.z>.5){vec2 g=(vW.xz-org.xy)/256.;c=mix(texture(luft,g).rgb,textureLod(luft,g,3.5).rgb,na*.8);}c=photo(c);
+        float ly=vWn.y>.96?SCHOTTER:c.r>c.b*1.9?ZIEGEL:SCHIEFER;vec2 u=vec2(p.x,-p.y)/(ly==SCHIEFER?1.7:2.4);float tk=1.-smoothstep(16.,34.,d);if(tk>0.){vec3 v0=normalize(cam-vW),tt=normalize(vec3(-vWn.z,0.,vWn.x)+vec3(1e-4,0.,0.)),bb=normalize(cross(vWn,tt));if(bb.y<0.)bb=-bb;u=tiefer(ly,u,vec3(dot(v0,tt),-dot(v0,bb),dot(v0,vWn)),tk);}vec3 ma=stoff(ly,u)*mulde(ly,u,tk),rr=rel(ly,u);c*=mix(vec3(1.),vec3(dot(ma,vec3(.33))),ly==SCHOTTER?.5:1.);if(ly!=SCHOTTER)c=mix(c,mix(vec3(.16,.165,.175),vec3(.34,.12,.07),step(8.5,ly))*ma*mix(.75,1.15,smoothstep(.03,.25,dot(c,vec3(.33)))),.35+.35*na);re=rr.xy;ro=clamp(rr.z,.5,.95);bmp=1.;return c*1.05;}
 void fragment() {
 	if (vH > -.5) { int i = int(vH + .5); vec2 q = vW.xz - ha[i].xy; if (hb[i].z > 0. && dot(q, ha[i].zw) > hb[i].x - 3. && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].z && vW.y < hc[i] + hb[i].w) discard;
 		if (hb[i].z > 0. && abs(dot(q, ha[i].zw)) < hb[i].x - .9 && abs(dot(q, vec2(-ha[i].w, ha[i].z))) < hb[i].y - .9 && vW.y < hc[i] + hb[i].w + .9) discard; } // Nachbarbauten, die in die offene Halle ragen
 	float ro = .88, me = 0., gl = 0., bmp = 0.; vec2 re = vec2(0.); vec3 em = vec3(0.), bc = lin(COLOR.rgb), T = normalize(vec3(-vWn.z, 0., vWn.x) + vec3(1e-4, 0., 0.)), B = normalize(cross(vWn, T)); if (B.y < 0.) B = -B;
-	ALBEDO = vWin.z > 90. ? roof(bc, VERTEX, ro, bmp, re) : vWin.z > 80. ? bc : facade(bc * (1. - .3 * smoothstep(.35, .8, dot(bc, vec3(.333)))), VERTEX, CAMERA_POSITION_WORLD, ro, me, gl, bmp, em, re);
+	ALBEDO = vWin.z > 90. ? roof(bc, VERTEX, CAMERA_POSITION_WORLD, ro, bmp, re) : vWin.z > 80. ? bc : facade(bc * (1. - .3 * smoothstep(.35, .8, dot(bc, vec3(.333)))), VERTEX, CAMERA_POSITION_WORLD, ro, me, gl, bmp, em, re);
 	ROUGHNESS = mix(ro, .08, gl); METALLIC = me; EMISSION = em + ALBEDO * laterne(vW, vWn) + scannen(vW, vWn); SPECULAR = mix(.3, .5, gl);
 	NORMAL = kipp(NORMAL, T, B, re * bmp * .9, VIEW_MATRIX);
 }

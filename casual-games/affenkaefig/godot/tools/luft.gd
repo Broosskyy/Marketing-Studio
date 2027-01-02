@@ -5,6 +5,6 @@ func _init():
 	for d in A.slice(1):
 		if not d.ends_with("/"): p.add_file(d, d); continue
 		for f in DirAccess.get_files_at(d):
-			if d.ends_with("form/") and (f == "affe.bin" or f.ends_with("_nah.bin")): continue # Affe steckt im Paket welt, die feinste Stufe der Menschen nur in den Apps
+			if d.ends_with("form/") and (f in ["affe.bin", "putz.bin"] or f.ends_with("_nah.bin")): continue # Affe steckt im Paket welt, seine feinste Stufe in foto, die der Menschen nur in den Apps
 			p.add_file(d + f, d + f)
 	print("Paket ", error_string(p.flush())); quit()

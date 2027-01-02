@@ -1,7 +1,7 @@
 class_name Form
 # Laedt modellierte Netze samt Texturen aus data/form/*.bin (gebaut mit tools/form)
 static var lager := {}; static var auftrag := {} # auftrag: laufende Ladevorgaenge im Hintergrund
-var kopf: Dictionary; var teile := {}; var roh: Array[PackedByteArray] = []; var bilder := {}; var vorrat := {}; var fertig := {}; var fell: ArrayMesh; var haare := {}; var nah := false; var name_: String
+var kopf: Dictionary; var teile := {}; var roh: Array[PackedByteArray] = []; var bilder := {}; var vorrat := {}; var fertig := {}; var haare := {}; var nah := false; var name_: String
 static func lade(n: String) -> Form:
 	if auftrag.has(n): WorkerThreadPool.wait_for_task_completion(auftrag[n][0]); lager[n] = auftrag[n][1]; auftrag.erase(n)
 	if not lager.has(n): var f := Form.new(); f._lies(n); lager[n] = f
@@ -48,21 +48,10 @@ func haar(st: int) -> ArrayMesh: # Haarstreifen der Stufe, Laengsrichtung steht 
 			for j in 3: var q := I[i + j] * 4; T[q] = d.x; T[q + 1] = d.y; T[q + 2] = d.z; T[q + 3] = 1
 		a[Mesh.ARRAY_TANGENT] = T; a[Mesh.ARRAY_CUSTOM0] = teil(p + "z").to_float32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); haare[st] = m
 	return haare[st]
+static func putz(id: String, st: int) -> ArrayMesh: # Kopfhoerer, Huete, Brillen der Affen (tools/leute/putz.py)
+	var f := lade("putz"); var p := "%s%d" % [id, st]
+	if not f.hat(p + "v"): return null
+	if not f.fertig.has(p):
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = f.teil(p + "v").to_vector3_array(); a[Mesh.ARRAY_NORMAL] = f.teil(p + "n").to_vector3_array(); a[Mesh.ARRAY_INDEX] = f.teil(p + "t").to_int32_array(); a[Mesh.ARRAY_TEX_UV] = f.teil(p + "m").to_vector2_array(); a[Mesh.ARRAY_COLOR] = f.teil(p + "c").to_color_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); f.fertig[p] = m
+	return f.fertig[p]
 func _netz(p: String) -> ArrayMesh: var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _felder(p)); return m
-func pelz(schichten: int) -> ArrayMesh: # Fellschichten nur dort, wo Fell waechst
-	if fell: return fell
-	var a := _felder("n0"); var f := teil("n0f").to_float32_array(); var T: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var neu := {}; var I := PackedInt32Array(); var V := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var K := PackedInt32Array(); var W := PackedFloat32Array(); var F := PackedFloat32Array()
-	for i in range(0, T.size(), 3):
-		if f[T[i]] + f[T[i + 1]] + f[T[i + 2]] < 0.6: continue
-		for j in 3:
-			var q := T[i + j]
-			if not neu.has(q):
-				neu[q] = V.size(); V.append(a[Mesh.ARRAY_VERTEX][q]); N.append(a[Mesh.ARRAY_NORMAL][q]); U.append(a[Mesh.ARRAY_TEX_UV][q]); F.append(f[q])
-				for z in 4: K.append(a[Mesh.ARRAY_BONES][q * 4 + z]); W.append(a[Mesh.ARRAY_WEIGHTS][q * 4 + z])
-			I.append(neu[q])
-	var n := V.size(); var b := []; b.resize(Mesh.ARRAY_MAX); var X := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array(), PackedFloat32Array(), PackedColorArray(), PackedInt32Array()]
-	for s in schichten:
-		X[0].append_array(V); X[1].append_array(N); X[2].append_array(U); X[3].append_array(K); X[4].append_array(W)
-		for i in n: X[5].append(Color(F[i], 0, 0, (s + 1.0) / schichten))
-		for i in I: X[6].append(i + s * n)
-	b[Mesh.ARRAY_VERTEX] = X[0]; b[Mesh.ARRAY_NORMAL] = X[1]; b[Mesh.ARRAY_TEX_UV] = X[2]; b[Mesh.ARRAY_BONES] = X[3]; b[Mesh.ARRAY_WEIGHTS] = X[4]; b[Mesh.ARRAY_COLOR] = X[5]; b[Mesh.ARRAY_INDEX] = X[6]; fell = ArrayMesh.new(); fell.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b); return fell

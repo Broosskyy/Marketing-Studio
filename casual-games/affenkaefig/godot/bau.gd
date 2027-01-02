@@ -8,18 +8,19 @@ const GELB := Color("#ffb80a")
 const WEISS := Color("#f6efe4")
 static var schrift: Font
 static func load_all() -> void: D = load("res://data/models.res").get_meta("d"); schrift = load("res://schrift/bowlby.woff2"); foto("res://data/"); Affe.melde_an()
-static var farbe: Texture2DArray; static var relief: Texture2DArray
+static var farbe: Texture2DArray; static var relief: Texture2DArray; static var hoehe: Texture2DArray
 static func foto(ordner: String) -> void: # Material-Ebenen: 512er im Startpaket, 1024er kommen am PC nach
-	for n: String in ["farbe", "relief"]:
+	for n: String in ["farbe", "relief", "hoehe"]:
 		var b := FileAccess.get_file_as_bytes(ordner + "stoff_%s.bin" % n); var i := 0; var l: Array[Image] = []
 		while i < b.size():
-			var g := b.decode_u32(i); var im := Image.new(); im.load_webp_from_buffer(b.slice(i + 4, i + 4 + g)); im.convert(Image.FORMAT_RGB8); im.generate_mipmaps(n == "relief"); l.append(im); i += 4 + g
+			var g := b.decode_u32(i); var im := Image.new(); im.load_webp_from_buffer(b.slice(i + 4, i + 4 + g)); im.convert(Image.FORMAT_L8 if n == "hoehe" else Image.FORMAT_RGB8); im.generate_mipmaps(n == "relief"); l.append(im); i += 4 + g
 		if l.is_empty(): return
-		var t: Texture2DArray = farbe if n == "farbe" else relief
+		var t: Texture2DArray = farbe if n == "farbe" else relief if n == "relief" else hoehe
 		if not t: t = Texture2DArray.new()
 		t.create_from_images(l)
 		if n == "farbe": farbe = t
-		else: relief = t
+		elif n == "relief": relief = t
+		else: hoehe = t
 static func stoff(n: String) -> ShaderMaterial:
 	n = MAT.get(n, n)
 	if not stoffe.has(n): var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % n); stoffe[n] = m

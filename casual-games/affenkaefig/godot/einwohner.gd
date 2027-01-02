@@ -15,8 +15,8 @@ var felder := {}; var aktiv := {}; var bauen: Array = []; var wer := {}; var fae
 var stoffe: Array[ShaderMaterial] = []; var laeufer: Array = []; var zeiger := 0; var takt := 0.0; var versatz := 0.0; var sicht := 240.0; var nr := 0
 func _init(spiel: Node) -> void: s = spiel; _verteile(); stufe(s.stufe); t = Time.get_unix_time_from_system(); nullt = t; bis = int(t * 4)
 func stufe(q: int) -> void:
-	weit = [110.0, 210.0, 340.0][mini(q, 2)]; nah = [22.0, 45.0, 90.0][mini(q, 2)]; voll = [20.0, 32.0, 48.0][mini(q, 2)]; viele = [8, 18, 40][mini(q, 2)]; sicht = weit
-	if Himmel.ultra: weit = 520.0; nah = 140.0; voll = 62.0; viele = 70; sicht = weit
+	weit = [110.0, 210.0, 340.0][mini(q, 2)]; nah = [22.0, 40.0, 50.0][mini(q, 2)]; voll = [20.0, 32.0, 48.0][mini(q, 2)]; viele = [8, 18, 40][mini(q, 2)]; sicht = weit
+	if Himmel.ultra: weit = 520.0; nah = 90.0; voll = 62.0; viele = 70; sicht = weit
 	leer()
 func leer() -> void:
 	for k: Vector2i in aktiv.keys(): _schliesse(k)
@@ -81,7 +81,7 @@ static func _frei(a: Vector2, b: Vector2) -> bool:
 static func _h(p: Vector2) -> Vector3: return Vector3(p.x, Geo.ground(p.x, p.y), p.y)
 # Die Runde eines Einzelnen: Stuecke aus Anfang, Ende, Taetigkeit, Blickrichtung
 func _mensch(i: int, m: int, zahl: int, A: int, W: PackedVector2Array, v: float, ph: float, w: RandomNumberGenerator) -> Dictionary:
-	var e := {i = i, f = form(i), gr = w.randf_range(0.76, 0.86), ph = ph, v = v, k = -1, slot = -1, zelle = null, voll = false, tot = false, t0 = 0.0, zt = PackedFloat32Array([0.0]), a = PackedVector3Array(), b = PackedVector3Array(), tu = PackedByteArray(), dr = PackedFloat32Array()}
+	var e := {i = i, f = form(i), gr = w.randf_range(0.76, 0.86), ph = ph, v = v, k = -1, slot = -1, ns = -1, zelle = null, voll = false, tot = false, t0 = 0.0, zt = PackedFloat32Array([0.0]), a = PackedVector3Array(), b = PackedVector3Array(), tu = PackedByteArray(), dr = PackedFloat32Array()}
 	var tun: Array = TUN[A]; var mitte := W[0]; var kreis := 0.45 + 0.2 * zahl if zahl > 1 else 0.0; var u := TAU * m / zahl + ph
 	if W.size() < 2: # bleibt am Ort: im Kreis um die Gruppe, wechselt alle paar Sekunden
 		var p := mitte + Vector2(sin(u), cos(u)) * kreis; if Geo.solid(p.x, p.y, 0): p = mitte
@@ -104,13 +104,14 @@ static func wo(e: Dictionary, zeit: float) -> Vector3: var k: int = e.k; return 
 
 func _oeffne(k: Vector2i) -> void: # Platz in der Menge fuer ein Feld anlegen, gefuellt wird nach und nach
 	var zahl := []; zahl.resize(FORMEN.size()); zahl.fill(0); for n: int in felder[k]: for i in range(ab[n], ab[n + 1]): zahl[form(i)] += 1
-	var z := {k = k, mm = [], frei = zahl.map(func(_x: int) -> int: return 0), l = [], o = []}; aktiv[k] = z
+	var z := {k = k, mm = [], frei = zahl.map(func(_x: int) -> int: return 0), l = [], o = [], nahe = zahl.map(func(_x: int) -> Array: return [])}; aktiv[k] = z
 	for f in FORMEN.size():
 		var paar := []; z.mm.append(paar); if zahl[f] == 0: continue
 		for j in 2:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = Festival.fan_netz(FORMEN[f], ["n2", "n3"][j])[0]; mm.instance_count = zahl[f]; for i in zahl[f]: mm.set_instance_transform(i, Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)); mm.set_instance_color(i, Color.WHITE)
 			var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = _stoff(f, j); var m := (Vector2(k) + Vector2(0.5, 0.5)) * ZELLE; var y := Geo.ground(m.x, m.y); o.custom_aabb = AABB(Vector3(m.x - 200, y - 40, m.y - 200), Vector3(400, 90, 400))
-			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if s.stufe >= 2 and j == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visible = false; add_child(o); paar.append(mm); z.o.append([o, j])
+			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if s.stufe >= 2 and j == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; if j == 0: mm.visible_instance_count = 0
+			o.visible = false; add_child(o); paar.append(mm); z.o.append([o, j])
 	for n: int in felder[k]: bauen.append([z, n])
 func _stoff(f: int, j: int) -> ShaderMaterial:
 	if stoffe.is_empty():
@@ -130,7 +131,22 @@ func _schreibe(e: Dictionary) -> void:
 	var k: int = e.k; var a: Vector3 = e.a[k]; var d: Vector3 = e.b[k] - a; var la := d.length(); var dauer: float = e.zt[k + 1] - e.zt[k]; var r: Vector3 = d / la if la > 0.01 else Vector3(sin(e.dr[k]), 0, cos(e.dr[k]))
 	# Die Matrix ist keine Drehung, sondern traegt: (Beginn, Tempo, Groesse), (Richtung), (Laenge, Taetigkeit, Zufall), (Anfang). Siehe einwohner.gdshader
 	var T := Transform3D(Basis(Vector3(e.t0 - nullt, la / dauer, 0.0 if e.voll else e.gr), r, Vector3(la, e.tu[k], fposmod(e.i * 0.6180339, 1))), a); var c := Color(_kleid(e), 0, 0, 0)
-	for mm: MultiMesh in e.zelle.mm[e.f]: mm.set_instance_transform(e.slot, T); mm.set_instance_custom_data(e.slot, c)
+	var mm: MultiMesh = e.zelle.mm[e.f][1]; mm.set_instance_transform(e.slot, T); mm.set_instance_custom_data(e.slot, c)
+	if e.ns >= 0: mm = e.zelle.mm[e.f][0]; mm.set_instance_transform(e.ns, T); mm.set_instance_custom_data(e.ns, c)
+# Das feinere Netz bekommen nur Leute in der Naehe, sonst rechnet die Grafikkarte im Gedraenge Millionen Dreiecke umsonst
+var reihe := []; var stelle_ := 0
+func _naehe(P: Vector2) -> void:
+	if stelle_ >= reihe.size():
+		stelle_ = 0; reihe.clear(); for z: Dictionary in aktiv.values(): if _abstand(z.k, P) < nah + 30: reihe.append_array(z.l)
+	var bis_ := mini(reihe.size(), stelle_ + maxi(150, reihe.size() / 16))
+	while stelle_ < bis_:
+		var e: Dictionary = reihe[stelle_]; stelle_ += 1; if e.tot: continue
+		var p := wo(e, t); var d := Vector2(p.x, p.z).distance_squared_to(P); var L: Array = e.zelle.nahe[e.f]
+		if e.ns < 0 and d < (nah + 10) * (nah + 10): e.ns = L.size(); L.append(e); e.zelle.mm[e.f][0].visible_instance_count = L.size(); _schreibe(e)
+		elif e.ns >= 0 and d > (nah + 16) * (nah + 16):
+			var h: Dictionary = L.pop_back()
+			if h.i != e.i: h.ns = e.ns; L[h.ns] = h; _schreibe(h)
+			e.ns = -1; e.zelle.mm[e.f][0].visible_instance_count = L.size()
 static func _kleid(e: Dictionary) -> int: return e.i * 7 % Festival.fan_netz(FORMEN[e.f], "n2")[2] if e.f == 0 else Affe.hemd(FORMEN[e.f], e.i * 11 + e.i / 120) # Affen: Nummer des Kostuems, Menschen: Farbe des Oberteils
 static func look(e: Dictionary) -> String: # dieselbe Kleidung wie in der Menge
 	if e.f > 0: return FORMEN[e.f]
@@ -168,7 +184,7 @@ func tick(dt: float, P: Vector2) -> void:
 		laeufer.clear(); for z: Dictionary in aktiv.values(): if _abstand(z.k, P) < voll + 60: laeufer.append_array(z.l)
 	var ende := Time.get_ticks_usec() + (1500 if s.probe.is_empty() else 6000)
 	while bauen.size() and Time.get_ticks_usec() < ende: var b: Array = bauen.pop_back(); if aktiv.get(b[0].k) == b[0]: _rein(b[0], b[1])
-	_auswahl(P)
+	_auswahl(P); _naehe(P)
 func _abstand(k: Vector2i, P: Vector2) -> float: var a := Vector2(k) * ZELLE; return P.distance_to(P.clamp(a, a + Vector2(ZELLE, ZELLE)))
 func _auswahl(P: Vector2) -> void: # reihum die Leute ringsum pruefen, wer als volle Figur drankommt
 	for p: Dictionary in s.leute.duplicate(): if p.fly <= 0 and Vector2(p.x, p.z).distance_to(P) > voll + 8: _entlasse(p.e)

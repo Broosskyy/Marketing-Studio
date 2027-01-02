@@ -27,7 +27,7 @@ void fragment() {
 #else
 	ALPHA = clamp(t.a, 0., 1.); ALPHA_SCISSOR_THRESHOLD = .4; ALPHA_ANTIALIASING_EDGE = .25; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(karten, 0).xy);
 #endif
-	vec3 r = texture(karten_n, vec3(UV, eb)).rgb * 2. - 1.; NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + (T * r.x - B * r.y) * .55); ALBEDO = t.rgb * tint * mix(.42, 1.12, ao); ROUGHNESS = .58; SPECULAR = .28 * ao; BACKLIGHT = t.rgb * tint * vec3(.85, 1.05, .3) * (.25 + .75 * ao);
+	vec3 r = texture(karten_n, vec3(UV, eb)).rgb * 2. - 1.; NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + (T * r.x - B * r.y) * .55); t.rgb = mix(vec3(dot(t.rgb, vec3(.3, .59, .11))), t.rgb, .72) * vec3(1.06, .96, .92); ALBEDO = t.rgb * tint * mix(.36, 1.05, ao); ROUGHNESS = .58; SPECULAR = .28 * ao; BACKLIGHT = t.rgb * tint * vec3(.8, .9, .3) * (.2 + .6 * ao);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	AO = mix(.35, 1., ao); AO_LIGHT_AFFECT = .35;
 #endif

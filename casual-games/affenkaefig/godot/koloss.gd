@@ -1,11 +1,12 @@
 class_name Koloss extends Node3D
 # Riesenaffe aus einem Gelenkgeruest, etwa zehn Einheiten hoch, Blick nach +z.
-# Haut "lava": Titan aus Felsbrocken mit gluehendem Kern. "stahl": Festival-Riese aus Panzerplatten. "mech": fahrbar, mit Sitz statt Kopf
+# Haut "affe": der Festival-Affe selbst, ins Riesige vergroessert; das Geruest fuehrt nur seine Knochen. "lava": Titan aus Felsbrocken mit gluehendem Kern. "stahl": Festival-Riese aus Panzerplatten. "mech": fahrbar, mit Sitz statt Kopf
 var haut: String; var huefte := Node3D.new(); var brust := Node3D.new(); var kopf := Node3D.new(); var kiefer := Node3D.new(); var arm: Array[Node3D] = []; var elle: Array[Node3D] = []; var bein: Array[Node3D] = []; var wade: Array[Node3D] = []; var fuss: Array[Node3D] = []
 var kerne: Array[MeshInstance3D] = []; var Z := RandomNumberGenerator.new(); var weit := 0.0; var grund := "1c1c21"; var zier := "ffb80a"; var led := "ff3018"
 const H := 4.0 # Hoehe der Huefte im Stand
 func _init(art: String, sicht := 0.0) -> void:
 	haut = art; weit = sicht; Z.seed = 7; if art == "mech": grund = "d89a10"; zier = "26282e"; led = "40d8ff"
+	if art == "affe": _affe()
 	add_child(huefte); huefte.position.y = H; huefte.add_child(brust); brust.position.y = 0.6; brust.add_child(kopf); kopf.position = Vector3(0, 3.2, 0.95); kopf.add_child(kiefer); kiefer.position = Vector3(0, 0.3, 0.35)
 	_haut(huefte, [[Vector3(-0.6, 0.1, 0), Vector3(0.6, 0.1, 0), 1.05, 1.05, 0], [Vector3(0, 0.1, 0), Vector3(0, 0.9, 0.05), 1.15, 1.25, 0]])
 	_haut(brust, [[Vector3(0, 0.3, 0.1), Vector3(0, 1.4, 0.15), 1.35, 1.65, 0], [Vector3(-0.75, 2.1, 0.0), Vector3(0.75, 2.1, 0.0), 1.45, 1.45, 0], [Vector3(-1.75, 2.85, 0.05), Vector3(-0.7, 3.0, -0.1), 0.98, 1.05, 1], [Vector3(1.75, 2.85, 0.05), Vector3(0.7, 3.0, -0.1), 0.98, 1.05, 1], [Vector3(-0.8, 2.15, 1.0), Vector3(-0.75, 2.2, 1.15), 0.85, 0.8, 1], [Vector3(0.8, 2.15, 1.0), Vector3(0.75, 2.2, 1.15), 0.85, 0.8, 1]])
@@ -17,9 +18,20 @@ func _init(art: String, sicht := 0.0) -> void:
 		_haut(a, [[Vector3(e * 0.1, -0.1, 0), Vector3(e * 0.15, -0.3, 0), 0.95, 0.85, 1], [Vector3(e * 0.12, -0.5, 0), Vector3(e * 0.28, -2.0, 0), 0.72, 0.6, 0]]); _haut(u, [[Vector3(0, -0.1, 0), Vector3(0, -1.9, 0.05), 0.66, 0.78, 0], [Vector3(-0.2, -2.45, 0.15), Vector3(0.2, -2.45, 0.15), 0.72, 0.72, 1]])
 		_haut(b, [[Vector3(0, -0.1, 0), Vector3(0, -1.6, 0.05), 0.86, 0.66, 0]]); _haut(w, [[Vector3(0, 0, 0.12), Vector3(0, -0.05, 0.12), 0.62, 0.6, 1], [Vector3(0, -0.2, 0), Vector3(0, -1.5, 0), 0.58, 0.5, 0]]); _haut(f, [[Vector3(0, 0.1, -0.2), Vector3(0, 0.05, 0.95), 0.45, 0.42, 1]])
 		if art == "mech": _waffen(e, u, a)
+	if gorilla: kopf.position = Vector3(0, gorilla.G[Affe.HEAD].y * GS - H - 0.6, gorilla.G[Affe.HEAD].z * GS)
 	steh(0, 0)
+const GS := 4.15; var gorilla: Affe # Groesse des Affen, damit seine Huefte zum Geruest passt
+func _affe() -> void:
+	gorilla = Affe.new("classic", true); gorilla.scale = Vector3.ONE * GS; add_child(gorilla); set_process(true)
+	for o: Node in gorilla.find_children("*", "MeshInstance3D", true, false): (o as MeshInstance3D).custom_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 7, 6))
+func _process(_dt: float) -> void: # Haltung des Geruests auf die Knochen uebertragen; die Arme haengen im Ruhezustand schraeg
+	if not gorilla or not is_visible_in_tree(): return
+	var k := gorilla.sk; k.set_bone_pose_position(Affe.HIPS, Vector3(huefte.position.x / GS, gorilla.HY + (huefte.position.y - H) / GS, huefte.position.z / GS)); k.set_bone_pose_rotation(Affe.HIPS, huefte.quaternion); k.set_bone_pose_rotation(Affe.CHEST, brust.quaternion); k.set_bone_pose_rotation(Affe.HEAD, kopf.quaternion)
+	for i in 2:
+		var w := 0.74 if i == 0 else -0.74; var z := Quaternion(Vector3.BACK, w); k.set_bone_pose_rotation([Affe.ARML, Affe.ARMR][i], arm[i].quaternion * z); k.set_bone_pose_rotation([Affe.FOREL, Affe.FORER][i], z.inverse() * elle[i].quaternion * Quaternion(Vector3.BACK, w * 1.3)); k.set_bone_pose_rotation([Affe.LEGL, Affe.LEGR][i], bein[i].quaternion); k.set_bone_pose_rotation([Affe.SHINL, Affe.SHINR][i], wade[i].quaternion)
 func _farbe(i: int) -> String: return ["3b3739", "4a4548", "2e2b2d", "554c4a"][i % 4]
 func _haut(k: Node3D, teile: Array) -> void: # Teil: von, bis, Radius unten, Radius oben, 1 = Zierfarbe
+	if gorilla: return
 	var q := Quader.new(); var g := Quader.new()
 	for t: Array in teile:
 		var a: Vector3 = t[0]; var b: Vector3 = t[1]; var l := a.distance_to(b); var z := (b - a) / maxf(l, 0.001); var x := (Vector3.UP if absf(z.y) < 0.95 else Vector3.RIGHT).cross(z).normalized(); var T := Transform3D(Basis(x, z.cross(x), z), a); var r0: float = t[2]; var r1: float = t[3]
@@ -47,6 +59,7 @@ static func _ringe(l: float, r0: float, r1: float) -> Array: # Kapsel laengs z
 	for i in 5: var w := i / 4.0 * PI / 2; R.append([l + 0.01 + sin(w) * r1, 0, maxf(0.02, cos(w) * r1), maxf(0.02, cos(w) * r1)])
 	return R
 func _gesicht() -> void:
+	if gorilla: return
 	var q := Quader.new(); var lv := haut == "lava"; var f := "ffb020" if lv else "40d8ff"
 	for e: float in [-1.0, 1.0]:
 		q.kiste(Vector3(0.36, 0.17, 0.16), Vector3(e * 0.36, 0.68, 0.86 if lv else 0.93), f, 0.2, 9.0 if lv else 5.0, 0, Basis(Vector3.BACK, e * 0.28)); q.kiste(Vector3(0.13, 0.1, 0.1), Vector3(e * 0.16, 0.55 if lv else 0.36, 1.27 if lv else 1.24), "140a08", 0.9)

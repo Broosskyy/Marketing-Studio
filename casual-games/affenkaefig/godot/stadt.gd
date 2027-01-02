@@ -26,7 +26,7 @@ signal weg_damit(k: Vector2i)
 static func _platte(g: float, n: int) -> PlaneMesh: var p := PlaneMesh.new(); p.size = Vector2(g, g); p.subdivide_width = n - 1; p.subdivide_depth = n - 1; return p
 func mat(s: Shader, k: Vector2i, t: Texture2D, order := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = s; m.render_priority = order; m.set_shader_parameter("org", Vector3(k.x * 256, k.y * 256, 1 if t else 0)); if t: m.set_shader_parameter("luft", t)
-	m.set_shader_parameter("farbe", Bau.farbe); m.set_shader_parameter("relief", Bau.relief)
+	m.set_shader_parameter("farbe", Bau.farbe); m.set_shader_parameter("relief", Bau.relief); m.set_shader_parameter("hoehe", Bau.hoehe)
 	if s == haus and t: Hallen.fuer(m, k)
 	return m
 func setup(models: Dictionary) -> void:
@@ -129,7 +129,21 @@ func _gras() -> void:
 	var P := PackedVector3Array()
 	for i in 5: var a := i * 1.37; var c := cos(a); var s := sin(a); var l := 0.05 + i * 0.035; P.append_array([Vector3(c * -0.014 + s * l, 0, s * -0.014 + c * l), Vector3(s * l * 2.3, 0.13 + (i % 3) * 0.055, c * l * 2.3), Vector3(c * 0.014 + s * l, 0, s * 0.014 + c * l)])
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = [0, 11000, 20000][stufe]; gras.multimesh = mm; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/gras.gdshader"); gras.material_override = ma; ma.set_shader_parameter("halle", Hallen.OFFEN.keys().map(func(i: int) -> Vector4: var h: Dictionary = Hallen.L[i]; return Vector4(h.c[0], h.c[1], h.n[0], h.n[1]))); ma.set_shader_parameter("halb", Hallen.OFFEN.keys().map(func(i: int) -> Vector2: return Vector2(Hallen.L[i].tief, Hallen.L[i].breit))); gras.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gras.custom_aabb = AABB(Vector3(-9e3, -99, -9e3), Vector3(18e3, 999, 18e3)); add_child(gras)
-	if Natur.da(): ma.shader = load("res://shaders/gras_neu.gdshader"); Natur.stoff(ma, stufe == 2); ma.set_shader_parameter("S", [36.0, 42.0, 72.0][stufe] * Himmel.mal(1.35)); mm.mesh = Natur.bueschel(); mm.instance_count = [0, 14000, 42000][stufe] * int(Himmel.mal(2))
+	ma.shader = load("res://shaders/halm.gdshader"); var weit: float = [36.0, 42.0, 84.0][stufe] * Himmel.mal(1.35); ma.set_shader_parameter("S", weit); mm.mesh = _halme([4, 7, 14][stufe], 2 if stufe == 2 else 1); mm.instance_count = [0, 14000, 26000 if OS.has_feature("web") else 42000][stufe] * int(Himmel.mal(2)); ma.set_shader_parameter("R", 0.42 if stufe == 2 else 0.28); ma.set_shader_parameter("breit", 2.6)
+	if stufe < 2: return
+	var dicht := gras.duplicate() as MultiMeshInstance3D; var m2 := ma.duplicate() as ShaderMaterial; var b := mm.duplicate() as MultiMesh; b.mesh = _halme(22, 3 if Himmel.ultra else 2); b.instance_count = (14000 if OS.has_feature("web") else 24000) * int(Himmel.mal(2)); dicht.multimesh = b; dicht.material_override = m2; m2.set_shader_parameter("S", 22.0 * Himmel.mal(1.35)); m2.set_shader_parameter("R", 0.16); m2.set_shader_parameter("breit", 1.0); ma.set_shader_parameter("loch", Vector4(0, 0, 8.5 * Himmel.mal(1.35), 0)); gras.add_child(dicht) # vor den Fuessen dichter Rasen aus einzelnen Halmen
+func gras_mitte(p: Vector2, blick: Vector2) -> void:
+	gras.material_override.set_shader_parameter("mitte", p + blick * (17 if stufe == 2 else 10))
+	for c: Node in gras.get_children(): (c as MultiMeshInstance3D).material_override.set_shader_parameter("mitte", p + blick * 6.0); gras.material_override.set_shader_parameter("innen", p + blick * 6.0)
+func _halme(zahl: int, glied: int) -> ArrayMesh: # Bueschel aus einzelnen Halmen, jeder laeuft spitz zu
+	var z := RandomNumberGenerator.new(); z.seed = 5; var V := PackedVector3Array(); var U := PackedVector2Array(); var W := PackedVector2Array(); var I := PackedInt32Array()
+	for i in zahl:
+		var r := Vector2.from_angle(z.randf() * TAU) * sqrt(z.randf()); var q := Vector2(z.randf(), z.randf()); var o := V.size()
+		for g in glied: for s: float in [-1.0, 1.0]: V.append(Vector3(s, float(g) / glied, 0)); U.append(r); W.append(q)
+		V.append(Vector3(0, 1, 0)); U.append(r); W.append(q)
+		for g in glied - 1: var k := o + g * 2; I.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+		var e := o + glied * 2 - 2; I.append_array([e, e + 1, e + 2])
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = W; a[Mesh.ARRAY_INDEX] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 
 func haus_da(k: Vector2i) -> void:
 	if haeuser.has(k): return

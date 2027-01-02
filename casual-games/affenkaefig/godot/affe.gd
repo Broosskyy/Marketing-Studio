@@ -3,7 +3,7 @@ class_name Affe extends Node3D
 const K := [["hips", -1, Vector3(0, 0.85, 0)], ["chest", 0, Vector3(0, 1.1, 0)], ["head", 1, Vector3(0, 1.76, 0)], ["armL", 1, Vector3(-0.43, 1.5, 0)], ["foreL", 3, Vector3(-0.8, 1.15, 0)], ["armR", 1, Vector3(0.43, 1.5, 0)], ["foreR", 5, Vector3(0.8, 1.15, 0)], ["legL", 0, Vector3(-0.21, 0.78, 0)], ["shinL", 7, Vector3(-0.27, 0.44, 0.05)], ["legR", 0, Vector3(0.21, 0.78, 0)], ["shinR", 9, Vector3(0.27, 0.44, 0.05)]]
 enum { HIPS, CHEST, HEAD, ARML, FOREL, ARMR, FORER, LEGL, SHINL, LEGR, SHINR }
 var sk := Skeleton3D.new()
-var fell: MeshInstance3D; var koerper: MeshInstance3D; var haar: MeshInstance3D; static var fein := false # fein: auch Umstehende in voller Aufloesung
+var koerper: MeshInstance3D; var haar: MeshInstance3D; static var fein := false # fein: auch Umstehende in voller Aufloesung
 var AL := Vector3(-0.68, 0.73, 0).normalized()
 var AR := Vector3(-0.68, -0.73, 0).normalized()
 static var haeute := {}
@@ -22,14 +22,14 @@ static func jemand(affen := 0.15) -> String: # gemischtes Volk
 	return ["classic", "shades", "bucket", "tactic", "circus", "storm", "white", "cyber"].pick_random() if randf() < affen else MENSCH.keys().pick_random()
 static func gelenke(a: String) -> Array[Vector3]:
 	var L: Array[Vector3] = []
-	if a == "affe":
+	if a == "":
 		for b: Array in K: L.append(b[2])
 	else:
 		var j: Dictionary = Form.lade(a).kopf.gelenke; var v := func(k: String, s: float) -> Vector3: return Vector3(j[k][0] * s, j[k][1], j[k][2])
 		L.assign([v.call("hips", 1), v.call("chest", 1), v.call("head", 1), v.call("arm", -1), v.call("fore", -1), v.call("arm", 1), v.call("fore", 1), v.call("leg", -1), v.call("shin", -1), v.call("leg", 1), v.call("shin", 1)])
 	return L
 func _init(id := "classic", held := false) -> void:
-	var L: Dictionary = Bau.D.looks[id]; var i: Dictionary = L.info; add_child(sk); art = id if MENSCH.has(id) else "affe"; G = gelenke(art); HY = G[0].y
+	var L: Dictionary = Bau.D.looks[id]; var i: Dictionary = L.info; add_child(sk); art = id if MENSCH.has(id) else "affe"; G = gelenke("" if i.get("block", false) else art); HY = G[0].y
 	for b: Array in K: var n := sk.add_bone(b[0]); if b[1] >= 0: sk.set_bone_parent(n, b[1]); 
 	for n in K.size(): var p: Vector3 = G[n] - (G[K[n][1]] if K[n][1] >= 0 else Vector3.ZERO); sk.set_bone_rest(n, Transform3D(Basis(), p)); sk.set_bone_pose_position(n, p)
 	if art != "affe": eng = -0.1 if Form.lade(art).kopf.get("frau", false) else 0.12
@@ -37,21 +37,23 @@ func _init(id := "classic", held := false) -> void:
 		if not haeute.has(art):
 			haeute[art] = Skin.new()
 			for n in K.size(): haeute[art].add_bind(n, Transform3D(Basis(), -G[n]))
-		var F := Form.lade(art); id_ = id; var st := F.stufe(0 if held or fein and art != "affe" else 1); koerper = _netz(F.netz(st), "affe" if art == "affe" else "mensch", st)
+		var F := Form.lade(art); id_ = id; var st := F.stufe(0 if held or fein and art != "affe" else 1); koerper = _netz(F.netz(st), "mensch", st)
 		if F.haar(st): haar = _netz(F.haar(st), "haar", st); haar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if st == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if held and art == "affe": fell = _netz(F.pelz(9), "fell", 0); fell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for b: String in L.wear:
 		var a := BoneAttachment3D.new(); a.bone_name = b; sk.add_child(a)
-		if b != "head" and not i.get("block", false): continue
-		var w := Node3D.new(); a.add_child(w); if not i.get("block", false): w.scale = Vector3(0.565, 0.565, 0.565); w.position = Vector3(0, -0.06, -0.005)
-		for m: String in L.wear[b]: w.add_child(Bau.netz(_ohne_augen(L.wear[b][m]) if b == "head" and not i.get("block", false) else L.wear[b][m], m))
+		if not i.get("block", false):
+			var z := Form.putz(id, 0 if held else 1) if b == "head" else null
+			if z: var o := MeshInstance3D.new(); o.mesh = z; o.material_override = Bau.stoff("putz"); a.add_child(o)
+			continue
+		var w := Node3D.new(); a.add_child(w);
+		for m: String in L.wear[b]: w.add_child(Bau.netz(L.wear[b][m], m))
 	if held and i.get("aura", false): var l := OmniLight3D.new(); l.light_color = Color(1, 0.7, 0.1); l.light_energy = 2; l.omni_range = 5; l.position.y = 1.4; add_child(l)
 var id_ := ""; static var stoffe := {}
 func _netz(m: Mesh, s: String, stufe: int) -> MeshInstance3D:
 	var k := s + id_ + str(stufe)
 	if not stoffe.has(k):
 		var q := ShaderMaterial.new(); var F := Form.lade(art); q.shader = load("res://shaders/%s.gdshader" % s); stoffe[k] = q
-		if s == "haar": q.set_shader_parameter("haar", Form.lade("haar").bild("haar")); q.set_shader_parameter("ton", Color(F.kopf.haar))
+		if s == "haar": q.set_shader_parameter("haar", Form.lade("haar").bild("haar")); q.set_shader_parameter("ton", Color(F.kopf.haare.get(id_, F.kopf.haar) if F.kopf.has("haare") else F.kopf.haar))
 		else: q.set_shader_parameter("farbe", F.bild("n%d%s" % [stufe, id_])); q.set_shader_parameter("relief", F.bild("n%drel" % stufe)); q.set_shader_parameter("grund", Color(F.kopf.get("hemd", "") if F.kopf.get("hemd", "") else "808080"))
 	var o := MeshInstance3D.new(); o.mesh = m; o.skin = haeute[art]; o.material_override = stoffe[k]; sk.add_child(o); o.skeleton = NodePath(".."); o.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); return o
 func r(n: int, x := 0.0, y := 0.0, z := 0.0) -> void: sk.set_bone_pose_rotation(n, Quaternion(Basis.from_euler(Vector3(x, y, z), EULER_ORDER_XYZ)))
@@ -117,19 +119,8 @@ func sit() -> void: reset(0, 0.4 - HY); arms(-1, 0.55, -1, 0.55); elbow(0.4, 0.4
 func aim(p: float, a: float) -> void: run(p, a); r(ARMR, -1.5, 0, -0.62); sk.set_bone_pose_rotation(FORER, Quaternion(AR, 0.05)); r(ARML, -1.25, 0.5, 0.62); sk.set_bone_pose_rotation(FOREL, Quaternion(AL, 0.6)); sk.rotation.x = 0.05
 func air() -> void: reset(0.12); arms(-0.3, -1.2, -0.3, -1.6); elbow(0.5, 0.5); legs(-1.25, -0.5, 1.4, 0.9); r(HEAD, -0.15)
 
-static var _rein := {}
-static func _ohne_augen(m: Mesh) -> Mesh: # alte Kugelaugen stecken noch in der Kopfbedeckung
-	if _rein.has(m): return _rein[m]
-	var neu := ArrayMesh.new()
-	for f in m.get_surface_count():
-		var a := m.surface_get_arrays(f); var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var J := PackedInt32Array(); if I.is_empty(): I = PackedInt32Array(range(V.size()))
-		for i in range(0, I.size(), 3):
-			var weg := true
-			for j in 3: var p := V[I[i + j]]; if Vector3(absf(p.x) - 0.133, p.y - 2.136 + 1.76 * float(V[0].y < 1.5), p.z - 0.33).length() > 0.115: weg = false
-			if not weg: for j in 3: J.append(I[i + j])
-		if J.is_empty(): continue
-		a[Mesh.ARRAY_INDEX] = J; neu.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(f) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM_BASE | 0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
-	_rein[m] = neu; return neu
+func gold(g: float) -> void: # Goldmodus: Figur und Kopfputz gluehen
+	for c: Node in sk.find_children("*", "MeshInstance3D", true, false): (c as MeshInstance3D).set_instance_shader_parameter("gold", g)
 
 # Alle Taenze als Knochenmatrizen in einer Textur: Spalten 64 Bilder (4 Schlaege) x 3 Zeilen je Matrix, Zeilen Tanz x 11 Knochen
 static var taenze := {}

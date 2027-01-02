@@ -24,7 +24,7 @@ void fragment() {
 	else if (art == 7.) { // Hecke: Blaetter in zwei Groessen, aussen eine lockere Schicht mit Luecken
 		vec2 u = abs(wn.y) > .6 ? lp.xz : vec2(dot(lp.xz, normalize(vec2(wn.z, -wn.x))), lp.y); vec2 z0 = u * 13. + vec2(n3(lp * 5.), n3(lp * 5. + 9.)) * 1.4, z = floor(z0), k = fract(z0) - .5; float h = h21(z), w = h * 6.3; k = vec2(k.x * cos(w) + k.y * sin(w), k.y * cos(w) - k.x * sin(w)); float bl = 1. - smoothstep(.75, 1., length(k * vec2(1.7, 2.9))), na = 1. - smoothstep(12., 32., d), g = n3(lp * 4.) * .6 + n3(lp * 11.) * .5;
 		if (ro > .97 && (d > 30. || bl * step(.3, h) < .35)) discard;
-		vec3 q = lin(COLOR.rgb); float hk = mix(g, mix(.12, .45 + .8 * h, bl) * (.85 + .3 * k.y), na); if (ro > .97) hk += .25; c = q * mix(vec3(.35, .4, .3), vec3(1.75, 1.6, 1.3), hk) * (.75 + .5 * v); c *= .55 + .45 * smoothstep(-.2, .9, UV.y);
+		vec3 q = lin(COLOR.rgb); q = mix(vec3(dot(q, vec3(.3, .59, .11))), q, .7) * vec3(1.05, .96, .95); float hk = mix(g, mix(.12, .45 + .8 * h, bl) * (.85 + .3 * k.y), na); if (ro > .97) hk += .25; c = q * mix(vec3(.35, .4, .3), vec3(1.75, 1.6, 1.3), hk) * (.75 + .5 * v); c *= .55 + .45 * smoothstep(-.2, .9, UV.y);
 		re = (vec2(h, h21(z + 4.)) - .5) * 1.6 * na * bl + (vec2(n3(lp * 9.), n3(lp * 9. + 7.)) - .5) * 1.2 * nr; ro = mix(.95, .62, bl * na); me = 0.; }
 	else if (art == 8.) { vec2 u = abs(wn.y) > .6 ? lp.xz : vec2(dot(lp.xz, vec2(wn.z, -wn.x)), lp.y); vec3 ma = stoff(STEIN, u / 1.3); c *= mix(vec3(1.), ma, .9) * (.8 + .5 * v); re = rel(STEIN, u / 1.3).xy; ro = .92; me = 0.; }
 	else c *= .88 + .2 * v;

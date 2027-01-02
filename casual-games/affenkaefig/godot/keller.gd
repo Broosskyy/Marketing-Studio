@@ -52,7 +52,7 @@ func _fels(w: Vector3, n: Vector3, v: int) -> Vector3: # Punkt auf der Felswand,
 	return r + n * (0.35 * sin(v / 6.0 * PI))
 func _bauen() -> void:
 	if innen.get_child_count(): return
-	var stoff := ShaderMaterial.new(); stoff.shader = load("res://shaders/keller.gdshader"); stoff.set_shader_parameter("farbe", Bau.farbe); stoff.set_shader_parameter("relief", Bau.relief); var q := Quader.new(); var T := TIEFE
+	var stoff := ShaderMaterial.new(); stoff.shader = load("res://shaders/keller.gdshader"); stoff.set_shader_parameter("farbe", Bau.farbe); stoff.set_shader_parameter("relief", Bau.relief); stoff.set_shader_parameter("hoehe", Bau.hoehe); var q := Quader.new(); var T := TIEFE
 	for bz in range(0, feld.size(), 4):
 		for bx in range(0, 26, 4):
 			var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(0); var leer := true

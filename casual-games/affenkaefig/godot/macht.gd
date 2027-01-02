@@ -21,7 +21,7 @@ func _an() -> void:
 func _aus() -> void: an = false; kraft = 0; t = 0; strahl = 0; _fell(0.0); if s.schwebt and s.kampf.hand != "kraft": s.schwebt = false; s.gleit = s.me.y > 9
 func _fell(g: float) -> void:
 	if not is_instance_valid(s.affe): return
-	for c: Node in s.affe.sk.get_children(): if c is MeshInstance3D: c.set_instance_shader_parameter("gold", g)
+	(s.affe as Affe).gold(g)
 func schlaegt() -> bool: return an and s.kampf.hand in ["faust", "kraft"]
 func tick(dt: float) -> void:
 	var p: Vector3 = s._p3_abs(); var weg: bool = s.auto != null or s.mit or s.kampf.tot > 0; klang -= dt

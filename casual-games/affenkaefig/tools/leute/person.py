@@ -1,7 +1,7 @@
 """Ganze Menschen fuer das Spiel: Koerper (koerper.py), Kleidung als Stoff (kleider.py), Haare, Schuhe, Bemalung, vier Stufen.
 Aufruf: MH=<Ordner mpfb2> python person.py <name> <ziel.bin> [Pixel]"""
 import sys, os, time; _d = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [_d, _d + '/../form']
-import numpy as np, bpy, koerper as k, kleider as kl, haar as H, schuh as S, sdf as A
+import numpy as np, bpy, koerper as k, kleider as kl, haar as H, schuh as S, sdf as A, tier
 from sdf import V as v3, ln, mix, stp, rau, fbm, webp, bild
 from mathutils import Vector
 F_ = np.float32; MASS = 1 / .82; C = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], F_)
@@ -63,10 +63,11 @@ def buendchen(P, F, W, hoch=.010, dick=.0036, M=72, Q=8):
             for j in range(Q): c, d, i2, j2 = b + j * M + i, b + (j + 1) % Q * M + i, b + j * M + (i + 1) % M, b + (j + 1) % Q * M + (i + 1) % M; B_.append([c, i2, j2, d])
     if not A_: return None
     A_ = np.concatenate(A_); C_ = np.concatenate(C_); T_ = np.array(dreiecke(B_)).reshape(-1, 3); h = len(A_) // (M * Q); nach = np.concatenate([np.tile(A_[i * M * Q:(i + 1) * M * Q].reshape(Q, M, 3).mean(0), (Q, 1)) for i in range(h)]); e0 = A_[T_]; aus = (np.cross(e0[:, 1] - e0[:, 0], e0[:, 2] - e0[:, 0]) * (e0.mean(1) - nach[T_].mean(1))).sum(1); T_ = np.where(aus[:, None] < 0, T_[:, ::-1], T_); return A_, T_, C_
+LEUTE |= tier.LEUTE
 _u = np.zeros((len(k.V0), 2)); [_u.__setitem__(f, k.UV[g]) for g_ in k.G['body'] for f, g in [(k.F[g_], k.FT[g_])]]; WZ = None
 def baue(name):
-    global WZ; WZ = maske('aureolae', _u) > .3
-    L = LEUTE[name]; t0 = time.time(); H.bpy = bpy; bpy.ops.wm.read_factory_settings(use_empty=True); rng = np.random.default_rng(sum(map(ord, name))); mann = L['p']['mann'] > .5; V = k.haltung(k.forme(L['p'])); V *= (1.0 if mann else 1.0); J = kl.mitten(V); Ca = k.V0 * .1; hy = k.gelenk(Ca, 'l-eye')[1]; Fk = [k.F[f] for f in k.G['body']]; B = kl.baum(V, Fk); N = kl.normale(V, Fk); T = []
+    global WZ, KV; WZ = maske('aureolae', _u) > .3
+    L = LEUTE[name]; t0 = time.time(); H.bpy = bpy; bpy.ops.wm.read_factory_settings(use_empty=True); rng = np.random.default_rng(sum(map(ord, name))); mann = L['p']['mann'] > .5; V = k.haltung(k.forme(L['p'])); V = tier.form(V) if L.get('tier') else V; J = kl.mitten(V); Ca = k.V0 * .1; hy = k.gelenk(Ca, 'l-eye')[1]; Fk = [k.F[f] for f in k.G['body']]; B = kl.baum(V, Fk); N = kl.normale(V, Fk); T = []
     weg = kl.M[:, [2, 13, 14, 11, 12]].sum(1) > .6; Vg = kl.lap(len(V), Fk, V, 5, .5); br = np.clip(kl.M[:, 1] * 1.5, 0, 1)[:, None]; Vg = V * (1 - br) + (Vg + N * .004) * br; wd = np.sqrt(((Vg[:, None] - V[:13380][WZ[:13380]][::3][None]) ** 2).sum(-1)).min(1); Vg = kl.lap(len(V), Fk, Vg, 80, (.6 * np.clip((.06 - wd) / .04, 0, 1))[:, None]); B = kl.baum(Vg, Fk); koe = kl.objekt('k', Vg, [f for f in Fk if not weg[f].any()])
     kl.WARZE[:] = [V[i] for i in range(13380) if WZ[i]]
     def gew(P, F, glatt=12): return glatt_w(kl.M[kl.naechste(P, V)], F, glatt)
@@ -103,7 +104,8 @@ def baue(name):
         Fe = [k.F[f] for f in k.G[f'helper-{s}-eye']]; i = sorted({j for f in Fe for j in f}); m = {a: b for b, a in enumerate(i)}; c0 = Ca[i].mean(0); e = V[i]; W = np.zeros((len(i), 16)); W[:, 2] = 1; T.append(Teil(1, e, [[m[j] for j in f] for f in Fe], W, c=(Ca[i] - c0) / np.linalg.norm(Ca[i] - c0, axis=1).max()))
     # Haare
     St = []; Fkopf = [f for f in Fk if (kl.M[f, 2] > .5).all()]; Ba = kl.baum(np.r_[V, T[1].P], Fkopf + [f for f in Fk if (kl.M[f, 15] > .3).any() and not (kl.M[f, 2] > .5).all()] + [[a + len(V) for a in t] for t in T[1].T.tolist()])
-    if L['fris'] != 'rasur': St = H.frisur(L['fris'], V, Fkopf, Ca, N, Ba, hy, rng, kopfteile=len(Fkopf))
+    if L.get('tier'): ohr = maske('ears', _u); fm = tier.fellfeld(Ca - [0, hy, 0], kl.M, ohr); T[-3].r = (10 + fm[I]).astype(float); St = tier.fell(V, [f for f in Fk if sicht[f].all()], Ca, N, hy, rng, sicht, ohr, kl.baum(np.r_[P_ := T[1].P, T[0].P], T[1].T.tolist() + [[a + len(P_) for a in t] for t in T[0].T.tolist()]), J); KV = (V[:13380] + [0, .022, 0]) * MASS
+    elif L['fris'] != 'rasur': St = H.frisur(L['fris'], V, Fkopf, Ca, N, Ba, hy, rng, kopfteile=len(Fkopf))
     Sb = H.vollbart(V, Fkopf, Ca, N, hy, rng) if L.get('bart') else []; print(name, 'Haare', len(St), len(Sb), round(time.time() - t0, 1), flush=True)
     for t in T: t.P = (t.P + [0, .022, 0]) * MASS
     St = [((p + [0, .022, 0]) * MASS, n, b * MASS, z) for p, n, b, z in St]; Sb = [((p + [0, .022, 0]) * MASS, n, b * MASS, z) for p, n, b, z in Sb]; J = {a: (np.array(b) + [0, .022, 0]) * MASS for a, b in k.punkte(V).items()}; return L, T, St, Sb, J
@@ -119,7 +121,9 @@ def hoehe(nr, a, L):  # feines Relief in Metern
     p, q = a['p'], a['c']; h = np.zeros(len(p), F_); m = nr == 0
     if m.any():
         z = q[m]; kopf = a['zu'][m]; po = fbm(z * 700, 2) - .5; li = maske('lips', a['uv'][m]); h0 = po * .00011 + (fbm(z * 180, 2) - .5) * .00016; h0 += li * (np.sin(z[:, 0] * 2600 + rau(z * 300) * 4) * .00012 - .0000); al = L['p'].get('alt', 0) + .12
-        h0 -= kopf * al * .0006 * np.exp(-((np.sin((z[:, 1] + .004 * rau(z * 30)) * 420)) / .35) ** 2) * stp(.03, .045, z[:, 1]) * stp(.075, .06, z[:, 1]) * stp(.05, .03, np.abs(z[:, 0])); x = np.abs(z[:, 0]); h0 -= kopf * al * .0010 * np.exp(-((x - np.interp(z[:, 1], [-.066, -.035], [.031, .019])) / .0022) ** 2) * stp(-.070, -.06, z[:, 1]) * stp(-.03, -.04, z[:, 1]); h0 += braue(z, L) * kopf * .0004 * (fbm(z * np.array([300, 900, 300]), 2)); fn = maske('fingernails', a['uv'][m]); h0 += stp(.3, .6, fn) * .0005; h[m] = h0
+        h0 -= kopf * al * .0006 * np.exp(-((np.sin((z[:, 1] + .004 * rau(z * 30)) * 420)) / .35) ** 2) * stp(.03, .045, z[:, 1]) * stp(.075, .06, z[:, 1]) * stp(.05, .03, np.abs(z[:, 0])); x = np.abs(z[:, 0]); h0 -= kopf * al * .0010 * np.exp(-((x - np.interp(z[:, 1], [-.066, -.035], [.031, .019])) / .0022) ** 2) * stp(-.070, -.06, z[:, 1]) * stp(-.03, -.04, z[:, 1]); h0 += braue(z, L) * kopf * .0004 * (fbm(z * np.array([300, 900, 300]), 2)); fn = maske('fingernails', a['uv'][m]); h0 += stp(.3, .6, fn) * .0005
+        if L.get('tier'): h0 = po * .0004 - .0022 * tier.falten(z, x, z[:, 1], kopf, rau) + stp(.3, .6, fn) * .0005 + (a['r'][m] - 10) * (fbm(z * np.array([150, 40, 150]), 2) - .5) * .004
+        h[m] = h0
     for i in (2, 5):
         m = nr == i
         if m.any(): z = p[m]; r = a['r'][m]; na = np.exp(-((r - .024) / .0016) ** 2) + .6 * np.exp(-((r - .019) / .0012) ** 2); rippe = (np.sin(ln(z[:, [0, 2]] - [0, z[:, 2].mean()]) * 0 + np.arctan2(z[:, 0], z[:, 2]) * 260) * .0005) * (r < .02) if i == 2 else 0; h[m] = -na * .0009 + rippe + (fbm(z * np.array([22, 9, 22]), 3) - .5) * .006 * (1 if i == 2 else .3)
@@ -136,7 +140,8 @@ def hoehe(nr, a, L):  # feines Relief in Metern
 def farbe(nr, a, L):
     p, q = a['p'], a['c']; n = len(p); c = np.zeros((n, 3), F_); r = np.full(n, .85, F_); w = np.ones(n, F_); f7 = fbm(p * 7); mann = L['p']['mann'] > .5
     m = nr == 0
-    if m.any():
+    if m.any() and L.get('tier'): c[m], r[m] = tier.haut(q[m], a['uv'][m], a['r'][m] - 10, L, a['zu'][m], C, maske, fbm, rau, H)
+    elif m.any():
         z = q[m]; uv = a['uv'][m]; kopf = a['zu'][m] > .5; ha = C(L['haut']); hr = C(L['haar']); x = np.abs(z[:, 0]); y = z[:, 1]; s = z.copy(); s[:, 0] = x; hell = ha.mean(); K = kopf[:, None]; nn = fbm(z * 14); fl = fbm(z * 55)
         h = ha * (.93 + .10 * nn + .07 * fl)[:, None]; g = lambda X, Y, Z, W: np.exp(-(ln(s - v3(X, Y, Z)) / W) ** 2)
         rot = (.55 * g(.040, -.032, .085, .022) + .65 * g(0, -.036, .125, .014) + .7 * stp(.3, .7, maske('ears', uv)) + .25 * g(0, -.095, .11, .016)) * kopf * (.5 + .9 * fl); rot += (1 - kopf) * .35 * stp(.35, .7, nn); h = h * mix(np.ones(3), v3(1.07, .80, .76) if hell > .45 else v3(1.05, .86, .82), np.clip(rot, 0, 1)[:, None]); gelb = stp(.02, .05, y) * kopf * .35; h = h * mix(np.ones(3), v3(1.02, 1., .93), gelb[:, None])
@@ -151,7 +156,7 @@ def farbe(nr, a, L):
         hf = H.feld(z) + .007 * (fbm(z * 130, 2) - .5); hk = stp(-.0015, .0055, hf) * kopf; ras = L['fris'] == 'rasur'; pu = stp(.38, .62, rau(z * 1250)); h = mix(h, (hr * .8 + ha * (.20 if ras else .06)) * (.8 + .4 * fl)[:, None], (hk * ((.62 + .36 * pu) if ras else .93))[:, None])
         fn = stp(.3, .6, maske('fingernails', uv)); nl = C(L['schuh'][2]) if not mann else ha * v3(1.06, .96, .94); h = mix(h, nl, (fn * (.85 if not mann else .6))[:, None]); kn = fbm(z * 90) * (1 - kopf); c[m] = h; rr = .46 + .05 * fl - .06 * (g(0, .04, .1, .045) + g(0, -.03, .12, .016)) * kopf - .14 * li * (not mann) - .05 * li; rr = np.where(hk > .5, .62, rr); rr = np.where(fn > .5, .30, rr); r[m] = np.maximum(rr, .28)
     m = nr == 1
-    if m.any(): z = q[m]; d = ln(z[:, :2] - v3(0, 0)); d = np.where(z[:, 2] < 0, 9, d); au = C(L['auge']); w_ = np.arctan2(z[:, 1], z[:, 0]); st = .7 + .7 * rau(np.stack([np.cos(w_) * 14, np.sin(w_) * 14, d * 6], -1)); e = v3(.90, .87, .84) * (1 - .10 * stp(.55, .9, d))[:, None] * mix(np.ones(3), v3(1, .86, .84), stp(.6, 1., d)[:, None]); ir = au * (st * np.interp(d, [0, .2, .36, .46, .50], [.9, 1.25, 1.0, .65, .25]))[:, None]; e = mix(e, ir, stp(.52, .47, d)[:, None]); e = e * stp(.16, .20, d)[:, None]; e = np.where((ln(z[:, :2] - v3(-.14, .17)) < .055)[:, None], .95, e); c[m] = e * (1 - .45 * stp(.05, .45, z[:, 1]))[:, None]; r[m] = .06
+    if m.any(): z = q[m]; d = ln(z[:, :2] - v3(0, 0)); d = np.where(z[:, 2] < 0, 9, d); au = C(L['auge']); w_ = np.arctan2(z[:, 1], z[:, 0]); st = .7 + .7 * rau(np.stack([np.cos(w_) * 14, np.sin(w_) * 14, d * 6], -1)); e = (v3(.62, .47, .36) if L.get('tier') else v3(.90, .87, .84)) * (1 - .10 * stp(.55, .9, d))[:, None] * mix(np.ones(3), v3(1, .86, .84), stp(.6, 1., d)[:, None]); ir = au * (st * np.interp(d, [0, .2, .36, .46, .50], [.9, 1.25, 1.0, .65, .25]))[:, None]; e = mix(e, ir, stp(.52, .47, d)[:, None]); e = e * stp(.16, .20, d)[:, None]; e = np.where((ln(z[:, :2] - v3(-.14, .17)) < .055)[:, None], .95, e); c[m] = e * (1 - .45 * stp(.05, .45, z[:, 1]))[:, None]; r[m] = .06
     for i, was in ((2, 'oben'), (5, 'weste')):
         m = nr == i
         if not m.any(): continue
@@ -162,13 +167,21 @@ def farbe(nr, a, L):
             G = 11.; u = np.stack([np.arctan2(z[:, 0], z[:, 2]) * .20 * G, y * G], -1); ce = np.floor(u); 
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1): e_ = ce + [dx, dy]; zf = rau(np.c_[e_ * 7.31, e_[:, :1] * 3.7]); zf2 = rau(np.c_[e_ * 3.17 + 9, e_[:, 1:] * 5.1]); d_ = u - e_ - .5 - np.stack([zf - .5, zf2 - .5], -1) * .8; rr_ = ln(d_); bl = .17 + .10 * np.cos(np.arctan2(d_[:, 1], d_[:, 0]) * 5 + zf * 9) + .1 * zf2; f = np.where((rr_ < bl)[:, None], np.where((rr_ < .07)[:, None], C('ffcf3a'), np.where((zf > .5)[:, None], C('f2e4d0'), C('d86a5a'))), f)
+        if mu == 'tarn': f = tarn(z, f)
+        if 'f2' in D:
+            ar = a['w'][m][:, 3:7].sum(1); f2 = C(D['f2']); J = a['J']; s2 = np.stack([x, y, z[:, 2]], 1); ach = J['fore'] - J['arm']; t_ = ((s2 - J['arm']) @ ach) / (ach @ ach); aer = stp(.10, .16, t_ + .35 * np.clip(y - J['arm'][1], -.1, .1)) * (ar > .25); g_ = f2 * np.ones((m.sum(), 1))
+            if mu == 'streifen': f = np.where((np.sin(z[:, :1] * 48) > 0), f, C('f2ead8')); g_ = np.where((np.sin(t_ * 24) > 0)[:, None], sh, C('f2ead8'))
+            if mu == 'tarn': g_ = tarn(z + 3, g_)
+            if mu == 'neon': g_ = np.where((np.abs((t_ * 2.4) % 1 - .5) < .05)[:, None], C('ff2a9a'), g_)
+            f = mix(f, g_, aer[:, None])
+            if mu != 'neon': f = np.where(((np.abs(t_ - .46) < .022) | (np.abs(t_ - .54) < .022))[:, None] * (aer > .5)[:, None], C(D['bd']), f)
         if D.get('druck'): s_ = druck(z, D['druck'], by); df = C(D['df']) if 'df' in D else C('17171b') if sh.mean() > .45 else C('f4ecdc'); ris = 1 - .25 * stp(.55, .75, fbm(z * 130, 2)); f = mix(f, df, (s_ * ris)[:, None]); ws = np.maximum(ws, stp(.15, .5, s_))
         if D.get('art') == 'hoodie': f = np.where((rd < .045)[:, None], f * .82, f); ta = (np.abs(x - .0) < .17) & (z[:, 2] > 0); tl = np.abs(np.maximum(x - .15 - .0, np.abs(y - by + .36) - .10)) < .002; f = np.where((ta & tl)[:, None], f * .55, f); ko = (np.abs(x - .035 - .004 * np.sin(y * 60)) < .0035) & (z[:, 2] > 0) & (y > by + .0) & (y < by + .17); f = np.where(ko[:, None], v3(.90, .88, .84), f); ws = np.maximum(ws, ko * 1.)
         if i == 5: ref = (np.abs(y - by + .23) < .022); f = np.where(ref[:, None], v3(.80, .82, .80), np.where((np.abs(np.abs(y - by + .23) - .032) < .010)[:, None], C('ffe000'), f)); f = np.where(((x < .0045) & (z[:, 2] > 0))[:, None], v3(.06, .06, .06), f)
         kr = np.where(rd < .022, .93, 1.); c[m] = f * (fd * kr * (.92 + .16 * f7[m]))[:, None]; r[m] = .90; w[m] = ws
     m = nr == 3
     if m.any():
-        D = L['hose']; z = p[m]; f = C(D['f']) * np.ones((m.sum(), 1)); sn = np.abs(a['naht'][m]); rd = a['r'][m]; y = z[:, 1]; vo = z[:, 2] > 0; J = a['J']
+        D = L['hose']; z = p[m]; f = C(D['f']) * np.ones((m.sum(), 1)); f = tarn(z, f * .85) if D.get('muster') == 'tarn' else f; sn = np.abs(a['naht'][m]); rd = a['r'][m]; y = z[:, 1]; vo = z[:, 2] > 0; J = a['J']
         if D['art'] == 'jeans': kn = np.exp(-((y - J['shin'][1]) / .13) ** 2) * .28 + np.exp(-((y - J['leg'][1] + .2) / .17) ** 2) * .36; mi = np.exp(-((np.abs(z[:, 0]) - J['leg'][0] * 1.15) / .05) ** 2); wa = kn * mi * vo * (.6 + .8 * fbm(z * np.array([9, 30, 9]), 3)); fa = (.80 + .28 * fbm(z * np.array([420, 60, 420]), 2)) * (.9 + .2 * f7[m]); f = f * fa[:, None]; f = mix(f, mix(f, v3(.74, .80, .88), .55), np.clip(wa, 0, 1)[:, None]); st = (np.abs(sn - .007) < .0011) | (np.abs(rd - .030) < .0011) | (np.abs(a['tasche'][m] - .5) < .16); f = np.where((st & (np.sin(y * 900 + z[:, 0] * 700) > -.5))[:, None], C('b9803a') * .9, f); f = f * (1 - .25 * np.exp(-(sn / .003) ** 2))[:, None]
         else: f = f * (.92 + .16 * fbm(z * 60, 2))[:, None] * (1 - .25 * np.exp(-(sn / .003) ** 2))[:, None] * (1 - .35 * (np.abs(a['tasche'][m] - .5) < .2))[:, None]
         c[m] = f; r[m] = .9
@@ -179,6 +192,7 @@ def farbe(nr, a, L):
     m = nr == 10
     if m.any(): hr = C(L['haar']); st = fbm(p[m] * np.array([170, 12, 170]), 2); c[m] = hr * (.42 + .95 * st)[:, None]; r[m] = .5
     return np.clip(c, 0, 1), r, w
+def tarn(z, f): a = fbm(z * 5 + 3); b = fbm(z * 6 + 11); return np.where((a > .55)[:, None], f * .45, np.where((b > .54)[:, None], f * 1.25 + .06, f))
 _dr = {}
 def druck(z, tx, by, b=.345):  # eigener Schriftzug auf Brust und Ruecken
     from PIL import Image, ImageDraw, ImageFont; from fontTools.ttLib import TTFont; import io
@@ -208,16 +222,16 @@ def verdeckung(P, N, T, n=28, weit=.22):
             if h is not None: s += 1 - h / weit
         aus[i] = 1 - s / n
     return aus
-def backe(hoch, lo, L, J, W):
+def backe(hoch, lo, LS, J, W):
     """Bemalung und Relief der feinen Figur auf die Stufe uebertragen"""
     v, t, n, uv = lo; P, N, T, attr, nr = hoch; tri, bar = A.raster(uv, t, W); da = tri >= 0; Q = t[tri[da]]; b = bar[da][..., None]; p = (v[Q] * b).sum(1).astype(float); M = (n[Q] * b).sum(1); M /= np.maximum(ln(M), 1e-6)[:, None]; B = kl.BVHTree.FromPolygons([tuple(x) for x in P], T.tolist()); f = np.zeros(len(p), int); q = np.zeros((len(p), 3))
     for i, x in enumerate(p.tolist()): h = B.find_nearest(x); f[i] = h[2]; q[i] = h[0]
     K = T[f]; A0, B0, C0 = P[K[:, 0]], P[K[:, 1]], P[K[:, 2]]; e0, e1, e2 = B0 - A0, C0 - A0, q - A0; d00, d01, d11, d20, d21 = (e0 * e0).sum(1), (e0 * e1).sum(1), (e1 * e1).sum(1), (e2 * e0).sum(1), (e2 * e1).sum(1); de = np.maximum(d00 * d11 - d01 * d01, 1e-16); y = np.clip((d11 * d20 - d01 * d21) / de, 0, 1); z = np.clip((d00 * d21 - d01 * d20) / de, 0, 1 - y); w = np.stack([1 - y - z, y, z], -1)[..., None]; g = (N[K] * w).sum(1); g /= np.maximum(ln(g), 1e-6)[:, None]; u = (g * M).sum(1) < .05; g[u] = M[u]
-    a = {x: (o[K] * (w if o.ndim > 1 else w[..., 0])).sum(1).astype(F_) for x, o in attr.items()}; a['p'] = q.astype(F_); ni = nr[f]; a = extra(a, L, J); g0 = g.copy()
+    a = {x: (o[K] * (w if o.ndim > 1 else w[..., 0])).sum(1).astype(F_) for x, o in attr.items()}; a['p'] = q.astype(F_); ni = nr[f]; L = LS[0][1]; a = extra(a, L, J); g0 = g.copy()
     e1, e2 = v[Q[:, 1]] - v[Q[:, 0]], v[Q[:, 2]] - v[Q[:, 0]]; u1, u2 = uv[Q[:, 1]] - uv[Q[:, 0]], uv[Q[:, 2]] - uv[Q[:, 0]]; d = u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1]; d = np.where(np.abs(d) < 1e-12, 1e-12, d); tx = (e1 * u2[:, 1:] - e2 * u1[:, 1:]) / d[:, None]; bx = (e2 * u1[:, :1] - e1 * u2[:, :1]) / d[:, None]; tx -= M * (tx * M).sum(-1)[:, None]; tx /= np.maximum(ln(tx), 1e-9)[:, None]; ha = np.sign((np.cross(M, tx) * bx).sum(-1)); bt = np.cross(M, tx) * ha[:, None]
     if W >= 512:  # Relief als Bild, daraus die Neigung in Pixeln
         hb = np.zeros((W, W), F_); hb[da] = hoehe(ni, a, L); hb = A.fuell(hb, da); px = np.sqrt(np.maximum(1e-12, np.abs(np.linalg.norm(np.cross(e1, e2), axis=1) / np.abs(d)))) / W; gy, gx = np.gradient(hb); gx, gy = gx[da] / px, gy[da] / px; g = g - tx * np.clip(gx, -.7, .7)[:, None] - bt * np.clip(gy, -.7, .7)[:, None]; g /= ln(g)[:, None]
-    tn = np.stack([(g * tx).sum(-1), (g * bt).sum(-1), np.maximum((g * M).sum(-1), .05)], -1); tn /= ln(tn)[:, None]; c, r, ws = farbe(ni, a, L); return bild(np.c_[c, ws], da), bild(np.c_[tn[:, :2] * .5 + .5, a['ao'], r], da)
+    tn = np.stack([(g * tx).sum(-1), (g * bt).sum(-1), np.maximum((g * M).sum(-1), .05)], -1); tn /= ln(tn)[:, None]; F0 = [farbe(ni, a, l) for _, l in LS]; r = F0[0][1]; return [bild(np.c_[c, ws], da) for c, _, ws in F0], bild(np.c_[tn[:, :2] * .5 + .5, a['ao'], r], da)
 def verein(T):
     P = np.concatenate([t.P for t in T]); o = np.cumsum([0] + [len(t.P) for t in T]); Tr = np.concatenate([t.T + o[i] for i, t in enumerate(T)]); N = []
     for t in T:  # an UV-Naehten gemeinsam glaetten
@@ -232,10 +246,11 @@ def guss(hi, h=.0095, R=.024):
     f = nd.gaussian_filter(R - h * .5 - nd.distance_transform_edt(~frei) * h, .8); l, k = nd.label(f < 0); f[(l > 0) & (l != 1 + np.argmax(np.bincount(l.ravel())[1:]))] = h
     v, t, _, _ = marching_cubes(f, 0); v = v * h + lo; t = t.astype(int); vol = (v[t[:, 0]] * np.cross(v[t[:, 1]], v[t[:, 2]])).sum(); t = t if vol > 0 else t[:, ::-1]; return v, t, cKDTree(P).query(v)[1]
 def main(name, ziel, px=1024, teste=False):
-    L, T, St, Sb, J = baue(name); t0 = time.time(); aus = {}; kopf = dict(netze=[], looks={}, mensch=True, frau=L['p']['mann'] < .5, hemd=L['oben']['f'] if not L['oben'].get('muster') and 'weste' not in L else '', druck_hell=bool(C(L['oben']['f']).mean() <= .45), haar=L['haar'], gelenke={a: list(map(float, b)) for a, b in J.items()}); lang = L['fris'] in ('lang', 'bob', 'zopf', 'locken', 'afro'); alle = St + Sb
+    L, T, St, Sb, J = baue(name); LS = tier.outfits(L) if L.get('tier') else [(name, L)]; t0 = time.time(); aus = {}; kopf = dict(netze=[], looks={}, mensch=True, frau=L['p']['mann'] < .5, hemd=L['oben']['f'] if not L['oben'].get('muster') and 'weste' not in L else '', druck_hell=bool(C(L['oben']['f']).mean() <= .45), haar=L['haar'], haare={a: b['haar'] for a, b in LS}, gelenke={a: list(map(float, b)) for a, b in J.items()}); lang = L['fris'] in ('lang', 'bob', 'zopf', 'locken', 'afro'); alle = St + Sb
     def mit_haube(r, h):
         if not St: return T
-        v, t, i = H.haube([(p[g] - n_[g] * (0 if r > .01 else .004 if L['fris'] == 'afro' else .011), n_[g], b_, z_) for p, n_, b_, z_ in St for g in [p[:, 1] > (J['arm'][1] + .12 if r < .01 else 0)] if g.sum() > 1], r, h); t = t[:, ::-1]; W = np.zeros((len(v), 16)); W[:, 2] = 1; return T + [Teil(10, v, t, W)]
+        v, t, i = H.haube([(p[g] - n_[g] * (0 if r > .01 or L.get('tier') else .004 if L['fris'] == 'afro' else .011), n_[g], b_, z_) for p, n_, b_, z_ in St for g in [p[:, 1] > (J['arm'][1] + .12 if r < .01 else 0)] if g.sum() > 1], r, h); t = t[:, ::-1]; W = kl.M[cKDTree(KV).query(v)[1]] if L.get('tier') else np.tile(np.eye(16)[2], (len(v), 1)); return T + [Teil(10, v, t, W)]
+    from scipy.spatial import cKDTree
     hoch = [mit_haube(.008, .011) if lang else T, mit_haube(.014, .016)]; HN = []
     for x in hoch: P, N, Tr, at, nr = verein(x); at['ao'] = verdeckung(P, N, Tr); HN.append((P, N, Tr, at, nr))
     print(name, 'fein', [len(h[2]) for h in HN], round(time.time() - t0, 1), flush=True); LO = []
@@ -244,16 +259,16 @@ def main(name, ziel, px=1024, teste=False):
         if ziele[0] < 5000: ge, tq, ix = guss(hi); ce, zu, rd = at['c'][ix], at['zu'][ix], at['r'][ix]; py = pn[ix]
         ges = (zu > .5) * (ce[:, 2] > .03) * (np.abs(ce[:, 0]) < .055) * (ce[:, 1] > -.1) * (ce[:, 1] < .035); di = np.where(ges > 0, 1., np.where(py == 1, .55, np.where(zu > .5, .6, np.where((py == 0), .55, np.where((py >= 6) & (py <= 9), .35, np.where(py == 10, .5, np.where(rd < .004, .8, .42))))))); grob = ziele[0] < 5000; mitte = A.blender(ge, tq, (6000,), di * .5 + .25) if grob else []; LO += [(a, b, hi) for a, b in (A.blender(*mitte[0], ziele) + mitte if grob else A.blender(ge, tq, ziele, di))]  # mit starken Gewichten bleibt das Vereinfachen ganz unten stecken
     from scipy.spatial import cKDTree
-    Wp = (px, px // 2, px // 4, px // 8, px // 2); Wp = Wp if not teste else Wp[:2]
+    Wp = (px, px // 2, px // 4, px // 8, px // (4 if L.get('tier') else 2)); Wp = Wp if not teste else Wp[:2]
     for j, W in enumerate(Wp):
         v, t, hi = LO[j]; P, N, Tr, at, nr = hi; v = v.astype(F_); n = A.normalen(v, t); b = cKDTree(P); d, i = b.query(v, k=4); g = (N[i] * (n[:, None] * N[i]).sum(-1, keepdims=True).clip(0) * (1 / (d + 1e-4))[..., None]).sum(1); g = np.where(ln(g)[:, None] > 1e-6, g, n); n2 = (g / np.maximum(ln(g), 1e-6)[:, None]).astype(F_)
-        X = (at['w'][i] * (1 / (d + 1e-4))[..., None]).sum(1); X /= X.sum(1, keepdims=True); hk = np.clip((v[:, 1] - J['neck'][1]) / (J['head'][1] - J['neck'][1]), 0, 1) * (np.abs(v[:, 0]) < .16); vw = v.copy(); mi = np.array([0, J['head'][1] + .06, J['head'][2]], F_); vw = mi + (vw - mi) * (1 + hk[:, None] * (1.15 if j in (0, 1, 4) else .5)); _, t2, _, uv, m = A.entfalte(vw, t, n2, W, (5, 3, 2, 2, 3)[j]); v, n2, X = v[m], n2[m], X[m]; fb, rl = backe(hi, (v, t2, n2, uv), L, J, W); ki, kw = vier(X); a = f'n{j}'; kopf['netze'].append(dict(punkte=len(v), dreiecke=len(t2), px=W))
+        X = (at['w'][i] * (1 / (d + 1e-4))[..., None]).sum(1); X /= X.sum(1, keepdims=True); hk = np.clip((v[:, 1] - J['neck'][1]) / (J['head'][1] - J['neck'][1]), 0, 1) * (np.abs(v[:, 0]) < .16); vw = v.copy(); mi = np.array([0, J['head'][1] + .06, J['head'][2]], F_); vw = mi + (vw - mi) * (1 + hk[:, None] * (1.15 if j in (0, 1, 4) else .5)); _, t2, _, uv, m = A.entfalte(vw, t, n2, W, (5, 3, 2, 2, 3)[j]); v, n2, X = v[m], n2[m], X[m]; fb, rl = backe(hi, (v, t2, n2, uv), LS, J, W); ki, kw = vier(X); a = f'n{j}'; kopf['netze'].append(dict(punkte=len(v), dreiecke=len(t2), px=W))
         for q, x in dict(v=v, n=n2, uv=uv, t=t2[:, ::-1].astype(np.int32), k=ki, w=kw).items(): aus[a + q] = np.ascontiguousarray(x)
-        aus[a + name] = webp(fb, 86 if j == 0 else 80); aus[a + 'rel'] = webp(rl if j or W < 2048 else rl.reshape(W // 2, 2, W // 2, 2, 4).mean((1, 3)).astype(np.uint8), 84); print(name, 'Stufe', j, len(v), len(t2), round(time.time() - t0, 1), flush=True)
+        [aus.__setitem__(a + ln_, webp(b_, (80 if L.get('tier') else 86) if j == 0 else 80)) for (ln_, _), b_ in zip(LS, fb)]; aus[a + 'rel'] = webp(rl if j or W < 2048 else rl.reshape(W // 2, 2, W // 2, 2, 4).mean((1, 3)).astype(np.uint8), 84); print(name, 'Stufe', j, len(v), len(t2), round(time.time() - t0, 1), flush=True)
         if j < 2 and alle:
             v, n, uv, t, z = H.streifen(St, 1 if j == 0 else 2, 1 if j == 0 else 2, 1. if j == 0 else 1.7) if St else H.streifen(Sb)
             if Sb and St: v_, n_, uv_, t_, z_ = H.streifen(Sb, 1 if j == 0 else 2, 1, 1. if j == 0 else 1.7); t = np.r_[t, t_ + len(v)]; v, n, uv, z = np.r_[v, v_], np.r_[n, n_], np.r_[uv, uv_], np.r_[z, z_]
-            X = np.zeros((len(v), 11)); f = np.clip((v[:, 1] - J['neck'][1] + .05) / .12, 0, 1); X[:, 2] = f * .75 + .25; X[:, 1] = 1 - X[:, 2]; ki, kw = vier(X); kopf['netze'][-1]['haar'] = len(t)
+            X = np.zeros((len(v), 11)); f = np.clip((v[:, 1] - J['neck'][1] + .05) / .12, 0, 1); X[:, 2] = f * .75 + .25; X[:, 1] = 1 - X[:, 2]; X = elf(kl.M[cKDTree(KV).query(v)[1]]) if L.get('tier') else X; ki, kw = vier(X); kopf['netze'][-1]['haar'] = len(t)
             for q, x in dict(v=v.astype(F_), n=n.astype(F_), uv=uv.astype(F_), t=t[:, ::-1].astype(np.int32), k=ki, w=kw, z=z.astype(F_)).items(): aus[a + 'h' + q] = np.ascontiguousarray(x)
     nah = {a: x for a, x in aus.items() if a.startswith('n0')}; A.schreibe(ziel.replace('.bin', '_nah.bin'), {}, nah); A.schreibe(ziel, kopf, {a: x for a, x in aus.items() if a not in nah}); print(name, [round(os.path.getsize(z) / 1e6, 2) for z in (ziel, ziel.replace('.bin', '_nah.bin'))], 'MB', round(time.time() - t0, 1))
 if __name__ == '__main__':

@@ -15,12 +15,6 @@ static func netz(n: String) -> ArrayMesh:
 	var c := PackedColorArray(); c.resize(e)
 	for i in e: var u := o + i * 4; c[i] = Color8(b[u], b[u + 1], b[u + 2], b[u + 3])
 	o += e * 4; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = b.slice(o, o + k * 4).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); netze[n] = m; return m
-static func bueschel() -> ArrayMesh: # drei gekreuzte Streifen Gras, 0,6 m breit
-	var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
-	for i in 3:
-		var a := i * PI / 3; var d := Vector3(cos(a), 0, sin(a)) * 0.32; var v := Vector3(-d.z, 0, d.x) * 0.25
-		for q: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1)]: P.append(d * q.x + v + Vector3(0, q.y * 0.62 - 0.02, 0)); U.append(Vector2((q.x + 1) / 2, 1 - q.y)); N.append(Vector3.UP)
-	return _flach(P, N, U)
 static func blattkarte() -> ArrayMesh: # eine geknickte Zweigkarte, Fuss am Ursprung, zeigt nach +y
 	var P := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array()
 	for s: float in [-1.0, 1.0]:

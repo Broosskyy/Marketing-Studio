@@ -17,13 +17,11 @@ static func block(t: Transform3D, x0: float, x1: float, z0: float, z1: float, h:
 	var P := []; for q: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]: var p := t * Vector3(q.x, 0, q.y); P.append(Vector2(p.x, p.z))
 	var m := t * Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2); Geo.koerper(Vector2(m.x, m.z), h, t.origin.y, P)
 var riese: Koloss; var maulfeuer: Array[MeshInstance3D] = []; var augen: Array[MeshInstance3D] = []; var rauch_t := 0.0
-func _riese() -> void: # 52 Meter hoher Affe aus Stahl hinter der Hauptbuehne, tanzt im Takt
-	var y := Geo.ground(0, -118); riese = Koloss.new("stahl"); riese.scale = Vector3.ONE * 5.2; riese.position = Vector3(0, y, -118); add_child(riese); var q := Quader.new()
-	for r: Array in [[1.02, 1.42, "17171b", 0.0], [0.86, 1.46, "2a2a30", 0.0], [0.6, 1.5, "ff3018", -4.0], [0.36, 1.54, "ffb80a", -5.0]]: q.rohr(Vector3(0, 1.0, r[1] - 0.2), Vector3(0, 1.0, r[1] + 0.4), r[0], r[0] * 0.96, r[2], 0.35, 30, r[3])
-	for e: float in [-1.0, 1.0]: for i in 5: q.kiste(Vector3(0.16, 0.5, 0.1), Vector3(e * (0.9 + i * 0.2), 0.75 - i * 0.02, 1.35 - i * 0.16), "ffb80a", 0.3, -3.0)
-	riese.brust.add_child(q.bau(0)); block(Transform3D(Basis(), Vector3(0, y, -118)), -10, 10, -6, 7, 17)
-	for e: float in [-0.36, 0.36]: var l := Bau.strahl(Color("#40d8ff")); l.position = Vector3(e, 0.68, 1.0); l.rotation.x = PI / 2 + 0.25; l.scale = Vector3(0.5, 0.9, 0.5); riese.kopf.add_child(l); augen.append(l)
-	for i in 3: var f := QuadMesh.new(); f.size = Vector2(1.6, 4.2); var m := Bau.effekt(f, "flamme"); m.set_instance_shader_parameter("o", 50.0 + i * 9); m.position = Vector3(0, 0.12, 3.3); m.basis = Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, i * PI / 3); riese.kopf.add_child(m); maulfeuer.append(m)
+func _riese() -> void: # 47 Meter hoher Kaefig-Affe hinter der Hauptbuehne, tanzt im Takt
+	var y := Geo.ground(0, -118); riese = Koloss.new("affe"); riese.scale = Vector3.ONE * 5.2; riese.position = Vector3(0, y, -118); add_child(riese)
+	block(Transform3D(Basis(), Vector3(0, y, -118)), -10, 10, -6, 7, 17)
+	for e: float in [-0.21, 0.21]: var l := Bau.strahl(Color("#40d8ff")); l.position = Vector3(e, 0.2, 0.72); l.rotation.x = PI / 2 + 0.25; l.scale = Vector3(0.5, 0.9, 0.5); riese.kopf.add_child(l); augen.append(l)
+	for i in 3: var f := QuadMesh.new(); f.size = Vector2(1.6, 4.2); var m := Bau.effekt(f, "flamme"); m.set_instance_shader_parameter("o", 50.0 + i * 9); m.position = Vector3(0, -0.1, 3.25); m.basis = Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, i * PI / 3); riese.kopf.add_child(m); maulfeuer.append(m)
 func _tanz(b: float, nacht: float, k: float) -> void:
 	var o := riese; var ph := fposmod(b, 64); var s := sin(b * PI / 2); var h := 1 - k; o.steh(0, 0); o.beuge(0.3 + 0.22 * k); o.huefte.rotation = Vector3(0, s * 0.1, s * 0.035); o.brust.rotation = Vector3(0.12 + 0.14 * k, -s * 0.16, -s * 0.05); o.kopf.rotation = Vector3(-0.1 + 0.42 * k, s * 0.12, 0)
 	if finale > 0 or ph < 16: for i in 2: o.arme(i, 2.75 + 0.2 * h, 0.35 + 0.22 * s * (1 if i else -1), 0.25 + 0.3 * k) # Haende hoch
@@ -164,7 +162,9 @@ static func tanz_netz(form: String, st: String) -> ArrayMesh: # Netz mit den zwe
 static func fan_netz(form: String, st: String) -> Array: # Netz und Material je Figur und Stufe
 	if fan.has(form + st): return fan[form + st]
 	var F := Form.lade(form); var netz := tanz_netz(form, st)
-	var L: Array[Image] = []; for id: String in Bau.D.looks: if F.hat(st + id): var im := F.bild(st + id).get_image(); L.append(im)
+	var L: Array[Image] = []
+	for id: String in Bau.D.looks:
+		if F.hat(st + id): var im := F.bild(st + id).get_image(); im.convert(Image.FORMAT_RGBA8); L.append(im) # Bilder ohne Maske kommen ohne Alpha an
 	var ta := Texture2DArray.new(); ta.create_from_images(L); var menge_mat := ShaderMaterial.new(); menge_mat.shader = load("res://shaders/menge.gdshader"); menge_mat.set_shader_parameter("lagen", ta); menge_mat.set_shader_parameter("grund", Color(F.kopf.hemd if F.kopf.get("hemd", "") else "808080", 0.0 if form == "affe" else 1.0)); menge_mat.set_shader_parameter("relief", F.bild(st + "rel")); menge_mat.set_shader_parameter("tanz", Affe.tanz_bild(form)); fan[form + st] = [netz, menge_mat, L.size()]; return fan[form + st]
 func _menge(s: Dictionary, x0: float, x1: float, z0: float, z1: float, dicht: float, frei: Callable) -> void:
 	var T: Transform3D = s.g.transform; var ziel: float = [0.14, 0.34, 0.72][stufe] * dicht; var breit := 14.0 if stufe == 0 else 28.0; var nx := maxi(1, roundi((x1 - x0) / breit)); var nz := maxi(1, roundi((z1 - z0) / breit))
@@ -188,10 +188,28 @@ func _gruppe(s: Dictionary, form: String, l: Array, sammel: Dictionary, key: Str
 	_traube(s, form, wo, was, "n2"); if stufe == 2 and Form.lade(form).hat("n4v"): _traube(s, form, wo, was, "n4")
 	if not sammel.has(key): sammel[key] = [[], []]
 	sammel[key][0].append_array(wo); sammel[key][1].append_array(was)
-func _traube(s: Dictionary, form: String, wo: Array, was: Array, st: String) -> void: # n4 ganz nah (nur PC), n2 nah, n3 fern; jede Stufe blendet sich je Person selbst aus
-	var e := st == "n3"; var nah: float = [18.0, 30.0, 70.0][stufe]; var ganz := (11.0 if not Himmel.ultra else 24.0) if stufe == 2 and Form.lade(form).hat("n4v") else -1.0; var f := fan_netz(form, st); f[1].set_shader_parameter("grenze", Vector2(nah, 1e5) if e else Vector2(-1, ganz) if st == "n4" else Vector2(ganz, nah)); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = wo.size()
-	for k in wo.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE)
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; o.visibility_range_end = [150.0, 260.0, 440.0][stufe] if e else (ganz if st == "n4" else nah) + 26; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and not e else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o); if e: o.set_meta("fern", true)
+func _traube(s: Dictionary, form: String, wo: Array, was: Array, st: String) -> void: # n4 ganz nah (nur PC), n2 nah, n3 fern und fuer alle Schatten
+	var e := st == "n3"; var nah: float = [18.0, 30.0, 45.0][stufe] * (1.6 if Himmel.ultra else 1.0); var ganz := (11.0 if not Himmel.ultra else 24.0) if stufe == 2 and Form.lade(form).hat("n4v") else -1.0; var f := fan_netz(form, st); f[1].set_shader_parameter("grenze", Vector2(nah, 1e5) if e else Vector2(-1, ganz) if st == "n4" else Vector2(ganz, nah)); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = f[0]; mm.instance_count = wo.size()
+	var mi := Vector3.ZERO; for k in wo.size(): mm.set_instance_transform(k, wo[k]); mm.set_instance_custom_data(k, was[k]); mm.set_instance_color(k, Color.WHITE); mi += (wo[k] as Transform3D).origin / wo.size()
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = f[1]; if e: o.visibility_range_end = [150.0, 260.0, 440.0][stufe]
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stufe == 2 and e else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.g.add_child(o); s.menge.append(o)
+	if e: o.set_meta("fern", true); return
+	var r := 0.0; for T: Transform3D in wo: r = maxf(r, T.origin.distance_to(mi))
+	o.custom_aabb = AABB(mi - Vector3(r + 2, 6, r + 2), Vector3(2 * r + 4, 14, 2 * r + 4)); mm.visible_instance_count = 0; o.visible = false; o.set_meta("wo", wo); nahe.append({o = o, wo = wo, was = was, mi = mi, r = r, weit = ganz if st == "n4" else nah})
+# Feine Netze bekommen nur die Leute in Reichweite, sonst rechnet die Grafikkarte im Gedraenge Millionen Dreiecke umsonst
+var nahe: Array[Dictionary] = []; var zeiger := 0; var spieler := Vector3.ZERO
+func _naehe(P: Vector2) -> void:
+	for _i in mini(nahe.size(), 40 + nahe.size() / 12):
+		zeiger = (zeiger + 1) % nahe.size(); var h: Dictionary = nahe[zeiger]
+		if not is_instance_valid(h.o):
+			nahe.remove_at(zeiger); zeiger = 0
+			if nahe.is_empty(): return
+		elif (h.o as Node3D).is_inside_tree():
+			var o: MultiMeshInstance3D = h.o; var p3: Vector3 = o.global_transform.affine_inverse() * Vector3(P.x, o.global_position.y, P.y); var p := Vector2(p3.x, p3.z); var d := p.distance_to(Vector2(h.mi.x, h.mi.z)); var w: float = h.weit + 5.0
+			if d > h.r + w: o.visible = false; continue
+			var mm := o.multimesh; var z := 0
+			for k: int in h.wo.size(): var T: Transform3D = h.wo[k]; if Vector2(T.origin.x, T.origin.z).distance_to(p) < w: mm.set_instance_transform(z, T); mm.set_instance_custom_data(z, h.was[k]); z += 1
+			mm.visible_instance_count = z; o.visible = z > 0
 func _riesenrad() -> void:
 	var F: Dictionary = Bau.D.ferris; var r := Bau.prop(F.base); r.position = Vector3(-62, 0, 66); r.scale = Vector3.ONE * 1.35; r.rotation.y = 0.9; add_child(r); rad.position.y = F.y; r.add_child(rad); Bau.prop(F.wheel, rad); var l := []
 	for i in 84: var w := i / 84.0 * TAU; l.append([Vector3(cos(w) * 14, sin(w) * 14, 0.95), Bau.ROT if i % 3 else Bau.WEISS, i / 6.0])
@@ -281,6 +299,7 @@ func tick(b: float, nacht: float, nah: bool) -> void:
 	if fposmod(ph, 16) < 0.1 and b - knall > 8:
 		knall = b
 		for id: String in szenen: var w: Dictionary = szenen[id]; if bunt.is_valid() and kp.distance_to(w.o) < 95 and id != "bunker": bunt.call(w.g.global_transform * Vector3(0, 9, 14))
+	if kam and not nahe.is_empty(): _naehe(Vector2(spieler.x, spieler.z))
 	for id: String in szenen:
 		var s: Dictionary = szenen[id]; var d := kp.distance_to(s.o); s.g.visible = d < 1100; if d > (90 if id == "hangar" else 330): continue
 		var hell := (0.3 + 0.7 * minf(1, nacht)) if id != "hangar" else 0.9; for j in s.dj.size(): s.dj[j].dance(b, 0 if floori(b / 16) % 2 else 1); s.dj[j].position.y = s.dj[j].position.y

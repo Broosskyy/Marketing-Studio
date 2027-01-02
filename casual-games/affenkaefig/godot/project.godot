@@ -30,10 +30,16 @@ renderer/rendering_method.linuxbsd="forward_plus"
 rendering_device/fallback_to_opengl3=true
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/contact_shadow/enabled=true
+lights_and_shadows/contact_shadow/shadow_length=0.35
+lights_and_shadows/contact_shadow/surface_thickness=0.03
+lights_and_shadows/multi_bounce_occlusion/enabled=true
+global_illumination/gi/use_half_resolution=true
 environment/defaults/default_clear_color=Color(0.078, 0.047, 0.07, 1)
 
 [shader_globals]
 beat={ "type": "float", "value": 0.0 }
+tiefe={ "type": "float", "value": 0.0 }
 night={ "type": "float", "value": 0.0 }
 volk={ "type": "float", "value": 0.0 }
 rimc={ "type": "color", "value": Color(0.17, 0.17, 0.16, 1) }

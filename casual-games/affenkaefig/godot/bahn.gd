@@ -12,7 +12,7 @@ func _init() -> void:
 	for i in int(laenge / 4):
 		var d := punkt(i * 4.0).distance_to(HALT)
 		if d < bd: bd = d; halt = i * 4.0
-	ort = halt; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/gleis.gdshader"); mat.set_shader_parameter("farbe", Bau.farbe); mat.set_shader_parameter("relief", Bau.relief)
+	ort = halt; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/gleis.gdshader"); mat.set_shader_parameter("farbe", Bau.farbe); mat.set_shader_parameter("relief", Bau.relief); mat.set_shader_parameter("hoehe", Bau.hoehe)
 	_gleis(strecke, mat)
 	for q: Array in D.neben: _gleis(_punkte(q), mat)
 	for i in 2: var w := _wagen(i); wagen.append(w); add_child(w)

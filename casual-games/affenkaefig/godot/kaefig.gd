@@ -26,13 +26,14 @@ func _bauen() -> void:
 	Geo.koerper(ORT, 12, y0 - 2, P)
 	var g := {g = Node3D.new(), menge = []}; (g.g as Node3D).position = Vector3(ORT.x, y0 - 1.5, ORT.y); s.add_child(g.g); s.fest.call("_menge", g, -19, 19, -20, -11.5, 1.2, func(p: Vector3) -> bool: return absf(p.x) > 2.4); s.fest.call("_menge", g, -22, -12.5, -10, 12, 0.9, Callable()); s.fest.call("_menge", g, 12.5, 22, -10, 12, 0.9, Callable())
 	for m: MultiMeshInstance3D in g.menge: # zum Kaefig drehen
-		for i in m.multimesh.instance_count: var T := m.multimesh.get_instance_transform(i); T.basis = Basis(Vector3.UP, atan2(-T.origin.x, -T.origin.z)).scaled(Vector3.ONE * 0.8); m.multimesh.set_instance_transform(i, T)
+		if m.has_meta("wo"): var W: Array = m.get_meta("wo"); for i in W.size(): var V: Transform3D = W[i]; W[i] = Transform3D(Basis(Vector3.UP, atan2(-V.origin.x, -V.origin.z)).scaled(Vector3.ONE * 0.8), V.origin)
+		else: for i in m.multimesh.instance_count: var T := m.multimesh.get_instance_transform(i); T.basis = Basis(Vector3.UP, atan2(-T.origin.x, -T.origin.z)).scaled(Vector3.ONE * 0.8); m.multimesh.set_instance_transform(i, T)
 func _neu(name_: String, look: String, x: float, hp: float) -> Dictionary: var o := Affe.new(look, true); o.scale = Vector3.ONE * 0.95; add_child(o); return {o = o, n = name_, x = x, y = 0.0, vx = 0.0, vy = 0.0, hp = hp, max = hp, kraft = 0.0, tat = "", tt = 0.0, traf = false, starr = 0.0, block = false, kombo = 0, kt = 0.0, folge = "", ph = 0.0, denk = 0.0, will = 0.0, boden = 0.0}
 func los() -> void: an = true; stufe = 0; s.affe.visible = false; s.auto = null; s.schirm.visible = false; s.kampf.nimm("faust"); _paarung()
 func _paarung() -> void: siege = [0, 0]; runde = 0; _runde()
 func _runde() -> void:
 	for k in K: k.o.queue_free()
-	K.clear(); var g: Dictionary = GEGNER[stufe]; K.append(_neu("Du", s.look, -1.9, 100.0 + 4 * (s.stufe_xp() - 1))); K.append(_neu(g.n, g.look, 1.9, g.hp)); if g.has("gold"): (K[1].o as Affe).fell.set_instance_shader_parameter("gold", 1.0); K[1].o.scale = Vector3.ONE * 1.08
+	K.clear(); var g: Dictionary = GEGNER[stufe]; K.append(_neu("Du", s.look, -1.9, 100.0 + 4 * (s.stufe_xp() - 1))); K.append(_neu(g.n, g.look, 1.9, g.hp)); if g.has("gold"): (K[1].o as Affe).gold(1.0); K[1].o.scale = Vector3.ONE * 1.08
 	runde += 1; phase = "ansage"; t = 1.6; zeit = 60; st = 0; s.ui.gross_text("RUNDE %d" % runde, "Du gegen %s" % g.n); s.ton.fx("beat")
 func ende(gut: bool) -> void:
 	an = false; for k in K: k.o.queue_free()

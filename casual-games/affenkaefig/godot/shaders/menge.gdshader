@@ -5,7 +5,7 @@ uniform vec2 grenze = vec2(-1., 1e5); uniform vec4 grund : source_color = vec4(0
 varying flat vec4 ic; varying float hand;
 void vertex() {
 	ic = INSTANCE_CUSTOM; float ph = ic.y, weit = distance(MODEL_MATRIX[3].xz, g_pl.xz); hand = CUSTOM0.w;
-	if (weit < grenze.x || weit >= grenze.y) { VERTEX = vec3(0.); } else {
+	if ((weit < grenze.x && !(IN_SHADOW_PASS && weit < 90.)) || weit >= grenze.y) { // das leichte Netz wirft auch fuer die Nahen den Schatten VERTEX = vec3(0.); } else {
 		float wild = step(.5, fract(floor(beat / 16. + ph * .06) * .5)), t = mix(mod(ic.z, 16.), floor(ic.z / 16.), wild), b = beat + (ph - .5) * .22 + floor(ph * 7.) * (t == 3. || t == 8. || t == 13. ? 1. : 2.); int f = int(fract(b * .25) * 64.) * 3, z = int(t + .5) * 11; ivec2 k = ivec2(CUSTOM0.xy * 255. + .5);
 		vec4 a0 = texelFetch(tanz, ivec2(f, z + k.x), 0), a1 = texelFetch(tanz, ivec2(f + 1, z + k.x), 0), a2 = texelFetch(tanz, ivec2(f + 2, z + k.x), 0); float w = CUSTOM0.z;
 		if (w < .98) { a0 = mix(texelFetch(tanz, ivec2(f, z + k.y), 0), a0, w); a1 = mix(texelFetch(tanz, ivec2(f + 1, z + k.y), 0), a1, w); a2 = mix(texelFetch(tanz, ivec2(f + 2, z + k.y), 0), a2, w); }
